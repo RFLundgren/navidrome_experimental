@@ -30,6 +30,8 @@ const AudioTitle = React.memo(({ audioInfo, gainInfo, isMobile }) => {
   const qi = {
     suffix: song.suffix,
     bitRate: song.bitRate,
+    bitDepth: song.bitDepth,
+    sampleRate: song.sampleRate,
     rgAlbumGain: song.rgAlbumGain,
     rgAlbumPeak: song.rgAlbumPeak,
     rgTrackGain: song.rgTrackGain,

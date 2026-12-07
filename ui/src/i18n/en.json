@@ -96,6 +96,7 @@
         "grouping": "Grouping",
         "media": "Media",
         "mood": "Mood",
+        "quality": "Quality",
         "missing": "Missing"
       },
       "actions": {

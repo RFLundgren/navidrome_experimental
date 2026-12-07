@@ -33,6 +33,8 @@ compatibility, same plugin system. This fork just adds:
 - 🎙️📡 **Podcast play attribution** *(develop only)* — podcast episode plays now dispatch to plugins too, with a
   validated `nd_source` device-type field for precise client identification. See
   [below](#enhanced-scrobble-attribution-pulse-integration) for details.
+- 🎚️ **Audio quality badges** *(develop only)* — colour-coded resolution on tracks and albums, so you can tell CD
+  quality from hi-res and DSD at a glance. See [below](#audio-quality-badges-experimental) for details.
 - ⏯️ **Podcast resume position & real completion detection** *(develop only)* — episode playback position is now
   tracked through the standard Subsonic bookmark mechanism, and an episode is only marked "played" once you've
   actually finished it, not the instant you hit play. See [below](#podcast-support-experimental) for details.
@@ -580,6 +582,26 @@ server-side query layer enforces it too, so a revoked user can't see it by calli
 Go to Settings → Users, open a user, and use the new **Fork Feature Access** checkboxes to grant or revoke Folders,
 AI Tags, My Tags, and Podcasts individually for that user. Admin accounts always have full access to everything
 and aren't affected by these checkboxes — the gate only applies to non-admin users.
+
+## Audio Quality Badges (Experimental)
+
+Upstream shows `FLAC` for a CD rip and a 24/192 master alike. This fork shows the resolution and colours it:
+
+| Colour | Meaning | Example |
+|---|---|---|
+| Purple | DSD | `DSD64` |
+| Gold | Lossless above 48 kHz | `FLAC 24/96` |
+| Blue | 24-bit lossless at 48 kHz or below | `FLAC 24/48` |
+| Green | CD quality lossless | `FLAC 16/44.1` |
+| None | Lossy | `MP3 320` |
+
+Track badges appear in the song, album and playlist lists and in the player (hover over the song title). Albums get
+a badge on their cover, page and table row. An album takes its **lowest** track's tier, so one MP3 means no badge,
+and it shows the resolution only when every track matches. The colour is dropped while the server is transcoding.
+Existing libraries are filled in during the upgrade, without a rescan.
+
+The badge describes the file, not what reaches your speakers, and can't detect an upsampled rip. Subsonic clients
+get the same classification as a `qualityTier` field (`dsd`, `hires`, `24bit`, `cd`) on songs and albums.
 
 ## Translations
 

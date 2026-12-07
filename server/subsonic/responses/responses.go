@@ -204,6 +204,9 @@ type OpenSubsonicChild struct {
 	Groupings          Array[string]       `xml:"groupings,omitempty"               json:"groupings"`
 	Works              Array[Work]         `xml:"works,omitempty"                   json:"works"`
 	Movements          Array[Movement]     `xml:"movements,omitempty"               json:"movements"`
+
+	// Fork extension, absent for lossy content
+	QualityTier string `xml:"qualityTier,attr,omitempty" json:"qualityTier,omitempty"`
 }
 
 type Songs struct {
@@ -294,6 +297,9 @@ type OpenSubsonicAlbumID3 struct {
 	DisplayArtist       string              `xml:"displayArtist,attr,omitempty"  json:"displayArtist"`
 	ExplicitStatus      string              `xml:"explicitStatus,attr,omitempty" json:"explicitStatus"`
 	Version             string              `xml:"version,attr,omitempty"        json:"version"`
+
+	// Fork extension, absent unless every track is lossless
+	QualityTier string `xml:"qualityTier,attr,omitempty" json:"qualityTier,omitempty"`
 }
 
 type ArtistWithAlbumsID3 struct {

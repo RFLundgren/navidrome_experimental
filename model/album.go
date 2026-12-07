@@ -52,6 +52,10 @@ type Album struct {
 	RGAlbumGain          *float64 `structs:"rg_album_gain" json:"rgAlbumGain"`
 	RGAlbumPeak          *float64 `structs:"rg_album_peak" json:"rgAlbumPeak"`
 
+	QualityTier       QualityTier `structs:"quality_tier" json:"qualityTier,omitempty"`              // Lowest tier of all tracks
+	QualitySampleRate int         `structs:"quality_sample_rate" json:"qualitySampleRate,omitempty"` // Only set when all tracks match
+	QualityBitDepth   int         `structs:"quality_bit_depth" json:"qualityBitDepth,omitempty"`     // Only set when all tracks match
+
 	// External metadata fields
 	Description           string     `structs:"description" json:"description,omitempty" hash:"ignore"`
 	SmallImageUrl         string     `structs:"small_image_url" json:"smallImageUrl,omitempty" hash:"ignore"`
