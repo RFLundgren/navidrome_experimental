@@ -122,19 +122,13 @@ func (api *Router) R(r chi.Router, pathPrefix string, model any, persistable boo
 
 func (api *Router) RX(r chi.Router, pathPrefix string, constructor rest.RepositoryConstructor, persistable bool) {
 	r.Route(pathPrefix, func(r chi.Router) {
-		r.Get("/", func(w http.ResponseWriter, r *http.Request) {
-			log.Error(r.Context(), "!!!API_REQUEST!!! GET", "path", r.URL.Path, "query", r.URL.RawQuery)
-			rest.GetAll(constructor)(w, r)
-		})
+		r.Get("/", rest.GetAll(constructor))
 		if persistable {
 			r.Post("/", rest.Post(constructor))
 		}
 		r.Route("/{id}", func(r chi.Router) {
 			r.Use(server.URLParamsMiddleware)
-			r.Get("/", func(w http.ResponseWriter, r *http.Request) {
-				log.Error(r.Context(), "!!!API_REQUEST!!! GET ONE", "path", r.URL.Path)
-				rest.Get(constructor)(w, r)
-			})
+			r.Get("/", rest.Get(constructor))
 			if persistable {
 				r.Put("/", rest.Put(constructor))
 				r.Delete("/", rest.Delete(constructor))
