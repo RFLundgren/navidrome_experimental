@@ -22,6 +22,7 @@ import 'react-image-lightbox/style.css'
 import subsonic from '../subsonic'
 import { Artwork } from '../common/Artwork'
 import {
+  AlbumQualityBadge,
   ArtistLinkField,
   CollapsibleComment,
   DurationField,
@@ -281,6 +282,7 @@ const AlbumDetails = (props) => {
             <Typography component={'div'} className={classes.recordMeta}>
               <Details />
             </Typography>
+            <AlbumQualityBadge record={record} />
             {config.enableStarRating && (
               <div>
                 <RatingField

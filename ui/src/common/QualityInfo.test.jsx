@@ -103,4 +103,21 @@ describe('<QualityInfo />', () => {
     render(<QualityInfo record={info} />)
     expect(screen.getByText('MP3 320')).toBeInTheDocument()
   })
+
+  it('shows and colours the resolution of lossless files', () => {
+    const info = { suffix: 'flac', bitDepth: 24, sampleRate: 96000 }
+    const { container } = render(<QualityInfo record={info} />)
+    expect(screen.getByText('FLAC 24/96')).toBeInTheDocument()
+    expect(container.firstChild).toHaveAttribute('data-tier', 'hires')
+  })
+
+  it('drops the colour while transcoding', () => {
+    const info = { suffix: 'flac', bitDepth: 24, sampleRate: 96000 }
+    const transcodeStream = { codec: 'mp3', audioBitrate: 320000 }
+    const { container } = render(
+      <QualityInfo record={info} transcodeStream={transcodeStream} />,
+    )
+    expect(screen.getByText('FLAC → MP3 320')).toBeInTheDocument()
+    expect(container.firstChild).not.toHaveAttribute('data-tier')
+  })
 })

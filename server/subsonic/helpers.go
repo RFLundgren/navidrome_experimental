@@ -279,6 +279,7 @@ func osChildFromMediaFile(ctx context.Context, mf model.MediaFile) *responses.Op
 	child.ChannelCount = int32(mf.Channels)
 	child.SamplingRate = int32(mf.SampleRate)
 	child.BitDepth = int32(gg.V(mf.BitDepth))
+	child.QualityTier = string(mf.QualityTier())
 	child.Genres = toItemGenres(mf.Genres)
 	child.Moods = mf.Tags.Values(model.TagMood)
 	child.Groupings = mf.Tags.Values(model.TagGrouping)
@@ -412,6 +413,7 @@ func osChildFromAlbum(ctx context.Context, al model.Album) *responses.OpenSubson
 		child.Played = al.PlayDate
 	}
 	child.MediaType = responses.MediaTypeAlbum
+	child.QualityTier = string(al.QualityTier)
 	child.MusicBrainzId = al.MbzAlbumID
 	child.Genres = toItemGenres(al.Genres)
 	child.Moods = al.Tags.Values(model.TagMood)
@@ -525,6 +527,7 @@ func buildOSAlbumID3(ctx context.Context, album model.Album) *responses.OpenSubs
 		dir.Played = album.PlayDate
 	}
 	dir.UserRating = int32(album.Rating)
+	dir.QualityTier = string(album.QualityTier)
 	if conf.Server.Subsonic.EnableAverageRating {
 		dir.AverageRating = album.AverageRating
 	}
