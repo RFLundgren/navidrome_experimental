@@ -5,6 +5,11 @@ import config from '../config'
 import { makeStyles } from '@material-ui/core'
 import clsx from 'clsx'
 import { calculateGain } from '../utils/calculateReplayGain'
+import {
+  formatResolution,
+  getQualityTier,
+  qualityColors,
+} from '../utils/quality'
 
 const llFormats = new Set(config.losslessFormats.split(','))
 const placeholder = 'N/A'
@@ -14,6 +19,12 @@ const useStyle = makeStyles(
     chip: {
       transform: 'scale(0.8)',
     },
+    ...Object.fromEntries(
+      Object.entries(qualityColors[theme.palette.type]).map(([tier, color]) => [
+        `tier-${tier}`,
+        { color, borderColor: color },
+      ]),
+    ),
   }),
   {
     name: 'NDQualityInfo',
@@ -32,12 +43,18 @@ export const QualityInfo = ({
   const classes = useStyle()
   let { suffix, bitRate, rgAlbumGain, rgAlbumPeak, rgTrackGain, rgTrackPeak } =
     record
+  const { bitDepth, sampleRate } = record
   let info = placeholder
+  let tier = getQualityTier(record)
 
   if (suffix) {
     suffix = suffix.toUpperCase()
     info = suffix
-    if (!llFormats.has(suffix) && bitRate > 0) {
+    if (tier === 'dsd') {
+      info = formatResolution(tier, bitDepth, sampleRate)
+    } else if (tier) {
+      info += ' ' + formatResolution(tier, bitDepth, sampleRate)
+    } else if (!llFormats.has(suffix) && bitRate > 0) {
       info += ' ' + bitRate
     }
   }
@@ -54,6 +71,8 @@ export const QualityInfo = ({
     }
     const sourceSuffix = suffix || placeholder
     info = `${sourceSuffix} → ${targetInfo}`
+    // The listener isn't hearing the source resolution, so don't colour it
+    tier = ''
   }
 
   const extra = useMemo(() => {
@@ -72,7 +91,8 @@ export const QualityInfo = ({
 
   return (
     <Chip
-      className={clsx(classes.chip, className)}
+      className={clsx(classes.chip, tier && classes[`tier-${tier}`], className)}
+      data-tier={tier || undefined}
       variant="outlined"
       size={size}
       label={`${info}${extra}`}
