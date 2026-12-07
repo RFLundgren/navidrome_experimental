@@ -19,6 +19,7 @@ import {
   RangeField,
   SimpleList,
   AlbumContextMenu,
+  AlbumQualityBadge,
   RatingField,
   useSelectedFields,
   SizeField,
@@ -113,6 +114,13 @@ const AlbumTableView = ({
         <FunctionField
           source="mood"
           render={(r) => r.tags?.mood?.[0] || ''}
+          sortable={false}
+        />
+      ),
+      quality: isDesktop && (
+        <FunctionField
+          source="quality"
+          render={(r) => <AlbumQualityBadge record={r} />}
           sortable={false}
         />
       ),

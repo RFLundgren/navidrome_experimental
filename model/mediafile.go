@@ -405,6 +405,7 @@ func (mfs MediaFiles) ToAlbum() Album {
 	a.MbzReleaseGroupID = slice.MostFrequent(mbzReleaseGroupIds)
 	a.RGAlbumGain = mostFrequentPtr(rgAlbumGains)
 	a.RGAlbumPeak = mostFrequentPtr(rgAlbumPeaks)
+	a.QualityTier, a.QualitySampleRate, a.QualityBitDepth = albumQuality(mfs)
 	fixAlbumArtist(&a)
 
 	return a
