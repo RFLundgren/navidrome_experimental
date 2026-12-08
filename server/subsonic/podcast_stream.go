@@ -113,13 +113,13 @@ func serveLocalPodcastFile(w http.ResponseWriter, r *http.Request, episode *mode
 // currently forward Range requests, so seeking on a not-yet-downloaded
 // episode may not work on every upstream host.
 func proxyPodcastEnclosure(ctx context.Context, w http.ResponseWriter, r *http.Request, episode *model.PodcastEpisode) error {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, episode.EnclosureUrl, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, episode.EnclosureUrl, nil) //nolint:gosec // restricted by the client below
 	if err != nil {
 		return err
 	}
 	// The enclosure URL comes from a third-party feed. No client timeout, as the response is streamed.
 	hc := httpclient.NewForUntrustedURL(0, conf.Server.Podcasts.AllowPrivateNetworks)
-	resp, err := hc.Do(req)
+	resp, err := hc.Do(req) //nolint:gosec // hc refuses private network addresses
 	if err != nil {
 		return fmt.Errorf("proxying podcast episode: %w", err)
 	}

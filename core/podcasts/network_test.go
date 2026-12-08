@@ -26,9 +26,12 @@ func TestFeedAndEpisodeFetchRefusePrivateAddresses(t *testing.T) {
 	if _, err := fetchFeed(ctx, srv.URL); !errors.Is(err, httpclient.ErrPrivateAddress) {
 		t.Errorf("fetchFeed: expected ErrPrivateAddress, got %v", err)
 	}
-	_, _, _, err := fetchEpisodeToDisk(ctx, model.PodcastEpisode{ID: "ep-1", ChannelID: "ch-1", EnclosureUrl: srv.URL})
+	relPath, _, _, err := fetchEpisodeToDisk(ctx, model.PodcastEpisode{ID: "ep-1", ChannelID: "ch-1", EnclosureUrl: srv.URL})
 	if !errors.Is(err, httpclient.ErrPrivateAddress) {
 		t.Errorf("fetchEpisodeToDisk: expected ErrPrivateAddress, got %v", err)
+	}
+	if relPath != "" {
+		t.Errorf("expected nothing to be saved, got %q", relPath)
 	}
 	if requests != 0 {
 		t.Errorf("expected no requests to reach the server, got %d", requests)
