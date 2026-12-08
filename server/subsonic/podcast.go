@@ -321,22 +321,30 @@ func childFromPodcastEpisode(ctx context.Context, ds model.DataStore, ep model.P
 func (api *Router) recordEpisodePosition(r *http.Request, episode model.PodcastEpisode, positionMs int64) error {
 	ctx := r.Context()
 	justCompleted, err := api.podcasts.RecordEpisodePosition(ctx, episode.ID, positionMs)
-	if err != nil || !justCompleted || api.podcastNotifier == nil {
+	if err != nil || !justCompleted {
 		return err
+	}
+	source := r.URL.Query().Get("nd_source")
+	if !validCirqueSource(source) {
+		source = ""
+	}
+	api.notifyPodcastPlayed(ctx, source, episode)
+	return nil
+}
+
+// notifyPodcastPlayed sends a completed episode play to the PodcastScrobbler plugins.
+func (api *Router) notifyPodcastPlayed(ctx context.Context, source string, episode model.PodcastEpisode) {
+	if api.podcastNotifier == nil {
+		return
 	}
 	username, _ := request.UsernameFrom(ctx)
 	playerName := ""
 	if player, ok := request.PlayerFrom(ctx); ok {
 		playerName = player.Name
 	}
-	source := r.URL.Query().Get("nd_source")
-	if !validCirqueSource(source) {
-		source = ""
-	}
 	channelTitle := ""
 	if ch, cerr := api.ds.PodcastChannel(ctx).Get(episode.ChannelID); cerr == nil {
 		channelTitle = ch.Title
 	}
 	api.podcastNotifier.DispatchPodcastPlayed(ctx, username, playerName, source, &episode, channelTitle)
-	return nil
 }
