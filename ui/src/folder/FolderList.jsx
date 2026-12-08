@@ -74,9 +74,7 @@ const FolderList = (props) => {
     // an empty "No libraries found" view.
     const selectedIds = new Set(selectedLibraries.map(String))
     const activeLibraries = selectedIds.size
-      ? userLibraries.filter((library) =>
-          selectedIds.has(String(library.id)),
-        )
+      ? userLibraries.filter((library) => selectedIds.has(String(library.id)))
       : userLibraries
 
     setLibraries(activeLibraries)
