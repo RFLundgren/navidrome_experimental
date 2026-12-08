@@ -199,7 +199,7 @@ var _ = Describe("Browsing", func() {
 			ds.Artist(ctx).(*tests.MockArtistRepo).SetData(model.Artists{
 				{ID: "artist-tyketto", Name: "Tyketto"},
 			})
-			ds.MediaFile(ctx).(*tests.MockMediaFileRepo).CountAllValue = 12
+			ds.MediaFile(ctx).(*tests.MockMediaFileRepo).CountAllValue = new(int64(12))
 
 			folder := model.NewFolder(lib, "Rock/Tyketto")
 			artistID, err := api.artistIDForPhysicalFolder(ctx, *folder)
@@ -215,7 +215,7 @@ var _ = Describe("Browsing", func() {
 			ds.Artist(ctx).(*tests.MockArtistRepo).SetData(model.Artists{
 				{ID: "artist-moby", Name: "Moby"},
 			})
-			ds.MediaFile(ctx).(*tests.MockMediaFileRepo).CountAllValue = 10
+			ds.MediaFile(ctx).(*tests.MockMediaFileRepo).CountAllValue = new(int64(10))
 
 			folder := model.NewFolder(lib, "Game")
 			artistID, err := api.artistIDForPhysicalFolder(ctx, *folder)
@@ -231,7 +231,7 @@ var _ = Describe("Browsing", func() {
 			ds.Artist(ctx).(*tests.MockArtistRepo).SetData(model.Artists{
 				{ID: "artist-game", Name: "Game"},
 			})
-			ds.MediaFile(ctx).(*tests.MockMediaFileRepo).CountAllValue = 0
+			ds.MediaFile(ctx).(*tests.MockMediaFileRepo).CountAllValue = new(int64(0))
 
 			folder := model.NewFolder(lib, "Game")
 			artistID, err := api.artistIDForPhysicalFolder(ctx, *folder)
@@ -248,7 +248,7 @@ var _ = Describe("Browsing", func() {
 			ds.Artist(ctx).(*tests.MockArtistRepo).SetData(model.Artists{
 				{ID: "artist-aha", Name: "a-ha", SongCount: 42},
 			})
-			ds.MediaFile(ctx).(*tests.MockMediaFileRepo).CountAllValue = 42
+			ds.MediaFile(ctx).(*tests.MockMediaFileRepo).CountAllValue = new(int64(42))
 
 			folder := model.NewFolder(lib, "Pop/A-Ha")
 			child := childFromFolder(ctx, *folder)
@@ -268,7 +268,7 @@ var _ = Describe("Browsing", func() {
 				{ID: "artist-one", Name: "Same Name"},
 				{ID: "artist-two", Name: "Same Name"},
 			})
-			ds.MediaFile(ctx).(*tests.MockMediaFileRepo).CountAllValue = 1
+			ds.MediaFile(ctx).(*tests.MockMediaFileRepo).CountAllValue = new(int64(1))
 
 			folder := model.NewFolder(lib, "Rock/Same Name")
 			artistID, err := api.artistIDForPhysicalFolder(ctx, *folder)

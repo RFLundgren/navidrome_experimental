@@ -188,7 +188,7 @@ func (api *Router) getFolderIndex(r *http.Request, libIds []int, ifModifiedSince
 		if artistID, resolveErr := api.artistIDForPhysicalFolder(ctx, folder); resolveErr == nil && artistID != "" {
 			if artist, artistErr := api.ds.Artist(ctx).Get(artistID); artistErr == nil {
 				entry.CoverArt = artist.CoverArtID().String()
-				entry.ArtistImageUrl = publicurl.ImageURL(r, artist.CoverArtID(), 600)
+				entry.ArtistImageUrl = publicurl.ImageURL(ctx, artist.CoverArtID(), 600)
 			}
 		}
 		grouped[key] = append(grouped[key], entry)
