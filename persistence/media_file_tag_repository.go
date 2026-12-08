@@ -129,11 +129,21 @@ func (r *mediaFileTagRepository) TagCounts(source string) ([]model.TagCount, err
 		return []model.TagCount{}, nil
 	}
 	cond := bySourceIfSet(And{aggregateOwnerCond(source, loggedUser(r.ctx).ID)}, source)
-	sel := r.newSelect().
-		Columns("tag_name", "count(distinct media_file_id) as count").
-		Where(cond).
-		GroupBy("tag_name").
-		OrderBy("tag_name")
+	// Only count what the tag's page will show: songs that are still there, in libraries the user
+	// can see. Albums follow the same at-least-half rule as albumUserTagFilter.
+	tagged := Select("t.tag_name", "mf.id", "mf.album_id").Distinct().
+		From("media_file_tag t").
+		Join("media_file mf ON mf.id = t.media_file_id AND mf.missing = false").
+		Where(cond)
+	perAlbum := Select("tag_name", "album_id", "count(*) AS songs").
+		FromSelect(r.applyLibraryFilter(tagged, "mf"), "tagged").
+		GroupBy("tag_name", "album_id")
+	sel := Select("p.tag_name", "sum(p.songs) AS count", "sum(2 * p.songs >= a.songs) AS album_count").
+		FromSelect(perAlbum, "p").
+		Join("(SELECT album_id, count(*) AS songs FROM media_file WHERE missing = false GROUP BY album_id) a " +
+			"ON a.album_id = p.album_id").
+		GroupBy("p.tag_name").
+		OrderBy("p.tag_name")
 	var res []model.TagCount
 	err := r.queryAll(sel, &res)
 	return res, err

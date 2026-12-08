@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import PropTypes from 'prop-types'
 import { useHistory } from 'react-router-dom'
-import { Loading, useTranslate } from 'react-admin'
+import { Loading, Title as RaTitle, useTranslate } from 'react-admin'
 import { makeStyles } from '@material-ui/core/styles'
 import { Title } from '../common'
 import httpClient from '../dataProvider/httpClient'
@@ -82,6 +82,7 @@ export const TagDashboardList = ({ dashboard }) => {
               ? t.tagName.slice(dashboard.prefix.length)
               : t.tagName,
             count: t.count,
+            albumCount: t.albumCount,
           }))
           .sort((a, b) => a.name.localeCompare(b.name))
         setTags(mapped)
@@ -102,7 +103,7 @@ export const TagDashboardList = ({ dashboard }) => {
   if (error) {
     return (
       <>
-        <Title title={title} />
+        <RaTitle title={<Title subTitle={title} />} />
         <div className={classes.empty}>{translate('ra.page.error')}</div>
       </>
     )
@@ -112,7 +113,7 @@ export const TagDashboardList = ({ dashboard }) => {
 
   return (
     <>
-      <Title title={title} />
+      <RaTitle title={<Title subTitle={title} />} />
       {tags.length === 0 ? (
         <div className={classes.empty}>
           {translate(`resources.${dashboard.resourceName}.empty`)}
@@ -133,9 +134,14 @@ export const TagDashboardList = ({ dashboard }) => {
             >
               <div className={classes.name}>{tag.name}</div>
               <div className={classes.counts}>
-                {translate('resources.tagDashboard.chipSongCount', {
-                  smart_count: tag.count,
-                })}
+                {dashboard.source === 'ai'
+                  ? translate('resources.genre.chipCounts', {
+                      songs: tag.count,
+                      albums: tag.albumCount || 0,
+                    })
+                  : translate('resources.tagDashboard.chipSongCount', {
+                      smart_count: tag.count,
+                    })}
               </div>
             </div>
           ))}
