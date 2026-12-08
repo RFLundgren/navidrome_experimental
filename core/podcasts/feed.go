@@ -8,11 +8,14 @@ import (
 
 	"github.com/deluan/sanitize"
 	"github.com/mmcdole/gofeed"
+	"github.com/navidrome/navidrome/conf"
 	"github.com/navidrome/navidrome/model"
+	"github.com/navidrome/navidrome/utils/httpclient"
 )
 
 func fetchFeed(ctx context.Context, url string) (*gofeed.Feed, error) {
 	parser := gofeed.NewParser()
+	parser.Client = httpclient.NewForUntrustedURL(2*time.Minute, conf.Server.Podcasts.AllowPrivateNetworks)
 	return parser.ParseURLWithContext(url, ctx)
 }
 
