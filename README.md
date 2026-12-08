@@ -385,7 +385,7 @@ Requested in [navidrome/navidrome discussion #4823](https://github.com/navidrome
 
 Three new sidebar entries — **AI Genre**, **AI Mood**, and **My Tags** — each a chip-grid dashboard in the same
 visual style as the existing Genre Exploration page, but built from your tags instead of embedded file metadata.
-Click a chip to land on that value's own page: every song carrying it, plus a "Create Playlist" action.
+Click a chip to land on that value's own page, with **Shuffle** and **Create Playlist** actions.
 
 <p align="left">
     <img width="800" src=".github/screenshots/ss-ai-genre-dashboard.png" alt="AI Genre dashboard, showing a grid of chips built from AI Auto-Tagging's genre: tags">
@@ -398,15 +398,16 @@ being visible as a column in the Songs list. AI Genre and AI Mood split AI Auto-
 by its `genre:`/`mood:` prefix into two separate chip grids; My Tags shows whatever personal tags exist, with no
 such split since personal tags aren't categorized.
 
-### 🎯 A song list and a playlist action, not a full genre-style layout
-Unlike Genre's page (which also shows Albums, since genre is a per-album concept), a tag's landing page is just
-the matching songs plus **Shuffle** and **Create Playlist** — tags are per-song, so an album can easily have some
-songs carrying a tag and others not, and there's no honest "this album belongs to this tag" the way there is for
-genre. Create Playlist here has the exact same **exclude skipped**/**exclude duplicates**/**max tracks per artist**
-options as Genre's own dialog (see [Genre Exploration](#genre-exploration-experimental) below).
+### 🎯 Albums, Top Songs and Recently Added
+AI Genre and AI Mood pages are laid out like Genre's own page: albums first, then **Top Songs**, then **Recently
+Added**. Tags belong to songs rather than albums, so an album is only listed when **at least half of its songs**
+carry the tag. Their chips show both song and album counts. My Tags stays a plain song list, since those tags are
+picked song by song. Create Playlist has the
+same **exclude skipped**/**exclude duplicates**/**max tracks per artist** options as Genre's own dialog (see
+[Genre Exploration](#genre-exploration-experimental) below).
 
 ### 📄 Paginated and searchable, same as Genre's song lists
-The song list on a tag's page has real pagination and its own artist/song search box too — the same fix applied to
+Each song list on a tag's page has real pagination and its own artist/song search box too — the same fix applied to
 Genre's Top Songs/Recently Added sections below.
 
 <p align="left">

@@ -86,6 +86,10 @@ export const FilterableSongSection = ({
       </div>
       <ReferenceManyField
         key={appliedSearch}
+        // react-admin caches the results under resource + target + filter,
+        // ignoring the sort. Without this, two sections that differ only in
+        // sort (Top Songs, Recently Added) end up showing the same list.
+        resource={`${target}-by-${sort.field}`}
         reference={reference}
         target={target}
         filter={filter}
