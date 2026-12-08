@@ -107,7 +107,9 @@ describe('FolderList library roots', () => {
       field: 'name',
       order: 'ASC',
     })
-    await waitFor(() => expect(mockDataProvider.getList).toHaveBeenCalledTimes(1))
+    await waitFor(() =>
+      expect(mockDataProvider.getList).toHaveBeenCalledTimes(1),
+    )
   })
 
   it('treats an empty selection as all accessible libraries', async () => {
