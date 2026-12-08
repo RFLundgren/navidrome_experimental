@@ -152,6 +152,28 @@ var _ = Describe("MediaFileTagRepository", func() {
 			Expect(byName).ToNot(HaveKey("genre:rock"))
 		})
 
+		It("counts the albums where at least half the songs have the tag", func() {
+			// The multi disc album has four songs
+			for _, t := range []struct {
+				tag   string
+				songs []model.MediaFile
+			}{
+				{"mood:under-half", []model.MediaFile{songDisc1Track01}},
+				{"mood:half", []model.MediaFile{songDisc1Track01, songDisc1Track02, songComeTogether}},
+			} {
+				for _, s := range t.songs {
+					Expect(repo.TagSong(s.ID, t.tag, model.MediaFileTagSourceAI)).To(Succeed())
+					DeferCleanup(func() { Expect(repo.UntagSong(s.ID, t.tag)).To(Succeed()) })
+				}
+			}
+
+			counts, err := repo.TagCounts(model.MediaFileTagSourceAI)
+			Expect(err).To(BeNil())
+
+			Expect(counts).To(ContainElement(model.TagCount{TagName: "mood:under-half", Count: 1, AlbumCount: 0}))
+			Expect(counts).To(ContainElement(model.TagCount{TagName: "mood:half", Count: 3, AlbumCount: 2}))
+		})
+
 		It("counts across any source when source is empty", func() {
 			counts, err := repo.TagCounts("")
 			Expect(err).To(BeNil())
