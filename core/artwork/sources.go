@@ -150,8 +150,13 @@ type readCloser struct {
 	io.Closer
 }
 
+const imageFetchTimeout = 5 * time.Second
+
 func fromURL(ctx context.Context, imageUrl *url.URL) (io.ReadCloser, string, error) {
-	hc := httpclient.New(5 * time.Second)
+	return fetchImage(ctx, httpclient.New(imageFetchTimeout), imageUrl)
+}
+
+func fetchImage(ctx context.Context, hc *http.Client, imageUrl *url.URL) (io.ReadCloser, string, error) {
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, imageUrl.String(), nil)
 	resp, err := hc.Do(req) //nolint:gosec
 	if err != nil {
