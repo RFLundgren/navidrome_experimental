@@ -259,6 +259,16 @@ same visual treatment as albums — thumbnails (automatically composited from th
 even a folder full of subfolders looks right), a Grid/List view toggle, and empty sections hidden automatically
 rather than cluttering the view.
 
+### 🎤 Artist folders and phone apps
+A folder named after an artist whose music is inside it shows that artist's picture and biography. All your
+libraries are listed at the top level.
+
+Subsonic apps can browse your disk folders too. This is off by default, because it replaces the artist list those
+apps get from `getIndexes`. Turn it on with `ND_SUBSONIC_FOLDERBROWSING=true`. With thousands of top-level
+folders, that first list can take several seconds to load.
+
+*Contributed by [EvilDragon](https://github.com/EvilDragon), building on work by Patrik Wallström.*
+
 ### ⚡ Act on a whole folder tree at once
 Play All, Shuffle, or Add to Playlist for an entire folder hierarchy — subfolders included — in a single click. No
 more selecting every track by hand when you just want to queue up an entire artist's directory or a whole era of
