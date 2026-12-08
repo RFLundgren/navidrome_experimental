@@ -221,6 +221,12 @@ what's already there: once a client has an episode's ID, streaming and downloadi
 `createBookmark.view`/`getBookmarks.view`/`deleteBookmark.view` now work for episodes the same way, which is what
 powers resume position above.
 
+### 🛡️ Feeds can't reach your private network *(develop only)*
+Feed, episode and cover art addresses come from outside your server, so Navidrome only fetches them from public
+internet addresses. If you host a feed yourself (on your LAN, the same machine, or a Tailscale network), set
+`ND_PODCASTS_ALLOWPRIVATENETWORKS=true` (or `Podcasts.AllowPrivateNetworks` in a config file). These requests also
+ignore the `HTTP_PROXY`/`HTTPS_PROXY` environment variables unless that setting is on.
+
 ### 🎛️ Fine-grained control
 Personal toggle to hide the Podcasts section from your own sidebar if you don't use it (same mechanism as the
 Folder view toggle below) — and every download/retention setting above is per-subscription, so a daily news show

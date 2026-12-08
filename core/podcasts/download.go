@@ -14,6 +14,7 @@ import (
 	"github.com/navidrome/navidrome/log"
 	"github.com/navidrome/navidrome/model"
 	"github.com/navidrome/navidrome/model/request"
+	"github.com/navidrome/navidrome/utils/httpclient"
 )
 
 // DownloadEpisode marks the episode downloaded for the current user (from ctx) - see the
@@ -209,7 +210,9 @@ func fetchEpisodeToDisk(ctx context.Context, ep model.PodcastEpisode) (relPath, 
 	if err != nil {
 		return "", "", 0, err
 	}
-	resp, err := http.DefaultClient.Do(req)
+	// No client timeout: large episodes can take a long time, and ctx bounds the request
+	hc := httpclient.NewForUntrustedURL(0, conf.Server.Podcasts.AllowPrivateNetworks)
+	resp, err := hc.Do(req)
 	if err != nil {
 		return "", "", 0, fmt.Errorf("fetching episode: %w", err)
 	}
