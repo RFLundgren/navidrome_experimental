@@ -11,6 +11,7 @@ import (
 	. "github.com/Masterminds/squirrel"
 	"github.com/navidrome/navidrome/conf"
 	"github.com/navidrome/navidrome/model"
+	"github.com/navidrome/navidrome/persistence"
 )
 
 // FolderGridSamples is how many albums resolveFolder samples to build the generated grid,
@@ -90,7 +91,7 @@ func (r *resolver) resolveFolderEmbedded(ctx context.Context, lib libraryView, f
 // no cover of its own gets.
 func (r *resolver) resolveFolderGrid(ctx context.Context, f model.Folder) (resolution, error) {
 	tracks, err := r.ds.MediaFile(ctx).GetAll(model.QueryOptions{
-		Filters: Eq{"folder_id_recursive": f.ID, "media_file.missing": false},
+		Filters: And{persistence.FolderTreeFilter(f.ID), Eq{"media_file.missing": false}},
 		Max:     100, // enough tracks to find diverse albums
 	})
 	if err != nil {

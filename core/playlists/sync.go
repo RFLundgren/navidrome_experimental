@@ -7,6 +7,7 @@ import (
 	"github.com/Masterminds/squirrel"
 	"github.com/navidrome/navidrome/log"
 	"github.com/navidrome/navidrome/model"
+	"github.com/navidrome/navidrome/persistence"
 )
 
 func (s *playlists) SyncPhysicalFolderPlaylists(ctx context.Context) (int, error) {
@@ -25,7 +26,7 @@ func (s *playlists) SyncPhysicalFolderPlaylists(ctx context.Context) (int, error
 
 		// Get all tracks in the folder hierarchy
 		tracks, err := s.ds.MediaFile(ctx).GetAll(model.QueryOptions{
-			Filters: squirrel.Eq{"folder_id_recursive": pls.PhysicalFolderID, "media_file.missing": false},
+			Filters: squirrel.And{persistence.FolderTreeFilter(pls.PhysicalFolderID), squirrel.Eq{"media_file.missing": false}},
 		})
 		if err != nil {
 			log.Error(ctx, "Error fetching tracks for folder sync", "playlist", pls.Name, "folderId", pls.PhysicalFolderID, err)
