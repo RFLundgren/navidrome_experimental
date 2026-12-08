@@ -108,6 +108,9 @@ func NewAlbumRepository(ctx context.Context, db dbx.Builder) model.AlbumReposito
 	r.db = db
 	r.tableName = "album"
 	r.registerModel(&model.Album{}, albumFilters())
+	// Like the song repository, user_tag needs the requesting user, so clone the shared map.
+	r.filterMappings = maps.Clone(r.filterMappings)
+	r.filterMappings["user_tag"] = albumUserTagFilter(ctx)
 	r.setSortMappings(map[string]string{
 		"name":         "order_album_name, order_album_artist_name",
 		"artist":       "compilation, order_album_artist_name, order_album_name",

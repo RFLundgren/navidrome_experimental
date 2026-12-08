@@ -1,15 +1,14 @@
 package nativeapi
 
 import (
-	"context"
 	"encoding/json"
 	"net/http"
+	"net/url"
 
 	. "github.com/Masterminds/squirrel"
 	"github.com/deluan/rest"
 	"github.com/go-chi/chi/v5"
 	"github.com/navidrome/navidrome/model"
-	"github.com/navidrome/navidrome/model/request"
 	"github.com/navidrome/navidrome/persistence"
 )
 
@@ -98,21 +97,17 @@ func (api *Router) tagCounts() http.HandlerFunc {
 	}
 }
 
-// tagSourceFilter is the dashboard equivalent of persistence's unexported
-// mediaFileUserTagFilter, additionally scoped to one tag source (ai/user) -
-// the dashboards always know which source they're browsing, unlike the
-// generic user_tag song-list filter which intentionally matches either.
-func tagSourceFilter(ctx context.Context, tagName, source string) Sqlizer {
-	user, _ := request.UserFrom(ctx)
-	cond := And{
-		Expr("mft.media_file_id = media_file.id"),
-		Eq{"mft.user_id": user.ID},
-		Eq{"mft.tag_name": tagName},
+// tagFromPath reads the {tag} URL param. chi matches on the escaped path when the client escaped
+// more than necessary, like the ":" in "mood:chill", and then hands the param over still escaped.
+func tagFromPath(r *http.Request) string {
+	tag := chi.URLParam(r, "tag")
+	if r.URL.RawPath == "" {
+		return tag
 	}
-	if source != "" {
-		cond = append(cond, Eq{"mft.source": source})
+	if decoded, err := url.PathUnescape(tag); err == nil {
+		return decoded
 	}
-	return persistence.Exists("media_file_tag mft", cond)
+	return tag
 }
 
 // tagRandomSongs mirrors genreRandomSongs (see genre.go) for the "Create
@@ -121,7 +116,7 @@ func tagSourceFilter(ctx context.Context, tagName, source string) Sqlizer {
 // genre ID.
 func (api *Router) tagRandomSongs() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		tagName := chi.URLParam(r, "tag")
+		tagName := tagFromPath(r)
 		if tagName == "" {
 			http.Error(w, "tag is required", http.StatusBadRequest)
 			return
@@ -132,7 +127,7 @@ func (api *Router) tagRandomSongs() http.HandlerFunc {
 
 		ctx := r.Context()
 		candidates, err := api.ds.MediaFile(ctx).GetRandom(model.QueryOptions{
-			Filters: And{tagSourceFilter(ctx, tagName, source), Eq{"missing": false}},
+			Filters: And{persistence.SongTagFilter(ctx, tagName, source), Eq{"missing": false}},
 			Max:     opts.count * genrePlaylistOverfetchFactor,
 		})
 		if err != nil {
