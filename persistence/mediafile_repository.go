@@ -167,19 +167,11 @@ var mediaFileFilter = sync.OnceValue(func() map[string]filterFunc {
 	return filters
 })
 
-// mediaFileUserTagFilter filters songs by the requesting user's own tags (model.MediaFileTag),
-// via an EXISTS subquery - mirrors tagIDFilter's shape but against the per-user tag table
-// instead of the scanner-owned tag table, since media_file_tag rows must never leak across users.
-// Eq handles both a single value and a slice, so this transparently supports the same
-// multi-select-as-OR behavior genre_id/grouping/mood already have.
+// mediaFileUserTagFilter backs the user_tag song filter (see taggedSongIDs for what is visible).
+// A slice of values matches any of them, like the genre_id/grouping/mood multi-selects.
 func mediaFileUserTagFilter(ctx context.Context) filterFunc {
 	return func(_ string, value any) Sqlizer {
-		userID := loggedUser(ctx).ID
-		return Exists("media_file_tag t", And{
-			Expr("t.media_file_id = media_file.id"),
-			Eq{"t.user_id": userID},
-			Eq{"t.tag_name": value},
-		})
+		return Expr("media_file.id IN (?)", sqlRepository{ctx: ctx}.taggedSongIDs(value, ""))
 	}
 }
 

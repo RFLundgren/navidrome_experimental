@@ -18,12 +18,13 @@ type MediaFileTag struct {
 	CreatedAt   time.Time `structs:"created_at"    json:"createdAt"`
 }
 
-// TagCount is a distinct tag value paired with how many songs carry it, used
-// by the AI Tags / My Tags dashboards to render a chip index without the
-// dashboard needing a separate call per tag value just to get a count.
+// TagCount is a distinct tag value paired with how many songs carry it, and
+// how many albums have it on at least half their songs. Used by the AI Tags /
+// My Tags dashboards to render a chip index without a separate call per tag.
 type TagCount struct {
-	TagName string `db:"tag_name" json:"tagName"`
-	Count   int    `db:"count"    json:"count"`
+	TagName    string `db:"tag_name"    json:"tagName"`
+	Count      int    `db:"count"       json:"count"`
+	AlbumCount int    `db:"album_count" json:"albumCount"`
 }
 
 // MediaFileTagRepository stores per-user tags on media files. Every tag has
