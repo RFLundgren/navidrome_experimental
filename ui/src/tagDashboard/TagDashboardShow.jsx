@@ -1,7 +1,9 @@
 import React from 'react'
+import { withWidth } from '@material-ui/core'
 import PropTypes from 'prop-types'
 import {
   RecordContextProvider,
+  ReferenceManyField,
   Title as RaTitle,
   TopToolbar,
   sanitizeListRestProps,
@@ -14,6 +16,7 @@ import {
   ShuffleAllButton,
   useResourceRefresh,
 } from '../common'
+import AlbumGridView from '../album/AlbumGridView'
 import { setTrack } from '../actions'
 import { CreatePlaylistFromTagButton } from './CreatePlaylistFromTagButton'
 
@@ -41,21 +44,22 @@ const useStyles = makeStyles(
 )
 
 // Per-tag landing page for the AI Genre / AI Mood / My Tags dashboards.
-// Unlike Genre's show page, there's no Albums/Top Songs split here - tags
-// are per-song, not per-album (a single album can have songs carrying
-// different tags), so this is a plain song list plus Create Playlist,
-// wrapped in a RecordContextProvider (not a real react-admin Resource
-// record, since tag values have no backing DB table) purely so
-// ReferenceManyField has the context it expects.
-export const TagDashboardShow = ({ dashboard, match }) => {
+// The AI pages are laid out like Genre's show page. Tags belong to songs, so the
+// server only returns albums where at least half the songs carry the tag. My Tags
+// are picked song by song, so that page stays a plain song list. Everything is
+// wrapped in a RecordContextProvider (not a real react-admin Resource record,
+// since tag values have no backing DB table) purely so ReferenceManyField has
+// the context it expects.
+const TagDashboardLayout = ({ dashboard, match, width }) => {
   const classes = useStyles()
   const dispatch = useDispatch()
-  useResourceRefresh('song')
+  useResourceRefresh('album', 'song')
 
   const tagName = decodeURIComponent(match.params.tag)
   const displayName = dashboard.prefix
     ? tagName.slice(dashboard.prefix.length)
     : tagName
+  const showAlbums = dashboard.source === 'ai'
 
   const handleRowClick = (id, basePath, songRecord) => {
     dispatch(setTrack(songRecord))
@@ -75,17 +79,43 @@ export const TagDashboardShow = ({ dashboard, match }) => {
           />
         </TopToolbar>
       </div>
+      {showAlbums && (
+        <ReferenceManyField
+          // Remount per tag, so the previous tag's albums never linger
+          key={tagName}
+          addLabel={false}
+          reference="album"
+          target="user_tag"
+          sort={{ field: 'max_year', order: 'DESC' }}
+          filter={{ user_tag: tagName, missing: false }}
+          perPage={0}
+        >
+          <AlbumGridView width={width} />
+        </ReferenceManyField>
+      )}
+      {showAlbums && (
+        <FilterableSongSection
+          target="user_tag"
+          baseFilter={{ user_tag: tagName, missing: false }}
+          sort={{ field: 'play_count', order: 'DESC' }}
+          titleKey="resources.genre.topSongs"
+          rowClick={handleRowClick}
+        />
+      )}
       <FilterableSongSection
         target="user_tag"
         baseFilter={{ user_tag: tagName, missing: false }}
         sort={{ field: 'recently_added', order: 'DESC' }}
+        titleKey={showAlbums ? 'resources.genre.recentlyAdded' : undefined}
         rowClick={handleRowClick}
       />
     </RecordContextProvider>
   )
 }
 
-TagDashboardShow.propTypes = {
+export const TagDashboardShow = withWidth()(TagDashboardLayout)
+
+TagDashboardLayout.propTypes = {
   dashboard: PropTypes.shape({
     prefix: PropTypes.string,
     source: PropTypes.string.isRequired,
@@ -95,4 +125,5 @@ TagDashboardShow.propTypes = {
       tag: PropTypes.string.isRequired,
     }).isRequired,
   }).isRequired,
+  width: PropTypes.string.isRequired,
 }
