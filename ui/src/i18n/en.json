@@ -829,6 +829,11 @@
     "about": "About",
     "forkHelp": "Fork Features"
   },
+  "lyrics": {
+    "title": "Lyrics",
+    "empty": "No lyrics found for this song",
+    "error": "Couldn't load lyrics"
+  },
   "player": {
     "playListsText": "Play Queue",
     "openText": "Open",

@@ -18,6 +18,7 @@ vi.mock('@material-ui/core', async () => {
 
 vi.mock('react-admin', () => ({
   useGetOne: vi.fn(),
+  useTranslate: () => (key) => key,
 }))
 
 vi.mock('react-redux', () => ({
@@ -35,6 +36,7 @@ vi.mock('../common', () => ({
 
 vi.mock('../actions', () => ({
   openSaveQueueDialog: vi.fn(),
+  toggleLyricsPanel: vi.fn(),
 }))
 
 vi.mock('react-hotkeys', () => ({
@@ -109,14 +111,21 @@ describe('<PlayerToolbar />', () => {
       useMediaQuery.mockReturnValue(false) // isDesktop = false
     })
 
+    it('disables the lyrics button for radio', () => {
+      render(<PlayerToolbar id="song-1" isRadio />)
+
+      expect(screen.getByTestId('lyrics-button')).toBeDisabled()
+    })
+
     it('renders mobile toolbar with buttons in separate list items', () => {
       render(<PlayerToolbar id="song-1" />)
 
       // Each button should be in its own list item
       const listItems = screen.getAllByRole('listitem')
-      expect(listItems).toHaveLength(2)
+      expect(listItems).toHaveLength(3)
 
-      // Verify both buttons are rendered
+      // Verify all buttons are rendered
+      expect(screen.getByTestId('lyrics-button')).toBeInTheDocument()
       expect(screen.getByTestId('save-queue-button')).toBeInTheDocument()
       expect(screen.getByTestId('love-button')).toBeInTheDocument()
 
