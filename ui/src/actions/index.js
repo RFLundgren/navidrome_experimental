@@ -1,4 +1,5 @@
 export * from './library'
+export * from './lyrics'
 export * from './player'
 export * from './themes'
 export * from './albumView'

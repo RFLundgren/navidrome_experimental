@@ -41,6 +41,7 @@ import {
   activityReducer,
   settingsReducer,
   replayGainReducer,
+  lyricsReducer,
   downloadMenuDialogReducer,
   shareDialogReducer,
   transcodingReducer,
@@ -87,6 +88,7 @@ const adminStore = createAdminStore({
     activity: activityReducer,
     settings: settingsReducer,
     replayGain: replayGainReducer,
+    lyrics: lyricsReducer,
     transcoding: transcodingReducer,
   },
 })

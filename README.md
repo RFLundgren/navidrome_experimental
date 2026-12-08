@@ -33,6 +33,8 @@ compatibility, same plugin system. This fork just adds:
 - 🎙️📡 **Podcast play attribution** *(develop only)* — podcast episode plays now dispatch to plugins too, with a
   validated `nd_source` device-type field for precise client identification. See
   [below](#enhanced-scrobble-attribution-pulse-integration) for details.
+- 🎤 **Lyrics panel in the web player** *(develop only)* — the whole song's lyrics, following along as it plays.
+  See [below](#lyrics-panel-experimental) for details.
 - 🎚️ **Audio quality badges** *(develop only)* — colour-coded resolution on tracks and albums, so you can tell CD
   quality from hi-res and DSD at a glance. See [below](#audio-quality-badges-experimental) for details.
 - ⏯️ **Podcast resume position & real completion detection** *(develop only)* — episode playback position is now
@@ -607,6 +609,15 @@ Existing libraries are filled in during the upgrade, without a rescan.
 
 The badge describes the file, not what reaches your speakers, and can't detect an upsampled rip. Subsonic clients
 get the same classification as a `qualityTier` field (`dsd`, `hires`, `24bit`, `cd`) on songs and albums.
+
+## Lyrics Panel (Experimental)
+
+The microphone button in the web player opens a panel with the current song's lyrics. Timed lyrics scroll along
+with the current line highlighted, and clicking a line jumps there. Lyrics without timestamps show as plain text.
+
+The panel shows the same lyrics other Subsonic clients get: embedded in the file, in a sidecar file such as
+`song.lrc` or `song.txt`, or from a lyrics plugin, in the order set by `ND_LYRICSPRIORITY`. It replaces the
+player's previous one-line display, which only showed timed lyrics embedded in the file.
 
 ## Translations
 

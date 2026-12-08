@@ -1,12 +1,12 @@
 import React, { useCallback } from 'react'
 import { useDispatch } from 'react-redux'
-import { useGetOne } from 'react-admin'
+import { useGetOne, useTranslate } from 'react-admin'
 import { GlobalHotKeys } from 'react-hotkeys'
 import IconButton from '@material-ui/core/IconButton'
 import { useMediaQuery } from '@material-ui/core'
-import { RiSaveLine } from 'react-icons/ri'
+import { RiMic2Line, RiSaveLine } from 'react-icons/ri'
 import { LoveButton, useToggleLove } from '../common'
-import { openSaveQueueDialog } from '../actions'
+import { openSaveQueueDialog, toggleLyricsPanel } from '../actions'
 import { keyMap } from '../hotkeys'
 import { makeStyles } from '@material-ui/core/styles'
 
@@ -57,6 +57,7 @@ const useStyles = makeStyles((theme) => ({
 
 const PlayerToolbar = ({ id, isRadio }) => {
   const dispatch = useDispatch()
+  const translate = useTranslate()
   const { data, loading } = useGetOne('song', id, { enabled: !!id && !isRadio })
   const [toggleLove, toggling] = useToggleLove('song', data)
   const isDesktop = useMediaQuery('(min-width:810px)')
@@ -69,6 +70,14 @@ const PlayerToolbar = ({ id, isRadio }) => {
   const handleSaveQueue = useCallback(
     (e) => {
       dispatch(openSaveQueueDialog())
+      e.stopPropagation()
+    },
+    [dispatch],
+  )
+
+  const handleToggleLyrics = useCallback(
+    (e) => {
+      dispatch(toggleLyricsPanel())
       e.stopPropagation()
     },
     [dispatch],
@@ -89,6 +98,20 @@ const PlayerToolbar = ({ id, isRadio }) => {
     </IconButton>
   )
 
+  const lyricsButton = (
+    <IconButton
+      size={isDesktop ? 'small' : undefined}
+      onClick={handleToggleLyrics}
+      disabled={!id || isRadio}
+      aria-label={translate('player.toggleLyricText')}
+      title={translate('player.toggleLyricText')}
+      data-testid="lyrics-button"
+      className={buttonClass}
+    >
+      <RiMic2Line className={!isDesktop ? classes.mobileIcon : undefined} />
+    </IconButton>
+  )
+
   const loveButton = (
     <LoveButton
       record={data}
@@ -104,11 +127,13 @@ const PlayerToolbar = ({ id, isRadio }) => {
       <GlobalHotKeys keyMap={keyMap} handlers={handlers} allowChanges />
       {isDesktop ? (
         <li className={`${listItemClass} item`}>
+          {lyricsButton}
           {saveQueueButton}
           {loveButton}
         </li>
       ) : (
         <>
+          <li className={`${listItemClass} item`}>{lyricsButton}</li>
           <li className={`${listItemClass} item`}>{saveQueueButton}</li>
           <li className={`${listItemClass} item`}>{loveButton}</li>
         </>

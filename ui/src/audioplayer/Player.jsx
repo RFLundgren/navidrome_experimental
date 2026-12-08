@@ -33,6 +33,7 @@ import locale from './locale'
 import { keyMap } from '../hotkeys'
 import keyHandlers from './keyHandlers'
 import { calculateGain } from '../utils/calculateReplayGain'
+import { LyricsPanel } from '../lyrics/LyricsPanel'
 import { detectBrowserProfile, decisionService } from '../transcode'
 
 const Player = () => {
@@ -213,7 +214,8 @@ const Player = () => {
       clearPriorAudioLists: false,
       showDestroy: true,
       showDownload: false,
-      showLyric: true,
+      // The library only shows one line at a time; LyricsPanel replaces it
+      showLyric: false,
       showReload: false,
       toggleMode: !isDesktop,
       glassBg: false,
@@ -483,6 +485,13 @@ const Player = () => {
         onBeforeDestroy={onBeforeDestroy}
         getAudioInstance={setAudioInstance}
       />
+      {visible && (
+        <LyricsPanel
+          trackId={playerState.current?.trackId}
+          isRadio={isRadio}
+          audioInstance={audioInstance}
+        />
+      )}
       <GlobalHotKeys handlers={handlers} keyMap={keyMap} allowChanges />
     </ThemeProvider>
   )
