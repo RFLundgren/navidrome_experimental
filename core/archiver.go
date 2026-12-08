@@ -52,7 +52,7 @@ func (a *archiver) ZipArtist(ctx context.Context, id string, format string, bitr
 }
 
 func (a *archiver) ZipFolder(ctx context.Context, id string, format string, bitrate int, out io.Writer) error {
-	return a.zipAlbums(ctx, id, format, bitrate, out, squirrel.Eq{"folder_id_recursive": id})
+	return a.zipAlbums(ctx, id, format, bitrate, out, squirrel.And{persistence.FolderTreeFilter(id), squirrel.Eq{"missing": false}})
 }
 
 func (a *archiver) zipAlbums(ctx context.Context, id string, format string, bitrate int, out io.Writer, filters squirrel.Sqlizer) error {
