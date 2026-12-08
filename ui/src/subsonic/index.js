@@ -132,6 +132,8 @@ const getDiscCoverArtUrl = (albumId, discNumber, updatedAt, size) => {
   )
 }
 
+const getLyricsBySongId = (id) => httpClient(url('getLyricsBySongId', id))
+
 const getArtistInfo = (id) => {
   return httpClient(url('getArtistInfo', id))
 }
@@ -181,4 +183,5 @@ export default {
   getArtistInfo,
   getTopSongs,
   getSimilarSongs2,
+  getLyricsBySongId,
 }
