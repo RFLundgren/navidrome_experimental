@@ -186,6 +186,7 @@ type podcastsOptions struct {
 	DownloadConcurrency   uint
 	DefaultDownloadPolicy string
 	MaxDownloadSizeMB     int
+	AllowPrivateNetworks  bool
 }
 
 type transcodingOptions struct {
@@ -1094,6 +1095,7 @@ func setViperDefaults() {
 	viper.SetDefault("podcasts.downloadconcurrency", 3)
 	viper.SetDefault("podcasts.defaultdownloadpolicy", "none")
 	viper.SetDefault("podcasts.maxdownloadsizemb", 0)
+	viper.SetDefault("podcasts.allowprivatenetworks", false)
 	viper.SetDefault("subsonic.appendsubtitle", true)
 	viper.SetDefault("subsonic.appendalbumversion", true)
 	viper.SetDefault("subsonic.artistparticipations", false)

@@ -9,8 +9,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/navidrome/navidrome/conf"
 	"github.com/navidrome/navidrome/log"
 	"github.com/navidrome/navidrome/model"
+	"github.com/navidrome/navidrome/utils/httpclient"
 )
 
 const onDemandDownloadTimeout = 60 * time.Second
@@ -111,11 +113,13 @@ func serveLocalPodcastFile(w http.ResponseWriter, r *http.Request, episode *mode
 // currently forward Range requests, so seeking on a not-yet-downloaded
 // episode may not work on every upstream host.
 func proxyPodcastEnclosure(ctx context.Context, w http.ResponseWriter, r *http.Request, episode *model.PodcastEpisode) error {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, episode.EnclosureUrl, nil) //nolint:gosec // URL is the channel's RSS enclosure URL, set by the admin when subscribing to the feed
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, episode.EnclosureUrl, nil)
 	if err != nil {
 		return err
 	}
-	resp, err := http.DefaultClient.Do(req) //nolint:gosec // see above: URL is admin-configured, not arbitrary user input
+	// The enclosure URL comes from a third-party feed. No client timeout, as the response is streamed.
+	hc := httpclient.NewForUntrustedURL(0, conf.Server.Podcasts.AllowPrivateNetworks)
+	resp, err := hc.Do(req)
 	if err != nil {
 		return fmt.Errorf("proxying podcast episode: %w", err)
 	}
