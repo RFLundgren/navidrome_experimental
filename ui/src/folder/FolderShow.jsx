@@ -16,6 +16,7 @@ import {
   SearchInput,
   ListToolbar,
   linkToRecord,
+  RecordContextProvider,
 } from 'react-admin'
 import { useSelector } from 'react-redux'
 import { Link } from 'react-router-dom'
@@ -32,6 +33,8 @@ import Breadcrumbs from './Breadcrumbs'
 import FolderSongs from './FolderSongs'
 import FolderListActions from './FolderListActions'
 import FolderGridView from './FolderGridView'
+import FolderAlbum from './FolderAlbum'
+import useAlbumFolder from './useAlbumFolder'
 import subsonic from '../subsonic'
 import config from '../config'
 import { SafeHTML } from '../common/SafeHTML'
@@ -190,8 +193,15 @@ const FolderArtistInfo = () => {
   )
 }
 
+// The "No results found" line is only wanted when a search matched nothing.
+const FolderPagination = () => {
+  const { total, filterValues = {} } = useListContext()
+  if (total === 0 && !Object.keys(filterValues).length) return null
+  return <Pagination rowsPerPageOptions={[100, 250, 500, 1000]} />
+}
+
 const SubfoldersSection = (props) => {
-  const { ids = [], loaded, loading, filterValues = {} } = useListContext()
+  const { ids = [], loaded, filterValues = {} } = useListContext()
   const classes = useStyles()
   const translate = useTranslate()
   const folderView = useSelector((state) => state.folderView)
@@ -208,12 +218,15 @@ const SubfoldersSection = (props) => {
           {translate('resources.folder.fields.subfolders')}
         </Typography>
       </Box>
-      <ListToolbar
-        classes={{ toolbar: classes.toolbar }}
-        filters={<FolderFilter />}
-        actions={null}
-        {...props}
-      />
+      {/* Inputs take their value from the surrounding record: without this the
+          search box starts out holding the current folder's name */}
+      <RecordContextProvider value={{}}>
+        <ListToolbar
+          classes={{ toolbar: classes.toolbar }}
+          filters={<FolderFilter />}
+          actions={null}
+        />
+      </RecordContextProvider>
       {folderView.grid ? (
         <FolderGridView {...props} />
       ) : (
@@ -260,11 +273,24 @@ const SongsSection = ({ record, ...props }) => {
 const FolderShowLayout = (props) => {
   const { record, loading } = useShowContext(props)
   useResourceRefresh('folder', 'song')
+  const { checked, albumId } = useAlbumFolder(record?.id)
 
-  if (loading || !record) return null
+  if (loading || !record || !checked) return null
 
+  if (albumId) {
+    return (
+      <>
+        <Box mt={2} mx={2}>
+          <FolderHeader />
+        </Box>
+        <FolderAlbum albumId={albumId} folderId={record.id} />
+      </>
+    )
+  }
+
+  // Only the library's own root folder is shown under the library's name
   const displayName =
-    (record.path === '' || record.path === '.') && record.breadcrumbs?.length
+    record.name === '.' && record.breadcrumbs?.length
       ? record.breadcrumbs[0].name
       : record.name
 
@@ -282,7 +308,7 @@ const FolderShowLayout = (props) => {
           label=""
           sort={{ field: 'name', order: 'ASC' }}
           perPage={500}
-          pagination={<Pagination rowsPerPageOptions={[100, 250, 500, 1000]} />}
+          pagination={<FolderPagination />}
           fullWidth
         >
           <SubfoldersSection {...props} />
@@ -294,7 +320,7 @@ const FolderShowLayout = (props) => {
           label=""
           sort={{ field: 'album', order: 'ASC' }}
           perPage={500}
-          pagination={<Pagination rowsPerPageOptions={[100, 250, 500, 1000]} />}
+          pagination={<FolderPagination />}
           fullWidth
         >
           <SongsSection record={record} />
