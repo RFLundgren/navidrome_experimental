@@ -1,15 +1,21 @@
 package httpclient
 
 import (
-	"net/netip"
+	"net"
 
+	"github.com/navidrome/navidrome/utils/netguard"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 )
 
-var _ = DescribeTable("isPublic",
-	func(address string, expected bool) {
-		Expect(isPublic(netip.MustParseAddr(address))).To(Equal(expected))
+var _ = DescribeTable("checkPublicAddress",
+	func(host string, allowed bool) {
+		err := checkPublicAddress("tcp", net.JoinHostPort(host, "80"), nil)
+		if allowed {
+			Expect(err).ToNot(HaveOccurred())
+		} else {
+			Expect(err).To(MatchError(netguard.ErrPrivateAddress))
+		}
 	},
 	Entry("public IPv4", "93.184.216.34", true),
 	Entry("public IPv6", "2606:2800:220:1:248:1893:25c8:1946", true),

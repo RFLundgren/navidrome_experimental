@@ -10,7 +10,7 @@ import (
 	"github.com/navidrome/navidrome/conf"
 	"github.com/navidrome/navidrome/conf/configtest"
 	"github.com/navidrome/navidrome/model"
-	"github.com/navidrome/navidrome/utils/httpclient"
+	"github.com/navidrome/navidrome/utils/netguard"
 )
 
 // Feed and enclosure URLs are untrusted: neither may reach the server's own network.
@@ -23,11 +23,11 @@ func TestFeedAndEpisodeFetchRefusePrivateAddresses(t *testing.T) {
 	defer srv.Close()
 	ctx := context.Background()
 
-	if _, err := fetchFeed(ctx, srv.URL); !errors.Is(err, httpclient.ErrPrivateAddress) {
+	if _, err := fetchFeed(ctx, srv.URL); !errors.Is(err, netguard.ErrPrivateAddress) {
 		t.Errorf("fetchFeed: expected ErrPrivateAddress, got %v", err)
 	}
 	relPath, _, _, err := fetchEpisodeToDisk(ctx, model.PodcastEpisode{ID: "ep-1", ChannelID: "ch-1", EnclosureUrl: srv.URL})
-	if !errors.Is(err, httpclient.ErrPrivateAddress) {
+	if !errors.Is(err, netguard.ErrPrivateAddress) {
 		t.Errorf("fetchEpisodeToDisk: expected ErrPrivateAddress, got %v", err)
 	}
 	if relPath != "" {

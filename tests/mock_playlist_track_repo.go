@@ -13,6 +13,7 @@ type MockPlaylistTrackRepo struct {
 	DeletedIds []string
 	Reordered  bool
 	AddCount   int
+	InsertPos  int
 	Err        error
 	AlbumIDs   []string // stubbed result for GetAlbumIDs, ignoring options
 }
@@ -97,6 +98,11 @@ func (m *MockPlaylistTrackRepo) AddItems(items []model.PlaylistTrackRef) (int, e
 		return 0, m.Err
 	}
 	return m.AddCount, nil
+}
+
+func (m *MockPlaylistTrackRepo) Insert(ids []string, pos int) (int, error) {
+	m.InsertPos = pos
+	return m.Add(ids)
 }
 
 func (m *MockPlaylistTrackRepo) AddAlbums(_ []string) (int, error) {

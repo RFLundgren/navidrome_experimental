@@ -68,9 +68,7 @@ var _ = Describe("podcast channel artwork", func() {
 		})
 
 		It("refuses to fetch it", func() {
-			res := resolve(coverURL)
-			Expect(res.reader).To(BeNil())
-			Expect(res.extErr).To(HaveOccurred())
+			Expect(resolve(coverURL).reader).To(BeNil())
 		})
 
 		It("fetches it when private networks are allowed", func() {

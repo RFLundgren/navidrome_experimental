@@ -65,7 +65,7 @@ compatibility, same plugin system. This fork just adds:
 [Getting navidrome-experimental](#getting-navidrome-experimental) below for what the two tags mean. They'll move to
 *(stable & develop)* the next time a release is cut.
 
-Kept in sync with upstream: currently based on [Navidrome v0.64.0](https://github.com/navidrome/navidrome/releases/tag/v0.64.0),
+Kept in sync with upstream: currently based on [Navidrome v0.64.2](https://github.com/navidrome/navidrome/releases/tag/v0.64.2),
 merged in directly rather than maintained as a standalone patch set. Syncs happen periodically, not on a fixed
 schedule — check the [releases page](https://github.com/RFLundgren/navidrome_experimental/releases) for this fork's
 own tagged checkpoints (e.g. `v0.63.2-experimental.3`), which pin the exact upstream baseline plus the fork-specific
@@ -224,8 +224,7 @@ powers resume position above.
 ### 🛡️ Feeds can't reach your private network *(develop only)*
 Feed, episode and cover art addresses come from outside your server, so Navidrome only fetches them from public
 internet addresses. If you host a feed yourself (on your LAN, the same machine, or a Tailscale network), set
-`ND_PODCASTS_ALLOWPRIVATENETWORKS=true` (or `Podcasts.AllowPrivateNetworks` in a config file). These requests also
-ignore the `HTTP_PROXY`/`HTTPS_PROXY` environment variables unless that setting is on.
+`ND_PODCASTS_ALLOWPRIVATENETWORKS=true` (or `Podcasts.AllowPrivateNetworks` in a config file).
 
 ### 🎛️ Fine-grained control
 Personal toggle to hide the Podcasts section from your own sidebar if you don't use it (same mechanism as the
