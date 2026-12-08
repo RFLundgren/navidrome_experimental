@@ -399,7 +399,8 @@ such split since personal tags aren't categorized.
 ### 🎯 Albums, Top Songs and Recently Added
 AI Genre and AI Mood pages are laid out like Genre's own page: albums first, then **Top Songs**, then **Recently
 Added**. Tags belong to songs rather than albums, so an album is only listed when **at least half of its songs**
-carry the tag. My Tags stays a plain song list, since those tags are picked song by song. Create Playlist has the
+carry the tag. Their chips show both song and album counts. My Tags stays a plain song list, since those tags are
+picked song by song. Create Playlist has the
 same **exclude skipped**/**exclude duplicates**/**max tracks per artist** options as Genre's own dialog (see
 [Genre Exploration](#genre-exploration-experimental) below).
 
