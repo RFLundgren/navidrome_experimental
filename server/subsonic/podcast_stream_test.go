@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 
 	"github.com/navidrome/navidrome/model"
-	"github.com/navidrome/navidrome/utils/httpclient"
+	"github.com/navidrome/navidrome/utils/netguard"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 )
@@ -22,7 +22,7 @@ var _ = Describe("proxyPodcastEnclosure", func() {
 
 		err := proxyPodcastEnclosure(context.Background(), w, r, &model.PodcastEpisode{EnclosureUrl: srv.URL})
 
-		Expect(err).To(MatchError(httpclient.ErrPrivateAddress))
+		Expect(err).To(MatchError(netguard.ErrPrivateAddress))
 		Expect(w.Body.String()).To(BeEmpty())
 	})
 })
