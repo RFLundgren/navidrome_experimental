@@ -1,4 +1,5 @@
 export * from './libraryReducer'
+export * from './lyricsReducer'
 export * from './themeReducer'
 export * from './dialogReducer'
 export * from './playerReducer'
