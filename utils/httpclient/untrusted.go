@@ -1,29 +1,26 @@
 package httpclient
 
 import (
-	"errors"
 	"fmt"
-	"net"
 	"net/http"
 	"net/netip"
 	"slices"
 	"sync"
 	"syscall"
 	"time"
+
+	"github.com/navidrome/navidrome/utils/netguard"
 )
 
-// ErrPrivateAddress is returned when a request for an untrusted URL would connect to an address
-// that is not publicly routable.
-var ErrPrivateAddress = errors.New("connection to a private network address is not allowed")
-
-// Not publicly routable, but not covered by netip.Addr's own predicates.
-var nonPublicPrefixes = []netip.Prefix{
+// Not publicly routable, but outside netguard's idea of private.
+var alsoBlocked = []netip.Prefix{
 	netip.MustParsePrefix("0.0.0.0/8"),     // "this" network
 	netip.MustParsePrefix("100.64.0.0/10"), // carrier-grade NAT, also used by Tailscale
 }
 
-// NewForUntrustedURL returns a client for URLs supplied by users or by third-party content, such as
-// podcast feeds. Unless allowPrivate is set, it only connects to publicly routable addresses.
+// NewForUntrustedURL returns a client for podcast URLs, which come from users and third-party feeds.
+// Unless allowPrivate is set, it only connects to publicly routable addresses. It is stricter than
+// NewExternal, and refuses with the same netguard.ErrPrivateAddress.
 func NewForUntrustedURL(timeout time.Duration, allowPrivate bool) *http.Client {
 	if allowPrivate {
 		return New(timeout)
@@ -31,31 +28,22 @@ func NewForUntrustedURL(timeout time.Duration, allowPrivate bool) *http.Client {
 	return &http.Client{Timeout: timeout, Transport: publicOnlyTransport()}
 }
 
+// Shared so requests reuse connections.
 var publicOnlyTransport = sync.OnceValue(func() http.RoundTripper {
-	t := http.DefaultTransport.(*http.Transport).Clone()
-	// A proxy would connect on our behalf, out of reach of the address check.
-	t.Proxy = nil
-	t.DialContext = (&net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second, Control: checkPublicAddress}).DialContext
-	return NewTransport(t)
+	return newGuarded(0, checkPublicAddress).Transport
 })
 
-// checkPublicAddress runs after name resolution, before each connection attempt, so it also covers
-// redirects and host names that change their answer between lookups.
-func checkPublicAddress(_, address string, _ syscall.RawConn) error {
-	addr, err := netip.ParseAddrPort(address)
+func checkPublicAddress(network, address string, c syscall.RawConn) error {
+	if err := netguard.DialControl()(network, address, c); err != nil {
+		return err
+	}
+	ap, err := netip.ParseAddrPort(address)
 	if err != nil {
 		return err
 	}
-	if !isPublic(addr.Addr()) {
-		return fmt.Errorf("%w: %s", ErrPrivateAddress, addr.Addr())
+	ip := ap.Addr().Unmap()
+	if !ip.IsGlobalUnicast() || slices.ContainsFunc(alsoBlocked, func(p netip.Prefix) bool { return p.Contains(ip) }) {
+		return fmt.Errorf("%w: %s", netguard.ErrPrivateAddress, address)
 	}
 	return nil
-}
-
-func isPublic(ip netip.Addr) bool {
-	ip = ip.Unmap()
-	if !ip.IsGlobalUnicast() || ip.IsPrivate() {
-		return false
-	}
-	return !slices.ContainsFunc(nonPublicPrefixes, func(p netip.Prefix) bool { return p.Contains(ip) })
 }
