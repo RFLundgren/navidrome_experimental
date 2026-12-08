@@ -432,6 +432,16 @@ func (api *Router) scrobblerSubmit(ctx context.Context, ids []string, times []ti
 		} else {
 			t = time.Now()
 		}
+
+		// A client can also report podcast episode plays here, e.g. queued plays of a downloaded
+		// episode heard offline. Songs are looked up first, as they are by far the most common.
+		if _, err := api.ds.MediaFile(ctx).Get(id); err != nil {
+			if episode, err := api.ds.PodcastEpisode(ctx).Get(id); err == nil {
+				api.scrobblePodcastEpisode(ctx, source, *episode, t)
+				continue
+			}
+		}
+
 		submissions = append(submissions, scrobbler.Submission{
 			TrackID:      id,
 			Timestamp:    t,
@@ -441,7 +451,24 @@ func (api *Router) scrobblerSubmit(ctx context.Context, ids []string, times []ti
 		})
 	}
 
+	if len(submissions) == 0 {
+		return nil
+	}
 	return api.scrobbler.Submit(ctx, submissions)
+}
+
+// scrobblePodcastEpisode marks an episode as played from a scrobble.view submission. As with the
+// position reports in recordEpisodePosition, only the first play counts, so a client that sends
+// both is not counted twice.
+func (api *Router) scrobblePodcastEpisode(ctx context.Context, source string, episode model.PodcastEpisode, ts time.Time) {
+	if episode.IsListened() {
+		return
+	}
+	if err := api.ds.PodcastEpisode(ctx).IncPlayCount(episode.ID, ts); err != nil {
+		log.Warn(ctx, "Error recording podcast episode play", "id", episode.ID, err)
+		return
+	}
+	api.notifyPodcastPlayed(ctx, source, episode)
 }
 
 func (api *Router) scrobblerNowPlaying(ctx context.Context, trackId string, position int, source, origin, playbackMode string) error {
