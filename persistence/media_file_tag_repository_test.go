@@ -15,7 +15,7 @@ var _ = Describe("MediaFileTagRepository", func() {
 	var ctx context.Context
 
 	BeforeEach(func() {
-		ctx = log.NewContext(context.TODO())
+		ctx = log.NewContext(GinkgoT().Context())
 		ctx = request.WithUser(ctx, adminUser)
 		repo = NewMediaFileTagRepository(GetDBXBuilder())
 	})
@@ -220,7 +220,7 @@ var _ = Describe("MediaFileTagRepository", func() {
 		})
 
 		It("is visible to a different admin, not just the admin who wrote it", func() {
-			otherAdminCtx := request.WithUser(log.NewContext(context.TODO()), secondAdmin)
+			otherAdminCtx := request.WithUser(log.NewContext(GinkgoT().Context()), secondAdmin)
 			otherAdminRepo := NewMediaFileTagRepository(GetDBXBuilder())
 
 			names, err := otherAdminRepo.AllTagNames(otherAdminCtx, model.MediaFileTagSourceAI)
@@ -251,7 +251,7 @@ var _ = Describe("MediaFileTagRepository", func() {
 				_, _ = GetDBXBuilder().NewQuery("DELETE FROM user WHERE id = 'opt-b-nonadmin-id'").Execute()
 			}()
 
-			nonAdminCtx := request.WithUser(log.NewContext(context.TODO()), nonAdminUser)
+			nonAdminCtx := request.WithUser(log.NewContext(GinkgoT().Context()), nonAdminUser)
 			nonAdminRepo := NewMediaFileTagRepository(GetDBXBuilder())
 
 			names, err := nonAdminRepo.AllTagNames(nonAdminCtx, model.MediaFileTagSourceAI)
@@ -263,7 +263,7 @@ var _ = Describe("MediaFileTagRepository", func() {
 			Expect(repo.TagSong(ctx, songDayInALife.ID, "admins-personal-note", model.MediaFileTagSourceUser)).To(Succeed())
 			defer func() { _ = repo.UntagSong(ctx, songDayInALife.ID, "admins-personal-note") }()
 
-			otherAdminCtx := request.WithUser(log.NewContext(context.TODO()), secondAdmin)
+			otherAdminCtx := request.WithUser(log.NewContext(GinkgoT().Context()), secondAdmin)
 			otherAdminRepo := NewMediaFileTagRepository(GetDBXBuilder())
 
 			names, err := otherAdminRepo.AllTagNames(otherAdminCtx, model.MediaFileTagSourceUser)

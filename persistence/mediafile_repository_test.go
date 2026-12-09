@@ -1397,7 +1397,7 @@ var _ = Describe("MediaRepository", func() {
 		var adminCtx context.Context
 
 		BeforeEach(func() {
-			adminCtx = request.WithUser(log.NewContext(context.TODO()), adminUser)
+			adminCtx = request.WithUser(log.NewContext(GinkgoT().Context()), adminUser)
 			tagRepo = NewMediaFileTagRepository(GetDBXBuilder())
 			Expect(tagRepo.TagSong(adminCtx, songDayInALife.ID, "genre:rock", model.MediaFileTagSourceAI)).To(Succeed())
 		})
@@ -1411,7 +1411,7 @@ var _ = Describe("MediaRepository", func() {
 		// applyLibraryFilter would otherwise block a library-ungranted reader for a reason
 		// unrelated to what these tests actually check.
 		It("shows the admin-written AI tag to a reader who isn't the writer", func() {
-			readerCtx := request.WithUser(log.NewContext(context.TODO()), regularUser)
+			readerCtx := request.WithUser(log.NewContext(GinkgoT().Context()), regularUser)
 			readerMr := NewMediaFileRepository(GetDBXBuilder())
 
 			song, err := readerMr.Get(readerCtx, songDayInALife.ID)
@@ -1422,7 +1422,7 @@ var _ = Describe("MediaRepository", func() {
 		It("returns an empty AI Tags column when the reader's ai_tags permission is disabled", func() {
 			gatedReader := regularUser
 			gatedReader.FeaturePermissions = map[string]bool{model.FeatureAITags: false}
-			readerCtx := request.WithUser(log.NewContext(context.TODO()), gatedReader)
+			readerCtx := request.WithUser(log.NewContext(GinkgoT().Context()), gatedReader)
 			readerMr := NewMediaFileRepository(GetDBXBuilder())
 
 			song, err := readerMr.Get(readerCtx, songDayInALife.ID)
@@ -1434,7 +1434,7 @@ var _ = Describe("MediaRepository", func() {
 			Expect(tagRepo.TagSong(adminCtx, songDayInALife.ID, "admins-private-note", model.MediaFileTagSourceUser)).To(Succeed())
 			defer func() { _ = tagRepo.UntagSong(adminCtx, songDayInALife.ID, "admins-private-note") }()
 
-			readerCtx := request.WithUser(log.NewContext(context.TODO()), regularUser)
+			readerCtx := request.WithUser(log.NewContext(GinkgoT().Context()), regularUser)
 			readerMr := NewMediaFileRepository(GetDBXBuilder())
 
 			song, err := readerMr.Get(readerCtx, songDayInALife.ID)
