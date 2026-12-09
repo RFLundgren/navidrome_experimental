@@ -942,7 +942,7 @@
     "folders": {
       "title": "Physical Folder Browsing",
       "overview": "Browse, play, and manage your library exactly as it's organized on disk, as an alternative to the metadata-driven Artist/Album views.",
-      "howTo": "Open Folders from the sidebar (enable it first in Personal settings if it's hidden) and click your way down your library's folder tree. A folder holding a single album opens as that album's page, and a folder named after an artist shows their picture and biography. Use a folder's ⋮ menu to play, shuffle or queue everything inside it, or to pin it as a playlist that follows the folder. Download as ZIP is on the toolbar above a folder's songs. An administrator can also let phone apps browse folders, with the ND_SUBSONIC_FOLDERBROWSING setting."
+      "howTo": "Open Folders from the sidebar (enable it first in Personal settings if it's hidden) and click your way down your library's folder tree. A folder holding a single album opens as that album's page, and a folder named after an artist shows their picture and biography. Use a folder's ⋮ menu to play, shuffle or queue everything inside it, or to pin it as a playlist that follows the folder. Each folder card shows how many folders and songs it holds. Download as ZIP is on the toolbar above a folder's songs. An administrator can also let phone apps browse folders, with the ND_SUBSONIC_FOLDERBROWSING setting."
     },
     "tagging": {
       "title": "User-Defined Song Tagging",
