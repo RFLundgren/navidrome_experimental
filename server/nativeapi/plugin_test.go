@@ -520,7 +520,7 @@ var _ = Describe("Plugin API", func() {
 			})
 
 			It("denies access to POST /api/plugin/{id}/actions/{action}", func() {
-				req := httptest.NewRequest("POST", "/plugin/test-plugin-1/actions/testConnection", nil)
+				req := httptest.NewRequestWithContext(GinkgoT().Context(), "POST", "/plugin/test-plugin-1/actions/testConnection", nil)
 				req.Header.Set(consts.UIAuthorizationHeader, "Bearer "+userToken)
 				w := httptest.NewRecorder()
 

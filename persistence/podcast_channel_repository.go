@@ -43,7 +43,7 @@ func (c *dbPodcastChannel) PostScan() error {
 		c.Subscription.CreatedAt = *c.SubCreatedAt
 	}
 	if c.SubUpdatedAt != nil {
-		c.PodcastChannel.Subscription.UpdatedAt = *c.SubUpdatedAt
+		c.Subscription.UpdatedAt = *c.SubUpdatedAt
 	}
 	return nil
 }
