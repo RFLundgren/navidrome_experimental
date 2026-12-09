@@ -22,55 +22,53 @@ organizing music by hand and doesn't want that structure hidden behind a metadat
 Everything else works exactly like upstream Navidrome — same installation, same configuration, same Subsonic
 compatibility, same plugin system. This fork just adds:
 
-- 🎙️ **[Podcast support](PODCAST_PLAN.md)** *(stable & develop)* — full RSS subscriptions, streamed or downloaded,
+- 🎙️ **[Podcast support](PODCAST_PLAN.md)** — full RSS subscriptions, streamed or downloaded,
   through the real Subsonic API. Any user can subscribe, on a shared feed fetched once no matter how many
   subscribers it has. See [below](#podcast-support-experimental) for the full feature list.
-- 📁 **[Physical folder browsing](navidrome-folder-roadmap.md)** *(stable & develop)* — navigate, play, and manage
-  your library exactly as it's laid out on disk. Album pages for album folders, artist folders and folder browsing in
-  phone apps are *(develop only)*. See [below](#physical-folder-browsing-experimental) for the full feature list.
-- 📡 **Enhanced scrobble attribution** *(stable & develop)* — richer client/source/playback-mode context on every
+- 📁 **[Physical folder browsing](navidrome-folder-roadmap.md)** — navigate, play, and manage your library exactly as
+  it's laid out on disk. See [below](#physical-folder-browsing-experimental) for the full feature list.
+- 📡 **Enhanced scrobble attribution** — richer client/source/playback-mode context on every
   scrobble, available to plugins too. See [below](#enhanced-scrobble-attribution-pulse-integration) for details.
-- 🎙️📡 **Podcast play attribution** *(develop only)* — podcast episode plays now dispatch to plugins too, with a
+- 🎙️📡 **Podcast play attribution** — podcast episode plays now dispatch to plugins too, with a
   validated `nd_source` device-type field for precise client identification. See
   [below](#enhanced-scrobble-attribution-pulse-integration) for details.
-- 🎤 **Lyrics panel in the web player** *(develop only)* — the whole song's lyrics, following along as it plays.
+- 🎤 **Lyrics panel in the web player** — the whole song's lyrics, following along as it plays.
   See [below](#lyrics-panel-experimental) for details.
-- 🎚️ **Audio quality badges** *(develop only)* — colour-coded resolution on tracks and albums, so you can tell CD
+- 🎚️ **Audio quality badges** — colour-coded resolution on tracks and albums, so you can tell CD
   quality from hi-res and DSD at a glance. See [below](#audio-quality-badges-experimental) for details.
-- ⏯️ **Podcast resume position & real completion detection** *(develop only)* — episode playback position is now
+- ⏯️ **Podcast resume position & real completion detection** — episode playback position is now
   tracked through the standard Subsonic bookmark mechanism, and an episode is only marked "played" once you've
   actually finished it, not the instant you hit play. See [below](#podcast-support-experimental) for details.
-- 🏷️ **User-defined song tagging** *(develop only)* — free-form personal labels (**My Tags**) plus shared,
+- 🏷️ **User-defined song tagging** — free-form personal labels (**My Tags**) plus shared,
   admin-written classification tags (**AI Tags**), with tag-based filtering, bulk playlist add, smart-playlist
   criteria support, and a plugin-facing API powering an AI auto-tagging + auto-playlist ecosystem. See
   [below](#user-defined-song-tagging-experimental) for details.
-- 🏷️ **AI Genre / AI Mood / My Tags dashboards** *(develop only)* — three chip-grid browsing pages built from your
+- 🏷️ **AI Genre / AI Mood / My Tags dashboards** — three chip-grid browsing pages built from your
   tags, each independently toggleable from Settings → Personal. See
   [below](#ai-genre--ai-mood--my-tags-dashboards-experimental) for details.
-- 🔘 **On-demand plugin actions** *(develop only)* — a "Test Connection"-style button any plugin can add to its own
+- 🔘 **On-demand plugin actions** — a "Test Connection"-style button any plugin can add to its own
   config page, for things that need a one-off run rather than a schedule (e.g. validating an AI provider's API key
   before a real scan). See [below](#on-demand-plugin-actions-experimental) for details.
-- ⏭️ **Skip / auto-pass disliked songs** *(develop only)* — flag a song as skipped and the player automatically
+- ⏭️ **Skip / auto-pass disliked songs** — flag a song as skipped and the player automatically
   passes over it during playback, without deleting it. See
   [below](#skip--auto-pass-disliked-songs-experimental) for details.
-- 🎼 **Genre exploration** *(develop only)* — a real sidebar entry for browsing by genre, with a colored dashboard,
+- 🎼 **Genre exploration** — a real sidebar entry for browsing by genre, with a colored dashboard,
   albums, top songs, and one-click deduplicated playlist creation. See
   [below](#genre-exploration-experimental) for details.
-- 🔗 **Genre merging** *(develop only)* — collapse near-duplicate genres from inconsistent tagging into one, applied
+- 🔗 **Genre merging** — collapse near-duplicate genres from inconsistent tagging into one, applied
   at scan time so every Subsonic client and smart playlist sees the merge too, not just this web UI. See
   [below](#genre-merging-experimental) for details.
-- 🔐 **Admin-controlled feature access** *(develop only)* — an admin can revoke any individual user's access to
+- 🔐 **Admin-controlled feature access** — an admin can revoke any individual user's access to
   Folders, AI Tags, My Tags, or Podcasts, per user, without affecting anyone else. See
   [below](#admin-controlled-feature-access-experimental) for details.
 
-*(develop only)* features haven't reached a tagged `:stable` checkpoint yet — see
-[Getting navidrome-experimental](#getting-navidrome-experimental) below for what the two tags mean. They'll move to
-*(stable & develop)* the next time a release is cut.
+All of the above is in both `:stable` and `:develop`. Anything newer is marked *(develop only)* until the next release —
+see [Getting navidrome-experimental](#getting-navidrome-experimental) below for what the two tags mean.
 
 Kept in sync with upstream: currently based on [Navidrome v0.64.2](https://github.com/navidrome/navidrome/releases/tag/v0.64.2),
 merged in directly rather than maintained as a standalone patch set. Syncs happen periodically, not on a fixed
 schedule — check the [releases page](https://github.com/RFLundgren/navidrome_experimental/releases) for this fork's
-own tagged checkpoints (e.g. `v0.63.2-experimental.3`), which pin the exact upstream baseline plus the fork-specific
+own tagged checkpoints (e.g. `v0.64.2-experimental.1`), which pin the exact upstream baseline plus the fork-specific
 fixes each one includes.
 
 ### Getting navidrome-experimental
@@ -101,10 +99,14 @@ services:
       - "/path/to/your/music:/music:ro"
 ```
 
-Already running stock Navidrome? Point your existing `docker-compose.yml` at
-`ghcr.io/rflundgren/navidrome_experimental:stable` instead of the official image and keep your existing `/data`
-volume — this fork tracks upstream closely and only *adds* tables/migrations, so your library and settings carry
-over untouched; `docker compose pull && docker compose up -d` is all it takes.
+Already running official Navidrome? From **version 0.63.2 or older**, point your existing `docker-compose.yml` at
+`ghcr.io/rflundgren/navidrome_experimental:stable`, keep your `/data` volume, and run
+`docker compose pull && docker compose up -d`.
+
+> **Don't switch from official Navidrome 0.64.0 or newer.** This fork numbers some database upgrade steps
+> differently, and the server will fail to start.
+
+Back up your `/data` folder before switching or updating. Database upgrades can't easily be undone.
 
 For everything else — configuration options, reverse proxy setup, environment variables, building from source — the
 [Documentation](#documentation) section below and [project's website](https://www.navidrome.org/docs/) apply exactly
@@ -204,7 +206,7 @@ in the same playlist, export it like any other. A checkmark shows which episodes
 tracked independently per user on multi-user servers — click it to mark (or unmark) an episode as listened
 yourself, for whenever you downloaded it and listened somewhere else entirely.
 
-### ⏯️ Resume where you left off, and "played" that actually means it *(develop only)*
+### ⏯️ Resume where you left off, and "played" that actually means it
 Position tracking reuses the exact same Subsonic bookmark mechanism (`createBookmark.view`/`getBookmarks.view`/
 `deleteBookmark.view`) that already works for songs — any client that already supports bookmarks gets episode
 resume support for free, no fork-specific endpoint required. And "played" finally means something: instead of
@@ -225,7 +227,7 @@ what's already there: once a client has an episode's ID, streaming and downloadi
 `createBookmark.view`/`getBookmarks.view`/`deleteBookmark.view` now work for episodes the same way, which is what
 powers resume position above.
 
-### 🛡️ Feeds can't reach your private network *(develop only)*
+### 🛡️ Feeds can't reach your private network
 Feed, episode and cover art addresses come from outside your server, so Navidrome only fetches them from public
 internet addresses. If you host a feed yourself (on your LAN, the same machine, or a Tailscale network), set
 `ND_PODCASTS_ALLOWPRIVATENETWORKS=true` (or `Podcasts.AllowPrivateNetworks` in a config file).
@@ -261,11 +263,11 @@ same visual treatment as albums — thumbnails (automatically composited from th
 even a folder full of subfolders looks right), a Grid/List view toggle, and empty sections hidden automatically
 rather than cluttering the view.
 
-### 💿 Album folders open as albums *(develop only)*
+### 💿 Album folders open as albums
 A folder that holds the songs of a single album opens as that album's page, with the folder trail still above it.
 Folders with a mix of albums, or with more music further down, show the usual folder and song lists.
 
-### 🎤 Artist folders and phone apps *(develop only)*
+### 🎤 Artist folders and phone apps
 A folder named after an artist whose music is inside it shows that artist's picture and biography. All your
 libraries are listed at the top level.
 
@@ -496,14 +498,14 @@ The Plugin API's `ScrobbleRequest`/`NowPlayingRequest` types carry the same attr
 plugin (built for this fork's own Pulse project) can build listening stats like "you mostly listen via your
 Favorites mix" without needing a separate external bridge process.
 
-### 📱 `nd_source`: precise Cirque client identification *(develop only)*
+### 📱 `nd_source`: precise Cirque client identification
 `source` above is a free-form field. `nd_source` is a stricter companion specifically for identifying which Cirque
 client variant sent the request — validated against a fixed allowlist (`android_phone`, `android_tablet`,
 `android_tv`, `android_auto`, `windows_desktop`); anything else is silently ignored rather than rejecting the
 request, so standard Subsonic clients that never send it are completely unaffected. It's read on `scrobble.view`,
 and on `createBookmark.view` for podcast episodes.
 
-### 🎙️ Podcast plays get the same treatment *(develop only)*
+### 🎙️ Podcast plays get the same treatment
 Podcast episode plays now dispatch to plugins too, through a new `PodcastScrobbler` capability
 (`OnPodcastPlayed`/`PodcastPlayedRequest`, mirroring the song-scrobble `Scrobbler` capability) — carrying username,
 player name, `nd_source`, and episode metadata. A plugin like Pulse can now build unified listening stats across
