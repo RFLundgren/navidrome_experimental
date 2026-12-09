@@ -14,7 +14,7 @@ var _ = Describe("Quality tier", func() {
 	})
 
 	songTier := func(title string) string {
-		songs, err := ds.MediaFile(ctx).GetAll(model.QueryOptions{Filters: squirrel.Eq{"title": title}})
+		songs, err := ds.MediaFile().GetAll(ctx, model.QueryOptions{Filters: squirrel.Eq{"title": title}})
 		Expect(err).ToNot(HaveOccurred())
 		Expect(songs).To(HaveLen(1))
 		resp := doReq("getSong", "id", songs[0].ID)
@@ -23,7 +23,7 @@ var _ = Describe("Quality tier", func() {
 	}
 
 	findAlbum := func(name string) model.Album {
-		albums, err := ds.Album(ctx).GetAll(model.QueryOptions{Filters: squirrel.Eq{"album.name": name}})
+		albums, err := ds.Album().GetAll(ctx, model.QueryOptions{Filters: squirrel.Eq{"album.name": name}})
 		Expect(err).ToNot(HaveOccurred())
 		Expect(albums).To(HaveLen(1))
 		return albums[0]
@@ -48,7 +48,7 @@ var _ = Describe("Quality tier", func() {
 		album.QualityTier = model.QualityHiRes
 		album.QualitySampleRate = 96000
 		album.QualityBitDepth = 24
-		Expect(ds.Album(ctx).Put(&album)).To(Succeed())
+		Expect(ds.Album().Put(ctx, &album)).To(Succeed())
 
 		stored := findAlbum("Abbey Road")
 		Expect(stored.QualitySampleRate).To(Equal(96000))

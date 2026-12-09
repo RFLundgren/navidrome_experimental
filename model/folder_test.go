@@ -118,5 +118,17 @@ var _ = Describe("Folder", func() {
 			Expect(folder.UpdatedAt).To(BeTemporally("~", time.Now(), time.Second))
 			Expect(folder.CreatedAt).To(BeTemporally("~", time.Now(), time.Second))
 		})
+
+		It("should give an absolute path the same ID as FolderID", func() {
+			lib = model.Library{ID: 1, Path: "/music"}
+			for _, abs := range []string{"/music", "/music/Artist", "/music/Artist/Album"} {
+				Expect(model.NewFolder(lib, abs).ID).To(Equal(model.FolderID(lib, abs)), abs)
+			}
+			Expect(model.NewFolder(lib, "/music").ID).To(Equal(model.NewFolder(lib, ".").ID))
+			folder := model.NewFolder(lib, "/music/Artist/Album")
+			Expect(folder.Path).To(Equal("Artist"))
+			Expect(folder.Name).To(Equal("Album"))
+			Expect(folder.ParentID).To(Equal(model.NewFolder(lib, "Artist").ID))
+		})
 	})
 })

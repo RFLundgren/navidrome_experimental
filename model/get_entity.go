@@ -6,6 +6,7 @@ import (
 )
 
 // TODO: Should the type be encoded in the ID?
+
 func GetEntityByID(ctx context.Context, ds DataStore, id string) (any, error) {
 	entity, _, err := getEntity(ctx, ds, id)
 	return entity, err
@@ -25,14 +26,14 @@ func getEntity(ctx context.Context, ds DataStore, id string) (any, Kind, error) 
 		kind Kind
 		get  func() (any, error)
 	}{
-		{KindArtistArtwork, func() (any, error) { return ds.Artist(ctx).Get(id) }},
-		{KindAlbumArtwork, func() (any, error) { return ds.Album(ctx).Get(id) }},
-		{KindPlaylistArtwork, func() (any, error) { return ds.Playlist(ctx).Get(id) }},
-		{KindMediaFileArtwork, func() (any, error) { return ds.MediaFile(ctx).Get(id) }},
-		{KindRadioArtwork, func() (any, error) { return ds.Radio(ctx).Get(id) }},
-		{KindFolderArtwork, func() (any, error) { return ds.Folder(ctx).Get(id) }},
-		{KindPodcastChannelArtwork, func() (any, error) { return ds.PodcastChannel(ctx).Get(id) }},
-		{Kind{}, func() (any, error) { return ds.PodcastEpisode(ctx).Get(id) }},
+		{KindArtistArtwork, func() (any, error) { return ds.Artist().Get(ctx, id) }},
+		{KindAlbumArtwork, func() (any, error) { return ds.Album().Get(ctx, id) }},
+		{KindPlaylistArtwork, func() (any, error) { return ds.Playlist().Get(ctx, id) }},
+		{KindMediaFileArtwork, func() (any, error) { return ds.MediaFile().Get(ctx, id) }},
+		{KindRadioArtwork, func() (any, error) { return ds.Radio().Get(ctx, id) }},
+		{KindFolderArtwork, func() (any, error) { return ds.Folder().Get(ctx, id) }},
+		{KindPodcastChannelArtwork, func() (any, error) { return ds.PodcastChannel().Get(ctx, id) }},
+		{Kind{}, func() (any, error) { return ds.PodcastEpisode().Get(ctx, id) }},
 	}
 	for _, g := range getters {
 		entity, err := g.get()

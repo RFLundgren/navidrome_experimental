@@ -29,7 +29,7 @@ const (
 
 var countryCodePattern = regexp.MustCompile(`^[a-zA-Z]{2}$`)
 
-// iTunes Search/Lookup API response shapes. Field names confirmed against
+// itunesLookupResponse holds the iTunes Search/Lookup API response shapes. Field names confirmed against
 // live requests to https://itunes.apple.com/search and .../lookup.
 type itunesLookupResponse struct {
 	Results []itunesResult `json:"results"`

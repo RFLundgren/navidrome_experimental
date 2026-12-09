@@ -15,7 +15,7 @@ import (
 // a synchronous request), matching resolvePlaylist's ExternalImageURL handling: a request never
 // blocks on an outbound fetch to a feed host, only the background worker does.
 func (r *resolver) resolvePodcastChannel(ctx context.Context, channelID string) (resolution, error) {
-	channel, err := r.ds.PodcastChannel(ctx).Get(channelID)
+	channel, err := r.ds.PodcastChannel().Get(ctx, channelID)
 	if err != nil {
 		return resolution{}, err
 	}
@@ -32,7 +32,7 @@ func (r *resolver) resolvePodcastChannel(ctx context.Context, channelID string) 
 		return resolution{}, nil //nolint:nilerr // an unusable URL just means the channel has no image
 	}
 	sf := func() (io.ReadCloser, string, error) {
-		hc := httpclient.NewForUntrustedURL(imageFetchTimeout, conf.Server.Podcasts.AllowPrivateNetworks)
+		hc := httpclient.NewForUntrustedURL(imageFetchTimeout, conf.Server().Podcasts.AllowPrivateNetworks)
 		return fetchImage(ctx, hc, remoteImg)
 	}
 	if res, ok, err := resolveExternalStep(r.ext.gate, "external", sf); ok {

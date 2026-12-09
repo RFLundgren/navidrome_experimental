@@ -31,19 +31,19 @@ func (c *dbPodcastChannel) PostScan() error {
 	if c.SubID == "" {
 		return nil
 	}
-	c.PodcastChannel.Subscription = &model.PodcastSubscription{
+	c.Subscription = &model.PodcastSubscription{
 		ID:             c.SubID,
-		ChannelID:      c.PodcastChannel.ID,
+		ChannelID:      c.ID,
 		DownloadPolicy: model.PodcastDownloadPolicy(c.SubDownloadPolicy),
 		RetentionCount: c.SubRetentionCount,
 		RetentionDays:  c.SubRetentionDays,
 		MaxStorageMB:   c.SubMaxStorageMB,
 	}
 	if c.SubCreatedAt != nil {
-		c.PodcastChannel.Subscription.CreatedAt = *c.SubCreatedAt
+		c.Subscription.CreatedAt = *c.SubCreatedAt
 	}
 	if c.SubUpdatedAt != nil {
-		c.PodcastChannel.Subscription.UpdatedAt = *c.SubUpdatedAt
+		c.Subscription.UpdatedAt = *c.SubUpdatedAt
 	}
 	return nil
 }
@@ -58,9 +58,8 @@ func (cs dbPodcastChannels) toModels() model.PodcastChannels {
 	return res
 }
 
-func NewPodcastChannelRepository(ctx context.Context, db dbx.Builder) model.PodcastChannelRepository {
+func NewPodcastChannelRepository(db dbx.Builder) model.PodcastChannelRepository {
 	r := &podcastChannelRepository{}
-	r.ctx = ctx
 	r.db = db
 	r.tableName = "podcast_channel"
 	r.registerModel(&model.PodcastChannel{}, map[string]filterFunc{
@@ -80,8 +79,8 @@ func NewPodcastChannelRepository(ctx context.Context, db dbx.Builder) model.Podc
 // core/podcasts.Unsubscribe delete a now-subscriber-less shared channel on behalf of whichever
 // regular user happened to be the last one to unsubscribe, by performing that specific cleanup
 // step against a system-context repository instance rather than the requester's own.
-func (r *podcastChannelRepository) isPermitted() bool {
-	user := loggedUser(r.ctx)
+func (r *podcastChannelRepository) isPermitted(ctx context.Context) bool {
+	user := loggedUser(ctx)
 	return user.IsAdmin || user.ID == invalidUserId
 }
 
@@ -89,8 +88,8 @@ func (r *podcastChannelRepository) isPermitted() bool {
 // headless/system contexts) see every channel regardless of whether they're personally
 // subscribed, for management purposes. The caller's own subscription (if any) is always
 // left-joined in and exposed via PodcastChannel.Subscription, even for an unrestricted caller.
-func (r *podcastChannelRepository) selectChannel(options ...model.QueryOptions) SelectBuilder {
-	user := loggedUser(r.ctx)
+func (r *podcastChannelRepository) selectChannel(ctx context.Context, options ...model.QueryOptions) SelectBuilder {
+	user := loggedUser(ctx)
 	userID := user.ID
 	// sub_id/sub_download_policy/the retention & storage counts are non-nullable Go types (see
 	// dbPodcastChannel), but the left join below legitimately has no matching row whenever the
@@ -98,7 +97,7 @@ func (r *podcastChannelRepository) selectChannel(options ...model.QueryOptions) 
 	// joins against an empty/sentinel user id that no real subscription row ever has) - without
 	// the COALESCE, that NULL fails to scan into those columns instead of leaving SubID empty the
 	// way PostScan expects.
-	sql := r.newSelect(options...).Columns("podcast_channel.*",
+	sql := r.newSelect(ctx, options...).Columns("podcast_channel.*",
 		"coalesce(ps.id, '') as sub_id", "coalesce(ps.download_policy, '') as sub_download_policy",
 		"coalesce(ps.retention_count, 0) as sub_retention_count", "coalesce(ps.retention_days, 0) as sub_retention_days",
 		"coalesce(ps.max_storage_mb, 0) as sub_max_storage_mb", "ps.created_at as sub_created_at", "ps.updated_at as sub_updated_at",
@@ -109,58 +108,58 @@ func (r *podcastChannelRepository) selectChannel(options ...model.QueryOptions) 
 	return sql.Join("podcast_subscription ps on ps.channel_id = podcast_channel.id and ps.user_id = ?", userID)
 }
 
-func (r *podcastChannelRepository) CountAll(options ...model.QueryOptions) (int64, error) {
-	if !r.hasFeaturePermission(model.FeaturePodcasts) {
+func (r *podcastChannelRepository) CountAll(ctx context.Context, options ...model.QueryOptions) (int64, error) {
+	if !r.hasFeaturePermission(ctx, model.FeaturePodcasts) {
 		return 0, nil
 	}
-	user := loggedUser(r.ctx)
-	sql := r.newSelect()
+	user := loggedUser(ctx)
+	sql := r.newSelect(ctx)
 	if !user.IsAdmin && user.ID != invalidUserId {
 		sql = sql.Join("podcast_subscription ps on ps.channel_id = podcast_channel.id and ps.user_id = ?", user.ID)
 	}
-	return r.count(sql, options...)
+	return r.count(ctx, sql, options...)
 }
 
-func (r *podcastChannelRepository) Delete(id string) error {
-	if !r.isPermitted() {
+func (r *podcastChannelRepository) Delete(ctx context.Context, ids ...string) error {
+	if !r.isPermitted(ctx) {
 		return rest.ErrPermissionDenied
 	}
-	return r.delete(Eq{"id": id})
+	return r.delete(ctx, Eq{"id": ids})
 }
 
-func (r *podcastChannelRepository) Get(id string) (*model.PodcastChannel, error) {
-	if !r.hasFeaturePermission(model.FeaturePodcasts) {
+func (r *podcastChannelRepository) Get(ctx context.Context, id string) (*model.PodcastChannel, error) {
+	if !r.hasFeaturePermission(ctx, model.FeaturePodcasts) {
 		return nil, model.ErrNotFound
 	}
-	sel := r.selectChannel().Where(Eq{"podcast_channel.id": id})
+	sel := r.selectChannel(ctx).Where(Eq{"podcast_channel.id": id})
 	var res dbPodcastChannel
-	err := r.queryOne(sel, &res)
+	err := r.queryOne(ctx, sel, &res)
 	if err != nil {
 		return nil, err
 	}
 	return res.PodcastChannel, nil
 }
 
-func (r *podcastChannelRepository) GetAll(options ...model.QueryOptions) (model.PodcastChannels, error) {
-	if !r.hasFeaturePermission(model.FeaturePodcasts) {
+func (r *podcastChannelRepository) GetAll(ctx context.Context, options ...model.QueryOptions) (model.PodcastChannels, error) {
+	if !r.hasFeaturePermission(ctx, model.FeaturePodcasts) {
 		return model.PodcastChannels{}, nil
 	}
-	sel := r.selectChannel(options...)
+	sel := r.selectChannel(ctx, options...)
 	var res dbPodcastChannels
-	err := r.queryAll(sel, &res)
+	err := r.queryAll(ctx, sel, &res)
 	if err != nil {
 		return nil, err
 	}
 	return res.toModels(), nil
 }
 
-func (r *podcastChannelRepository) GetWithEpisodes(id string) (*model.PodcastChannel, error) {
-	channel, err := r.Get(id)
+func (r *podcastChannelRepository) GetWithEpisodes(ctx context.Context, id string) (*model.PodcastChannel, error) {
+	channel, err := r.Get(ctx, id)
 	if err != nil {
 		return nil, err
 	}
-	episodeRepo := NewPodcastEpisodeRepository(r.ctx, r.db)
-	episodes, err := episodeRepo.GetAll(model.QueryOptions{
+	episodeRepo := NewPodcastEpisodeRepository(r.db)
+	episodes, err := episodeRepo.GetAll(ctx, model.QueryOptions{
 		Filters: Eq{"channel_id": id},
 		Sort:    "publish_date",
 		Order:   "desc",
@@ -172,18 +171,18 @@ func (r *podcastChannelRepository) GetWithEpisodes(id string) (*model.PodcastCha
 	return channel, nil
 }
 
-func (r *podcastChannelRepository) FindByUrl(url string) (*model.PodcastChannel, error) {
-	sel := r.selectChannel().Where(Eq{"podcast_channel.url": url})
+func (r *podcastChannelRepository) FindByUrl(ctx context.Context, url string) (*model.PodcastChannel, error) {
+	sel := r.selectChannel(ctx).Where(Eq{"podcast_channel.url": url})
 	var res dbPodcastChannel
-	err := r.queryOne(sel, &res)
+	err := r.queryOne(ctx, sel, &res)
 	if err != nil {
 		return nil, err
 	}
 	return res.PodcastChannel, nil
 }
 
-func (r *podcastChannelRepository) Put(channel *model.PodcastChannel, colsToUpdate ...string) error {
-	if !r.isPermitted() {
+func (r *podcastChannelRepository) Put(ctx context.Context, channel *model.PodcastChannel, colsToUpdate ...string) error {
+	if !r.isPermitted(ctx) {
 		return rest.ErrPermissionDenied
 	}
 
@@ -195,49 +194,39 @@ func (r *podcastChannelRepository) Put(channel *model.PodcastChannel, colsToUpda
 	if len(colsToUpdate) > 0 {
 		colsToUpdate = append(colsToUpdate, "UpdatedAt")
 	}
-	_, err := r.put(channel.ID, channel, colsToUpdate...)
+	_, err := r.put(ctx, channel.ID, channel, colsToUpdate...)
 	return err
 }
 
-func (r *podcastChannelRepository) Count(options ...rest.QueryOptions) (int64, error) {
-	return r.CountAll(r.parseRestOptions(r.ctx, options...))
+func (r *podcastChannelRepository) Count(ctx context.Context, options ...rest.QueryOptions) (int64, error) {
+	return r.CountAll(ctx, r.parseRestOptions(ctx, options...))
 }
 
-func (r *podcastChannelRepository) EntityName() string {
-	return "podcastChannel"
+func (r *podcastChannelRepository) Read(ctx context.Context, id string) (*model.PodcastChannel, error) {
+	return r.Get(ctx, id)
 }
 
-func (r *podcastChannelRepository) NewInstance() any {
-	return &model.PodcastChannel{}
+func (r *podcastChannelRepository) ReadAll(ctx context.Context, options ...rest.QueryOptions) ([]model.PodcastChannel, error) {
+	return r.GetAll(ctx, r.parseRestOptions(ctx, options...))
 }
 
-func (r *podcastChannelRepository) Read(id string) (any, error) {
-	return r.Get(id)
-}
-
-func (r *podcastChannelRepository) ReadAll(options ...rest.QueryOptions) (any, error) {
-	return r.GetAll(r.parseRestOptions(r.ctx, options...))
-}
-
-func (r *podcastChannelRepository) Save(entity any) (string, error) {
-	t := entity.(*model.PodcastChannel)
-	if !r.isPermitted() {
+func (r *podcastChannelRepository) Save(ctx context.Context, t *model.PodcastChannel) (string, error) {
+	if !r.isPermitted(ctx) {
 		return "", rest.ErrPermissionDenied
 	}
-	err := r.Put(t)
+	err := r.Put(ctx, t)
 	if errors.Is(err, model.ErrNotFound) {
 		return "", rest.ErrNotFound
 	}
 	return t.ID, err
 }
 
-func (r *podcastChannelRepository) Update(id string, entity any, cols ...string) error {
-	t := entity.(*model.PodcastChannel)
+func (r *podcastChannelRepository) Update(ctx context.Context, id string, t model.PodcastChannel, cols ...string) error {
 	t.ID = id
-	if !r.isPermitted() {
+	if !r.isPermitted(ctx) {
 		return rest.ErrPermissionDenied
 	}
-	err := r.Put(t)
+	err := r.Put(ctx, &t)
 	if errors.Is(err, model.ErrNotFound) {
 		return rest.ErrNotFound
 	}
@@ -245,5 +234,5 @@ func (r *podcastChannelRepository) Update(id string, entity any, cols ...string)
 }
 
 var _ model.PodcastChannelRepository = (*podcastChannelRepository)(nil)
-var _ rest.Repository = (*podcastChannelRepository)(nil)
-var _ rest.Persistable = (*podcastChannelRepository)(nil)
+var _ rest.Repository[model.PodcastChannel] = (*podcastChannelRepository)(nil)
+var _ rest.Persistable[model.PodcastChannel] = (*podcastChannelRepository)(nil)

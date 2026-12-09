@@ -16,26 +16,26 @@ var _ = Describe("Official Navidrome databases", func() {
 	var ctx context.Context
 
 	BeforeEach(func() {
-		ctx = context.Background()
+		ctx = GinkgoT().Context()
 		goose.SetBaseFS(db.EmbedMigrations)
 		var err error
 		database, err = sql.Open(db.Dialect, "file::memory:")
 		Expect(err).ToNot(HaveOccurred())
 		database.SetMaxOpenConns(1)
 		DeferCleanup(database.Close)
-		_, err = database.Exec(`CREATE TABLE goose_db_version (id INTEGER PRIMARY KEY AUTOINCREMENT,
+		_, err = database.ExecContext(ctx, `CREATE TABLE goose_db_version (id INTEGER PRIMARY KEY AUTOINCREMENT,
 			version_id INTEGER NOT NULL, is_applied INTEGER NOT NULL, tstamp TIMESTAMP DEFAULT (datetime('now')))`)
 		Expect(err).ToNot(HaveOccurred())
 	})
 
 	apply := func(versions ...int64) {
 		for _, v := range versions {
-			_, err := database.Exec("INSERT INTO goose_db_version (version_id, is_applied) VALUES (?, 1)", v)
+			_, err := database.ExecContext(ctx, "INSERT INTO goose_db_version (version_id, is_applied) VALUES (?, 1)", v)
 			Expect(err).ToNot(HaveOccurred())
 		}
 	}
 	recorded := func() []int64 {
-		rows, err := database.Query("SELECT version_id FROM goose_db_version ORDER BY id")
+		rows, err := database.QueryContext(ctx, "SELECT version_id FROM goose_db_version ORDER BY id")
 		Expect(err).ToNot(HaveOccurred())
 		defer rows.Close()
 		var versions []int64
@@ -44,7 +44,7 @@ var _ = Describe("Official Navidrome databases", func() {
 			Expect(rows.Scan(&v)).To(Succeed())
 			versions = append(versions, v)
 		}
-		Expect(rows.Err()).ToNot(HaveOccurred())
+		Expect(rows.Err()).To(Succeed())
 		return versions
 	}
 
@@ -83,12 +83,12 @@ var _ = Describe("Official Navidrome databases", func() {
 	})
 
 	It("refuses a database from a newer official Navidrome without changing it", func() {
-		apply(20260712211040, 20260924010054)
+		apply(20260712211040, 20261201000000)
 
 		_, err := db.AdoptOfficialMigrations(ctx, database)
 
 		Expect(err).To(MatchError(ContainSubstring("newer official Navidrome")))
-		Expect(recorded()).To(Equal([]int64{20260712211040, 20260924010054}))
+		Expect(recorded()).To(Equal([]int64{20260712211040, 20261201000000}))
 	})
 
 	It("refuses an official migration dated after the fork's own numbers", func() {
@@ -100,7 +100,7 @@ var _ = Describe("Official Navidrome databases", func() {
 	})
 
 	It("does not refuse a database the fork has already used", func() {
-		apply(20260924010054, 20270101010119)
+		apply(20261201000000, 20270101010119)
 
 		_, err := db.AdoptOfficialMigrations(ctx, database)
 

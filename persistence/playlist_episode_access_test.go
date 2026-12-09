@@ -13,24 +13,24 @@ import (
 var _ = Describe("Playlist podcast episodes for a user limited to some libraries", func() {
 	It("keeps and counts episodes while dropping songs from other libraries", func() {
 		adminCtx, otherLib, user := restrictedFixture("plsep")
-		adminSongs := NewMediaFileRepository(adminCtx, GetDBXBuilder())
-		Expect(adminSongs.Put(&model.MediaFile{ID: "plsep-hidden", LibraryID: otherLib.ID, Path: "hidden.mp3", Title: "Hidden"})).To(Succeed())
-		DeferCleanup(func() { _ = adminSongs.Delete("plsep-hidden") })
+		adminSongs := NewMediaFileRepository(GetDBXBuilder())
+		Expect(adminSongs.Put(adminCtx, &model.MediaFile{ID: "plsep-hidden", LibraryID: otherLib.ID, Path: "hidden.mp3", Title: "Hidden"})).To(Succeed())
+		DeferCleanup(func() { _ = adminSongs.Delete(adminCtx, "plsep-hidden") })
 
 		ctx := request.WithUser(log.NewContext(GinkgoT().Context()), user)
-		repo := NewPlaylistRepository(ctx, GetDBXBuilder())
+		repo := NewPlaylistRepository(GetDBXBuilder())
 		pls := model.Playlist{Name: "Mixed", OwnerID: user.ID, OwnerName: user.UserName}
-		Expect(repo.Put(&pls)).To(Succeed())
-		DeferCleanup(func() { _ = repo.Delete(pls.ID) })
+		Expect(repo.Put(ctx, &pls)).To(Succeed())
+		DeferCleanup(func() { _ = repo.Delete(ctx, pls.ID) })
 
-		tracks := repo.Tracks(pls.ID, false)
-		added, err := tracks.AddItems([]model.PlaylistTrackRef{
+		tracks := repo.Tracks(ctx, pls.ID, false)
+		added, err := tracks.AddItems(ctx, []model.PlaylistTrackRef{
 			{ID: songAntenna.ID, ItemType: model.PlaylistTrackSong},
 			{ID: "plsep-hidden", ItemType: model.PlaylistTrackSong},
 			{ID: "plsep-episode", ItemType: model.PlaylistTrackPodcastEpisode},
 		})
 		Expect(err).ToNot(HaveOccurred())
 		Expect(added).To(Equal(2))
-		Expect(tracks.Count()).To(Equal(int64(2)))
+		Expect(tracks.Count(ctx)).To(Equal(int64(2)))
 	})
 })

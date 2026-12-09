@@ -15,7 +15,7 @@ import (
 
 func fetchFeed(ctx context.Context, url string) (*gofeed.Feed, error) {
 	parser := gofeed.NewParser()
-	parser.Client = httpclient.NewForUntrustedURL(2*time.Minute, conf.Server.Podcasts.AllowPrivateNetworks)
+	parser.Client = httpclient.NewForUntrustedURL(2*time.Minute, conf.Server().Podcasts.AllowPrivateNetworks)
 	return parser.ParseURLWithContext(url, ctx)
 }
 

@@ -40,7 +40,7 @@ func (api *Router) GetMusicFolders(r *http.Request) (*responses.Subsonic, error)
 func (api *Router) getArtist(r *http.Request, libIds []int, ifModifiedSince time.Time) (model.ArtistIndexes, int64, error) {
 	ctx := r.Context()
 
-	lastScanStr, err := api.ds.Property(ctx).DefaultGet(consts.LastScanStartTimeKey, "")
+	lastScanStr, err := api.ds.Property().DefaultGet(ctx, consts.LastScanStartTimeKey, "")
 	if err != nil {
 		log.Error(ctx, "Error retrieving last scan start time", err)
 		return nil, 0, err
@@ -52,7 +52,7 @@ func (api *Router) getArtist(r *http.Request, libIds []int, ifModifiedSince time
 
 	var indexes model.ArtistIndexes
 	if lastScan.After(ifModifiedSince) {
-		indexes, err = api.ds.Artist(ctx).GetIndex(false, libIds, model.RoleAlbumArtist)
+		indexes, err = api.ds.Artist().GetIndex(ctx, false, libIds, model.RoleAlbumArtist)
 		if err != nil {
 			log.Error(ctx, "Error retrieving Indexes", err)
 			return nil, 0, err
@@ -73,7 +73,7 @@ func (api *Router) getArtistIndex(r *http.Request, libIds []int, ifModifiedSince
 	}
 
 	res := &responses.Indexes{
-		IgnoredArticles: conf.Server.IgnoredArticles,
+		IgnoredArticles: conf.Server().IgnoredArticles,
 		LastModified:    modified,
 	}
 
@@ -92,7 +92,7 @@ func (api *Router) getArtistIndexID3(r *http.Request, libIds []int, ifModifiedSi
 	}
 
 	res := &responses.Artists{
-		IgnoredArticles: conf.Server.IgnoredArticles,
+		IgnoredArticles: conf.Server().IgnoredArticles,
 		LastModified:    modified,
 	}
 
@@ -105,7 +105,7 @@ func (api *Router) getArtistIndexID3(r *http.Request, libIds []int, ifModifiedSi
 }
 
 func folderIndexKey(name string) string {
-	indexGroups := utils.ParseIndexGroups(conf.Server.IndexGroups)
+	indexGroups := utils.ParseIndexGroups(conf.Server().IndexGroups)
 	name = strings.ToLower(strings.TrimSpace(name))
 	for prefix, group := range indexGroups {
 		if strings.HasPrefix(name, strings.ToLower(prefix)) {
@@ -135,7 +135,7 @@ func userCanBrowsePhysicalFolders(ctx context.Context) bool {
 func (api *Router) getFolderIndex(r *http.Request, libIds []int, ifModifiedSince time.Time) (*responses.Indexes, error) {
 	ctx := r.Context()
 
-	lastScanStr, err := api.ds.Property(ctx).DefaultGet(consts.LastScanStartTimeKey, "")
+	lastScanStr, err := api.ds.Property().DefaultGet(ctx, consts.LastScanStartTimeKey, "")
 	if err != nil {
 		log.Error(ctx, "Error retrieving last scan start time", err)
 		return nil, err
@@ -149,7 +149,7 @@ func (api *Router) getFolderIndex(r *http.Request, libIds []int, ifModifiedSince
 	}
 
 	res := &responses.Indexes{
-		IgnoredArticles: conf.Server.IgnoredArticles,
+		IgnoredArticles: conf.Server().IgnoredArticles,
 		LastModified:    lastScan.UnixMilli(),
 	}
 	if !lastScan.After(ifModifiedSince) {
@@ -163,7 +163,7 @@ func (api *Router) getFolderIndex(r *http.Request, libIds []int, ifModifiedSince
 		}
 
 		rootID := model.FolderID(lib, ".")
-		topLevel, err := api.ds.Folder(ctx).GetAll(filter.ByParentID(rootID))
+		topLevel, err := api.ds.Folder().GetAll(ctx, filter.ByParentID(rootID))
 		if err != nil {
 			return nil, err
 		}
@@ -186,7 +186,7 @@ func (api *Router) getFolderIndex(r *http.Request, libIds []int, ifModifiedSince
 		key := folderIndexKey(folder.Name)
 		entry := folderAsIndexArtist(folder)
 		if artistID, resolveErr := api.artistIDForPhysicalFolder(ctx, folder); resolveErr == nil && artistID != "" {
-			if artist, artistErr := api.ds.Artist(ctx).Get(artistID); artistErr == nil {
+			if artist, artistErr := api.ds.Artist().Get(ctx, artistID); artistErr == nil {
 				entry.CoverArt = artist.CoverArtID().String()
 				entry.ArtistImageUrl = publicurl.ImageURL(ctx, artist.CoverArtID(), 600)
 			}
@@ -216,7 +216,7 @@ func (api *Router) GetIndexes(r *http.Request) (*responses.Subsonic, error) {
 	ifModifiedSince := p.TimeOr("ifModifiedSince", time.Time{})
 
 	var res *responses.Indexes
-	if conf.Server.Subsonic.FolderBrowsing && userCanBrowsePhysicalFolders(r.Context()) {
+	if conf.Server().Subsonic.FolderBrowsing && userCanBrowsePhysicalFolders(r.Context()) {
 		res, err = api.getFolderIndex(r, musicFolderIds, ifModifiedSince)
 	} else {
 		res, err = api.getArtistIndex(r, musicFolderIds, ifModifiedSince)
@@ -250,7 +250,7 @@ func (api *Router) GetMusicDirectory(r *http.Request) (*responses.Subsonic, erro
 
 	// 1. Try if it's a Library ID (numeric)
 	if libID, err := strconv.Atoi(id); err == nil {
-		lib, err := api.ds.Library(ctx).Get(libID)
+		lib, err := api.ds.Library().Get(ctx, libID)
 		if err == nil {
 			// Check access
 			accessibleLibraryIds := slice.Map(getUserAccessibleLibraries(ctx), func(lib model.Library) int { return lib.ID })
@@ -310,12 +310,12 @@ func (api *Router) buildFolderDirectory(ctx context.Context, f *model.Folder) (*
 		dir.Parent = strconv.Itoa(f.LibraryID)
 	}
 
-	subfolders, err := api.ds.Folder(ctx).GetAll(filter.ByParentID(f.ID))
+	subfolders, err := api.ds.Folder().GetAll(ctx, filter.ByParentID(f.ID))
 	if err != nil {
 		return nil, err
 	}
 
-	mfs, err := api.ds.MediaFile(ctx).GetAll(filter.SongsByFolder(f.ID))
+	mfs, err := api.ds.MediaFile().GetAll(ctx, filter.SongsByFolder(f.ID))
 	if err != nil {
 		return nil, err
 	}
@@ -333,7 +333,7 @@ func (api *Router) buildFolderDirectory(ctx context.Context, f *model.Folder) (*
 }
 
 func (api *Router) buildLibraryDirectory(ctx context.Context, lib *model.Library) (*responses.Directory, error) {
-	rootFolder, err := api.ds.Folder(ctx).GetByPath(*lib, ".")
+	rootFolder, err := api.ds.Folder().GetByPath(ctx, *lib, ".")
 	if err != nil {
 		return nil, err
 	}
@@ -352,7 +352,7 @@ func (api *Router) GetArtist(r *http.Request) (*responses.Subsonic, error) {
 	id, _ := p.String("id")
 	ctx := r.Context()
 
-	artist, err := api.ds.Artist(ctx).Get(id)
+	artist, err := api.ds.Artist().Get(ctx, id)
 	if errors.Is(err, model.ErrNotFound) {
 		log.Error(ctx, "Requested ArtistID not found ", "id", id)
 		return nil, newError(responses.ErrorDataNotFound, "Artist not found")
@@ -376,7 +376,7 @@ func (api *Router) GetAlbum(r *http.Request) (*responses.Subsonic, error) {
 
 	ctx := r.Context()
 
-	album, err := api.ds.Album(ctx).Get(id)
+	album, err := api.ds.Album().Get(ctx, id)
 	if errors.Is(err, model.ErrNotFound) {
 		log.Error(ctx, "Requested AlbumID not found ", "id", id)
 		return nil, newError(responses.ErrorDataNotFound, "Album not found")
@@ -386,7 +386,7 @@ func (api *Router) GetAlbum(r *http.Request) (*responses.Subsonic, error) {
 		return nil, err
 	}
 
-	mfs, err := api.ds.MediaFile(ctx).GetAll(filter.SongsByAlbum(id))
+	mfs, err := api.ds.MediaFile().GetAll(ctx, filter.SongsByAlbum(id))
 	if err != nil {
 		log.Error(ctx, "Error retrieving tracks from album", "id", id, "name", album.Name, err)
 		return nil, err
@@ -432,7 +432,7 @@ func (api *Router) GetSong(r *http.Request) (*responses.Subsonic, error) {
 	id, _ := p.String("id")
 	ctx := r.Context()
 
-	mf, err := api.ds.MediaFile(ctx).Get(id)
+	mf, err := api.ds.MediaFile().Get(ctx, id)
 	if errors.Is(err, model.ErrNotFound) {
 		log.Error(r, "Requested MediaFileID not found ", "id", id)
 		return nil, newError(responses.ErrorDataNotFound, "Song not found")
@@ -449,7 +449,7 @@ func (api *Router) GetSong(r *http.Request) (*responses.Subsonic, error) {
 
 func (api *Router) GetGenres(r *http.Request) (*responses.Subsonic, error) {
 	ctx := r.Context()
-	genres, err := api.ds.Genre(ctx).GetAll(model.QueryOptions{Sort: "song_count, album_count, name desc", Order: "desc"})
+	genres, err := api.ds.Genre().GetAll(ctx, model.QueryOptions{Sort: "song_count, album_count, name desc", Order: "desc"})
 	if err != nil {
 		log.Error(r, err)
 		return nil, err
@@ -479,7 +479,7 @@ func (api *Router) artistIDForPhysicalFolder(ctx context.Context, folder model.F
 	// QueryOptions filters are raw SQL predicates at repository level, so use
 	// fully-qualified columns here. artistRepository joins library_artist when
 	// selecting artists, making an unqualified library_id ambiguous.
-	artists, err := api.ds.Artist(ctx).GetAll(model.QueryOptions{
+	artists, err := api.ds.Artist().GetAll(ctx, model.QueryOptions{
 		Max: 25,
 		Filters: squirrel.And{
 			squirrel.Expr("artist.name = ? COLLATE NOCASE", folderName),
@@ -501,7 +501,7 @@ func (api *Router) artistIDForPhysicalFolder(ctx context.Context, folder model.F
 		// artists. Use it instead of parsing the participants JSON here. The
 		// recursive CTE follows parent_id, so this also works for artist folders
 		// whose tracks live only in album subdirectories.
-		count, err := api.ds.MediaFile(ctx).CountAll(model.QueryOptions{
+		count, err := api.ds.MediaFile().CountAll(ctx, model.QueryOptions{
 			Filters: squirrel.And{
 				squirrel.Expr(`media_file.folder_id IN (
 					WITH RECURSIVE folder_tree(id) AS (
@@ -549,7 +549,7 @@ func (api *Router) applyPhysicalArtistMetadata(ctx context.Context, folder model
 	if err != nil || artistID == "" {
 		return
 	}
-	artist, err := api.ds.Artist(ctx).Get(artistID)
+	artist, err := api.ds.Artist().Get(ctx, artistID)
 	if err != nil {
 		return
 	}
@@ -580,7 +580,7 @@ func (api *Router) applyPhysicalArtistDirectoryMetadata(ctx context.Context, fol
 	if err != nil || artistID == "" {
 		return
 	}
-	artist, err := api.ds.Artist(ctx).Get(artistID)
+	artist, err := api.ds.Artist().Get(ctx, artistID)
 	if err != nil {
 		return
 	}
@@ -608,7 +608,7 @@ func (api *Router) getArtistInfo(r *http.Request) (*responses.ArtistInfoBase, *m
 	// use that artist so clients supporting these metadata can show biographies,
 	// artist images, and related information. Otherwise return an empty successful
 	// response instead of a misleading data-not-found error.
-	if folder, folderErr := api.ds.Folder(ctx).Get(id); folderErr == nil {
+	if folder, folderErr := api.ds.Folder().Get(ctx, id); folderErr == nil {
 		artistID, resolveErr := api.artistIDForPhysicalFolder(ctx, *folder)
 		if resolveErr != nil {
 			return nil, nil, resolveErr
@@ -746,14 +746,14 @@ func (api *Router) buildArtistDirectory(ctx context.Context, artist *model.Artis
 	}
 	dir.AlbumCount = getArtistAlbumCount(artist)
 	dir.UserRating = int32(artist.Rating)
-	if conf.Server.Subsonic.EnableAverageRating {
+	if conf.Server().Subsonic.EnableAverageRating {
 		dir.AverageRating = artist.AverageRating
 	}
 	if artist.Starred {
 		dir.Starred = artist.StarredAt
 	}
 
-	albums, err := api.ds.Album(ctx).GetAll(filter.AlbumsByArtistID(artist.ID))
+	albums, err := api.ds.Album().GetAll(ctx, filter.AlbumsByArtistID(artist.ID))
 	if err != nil {
 		return nil, err
 	}
@@ -767,7 +767,7 @@ func (api *Router) buildArtist(r *http.Request, artist *model.Artist) (*response
 	a := &responses.ArtistWithAlbumsID3{}
 	a.ArtistID3 = toArtistID3(r, *artist)
 
-	albums, err := api.ds.Album(ctx).GetAll(filter.AlbumsByArtistID(artist.ID))
+	albums, err := api.ds.Album().GetAll(ctx, filter.AlbumsByArtistID(artist.ID))
 	if err != nil {
 		return nil, err
 	}
@@ -786,7 +786,7 @@ func (api *Router) buildAlbumDirectory(ctx context.Context, album *model.Album) 
 		dir.Played = album.PlayDate
 	}
 	dir.UserRating = int32(album.Rating)
-	if conf.Server.Subsonic.EnableAverageRating {
+	if conf.Server().Subsonic.EnableAverageRating {
 		dir.AverageRating = album.AverageRating
 	}
 	dir.SongCount = int32(album.SongCount)
@@ -795,7 +795,7 @@ func (api *Router) buildAlbumDirectory(ctx context.Context, album *model.Album) 
 		dir.Starred = album.StarredAt
 	}
 
-	mfs, err := api.ds.MediaFile(ctx).GetAll(filter.SongsByAlbum(album.ID))
+	mfs, err := api.ds.MediaFile().GetAll(ctx, filter.SongsByAlbum(album.ID))
 	if err != nil {
 		return nil, err
 	}

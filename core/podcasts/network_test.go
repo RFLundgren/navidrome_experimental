@@ -1,14 +1,12 @@
 package podcasts
 
 import (
-	"context"
 	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
 	"github.com/navidrome/navidrome/conf"
-	"github.com/navidrome/navidrome/conf/configtest"
 	"github.com/navidrome/navidrome/model"
 	"github.com/navidrome/navidrome/utils/netguard"
 )
@@ -21,7 +19,7 @@ func TestFeedAndEpisodeFetchRefusePrivateAddresses(t *testing.T) {
 		_, _ = w.Write([]byte(`<rss version="2.0"><channel><title>Internal</title></channel></rss>`))
 	}))
 	defer srv.Close()
-	ctx := context.Background()
+	ctx := t.Context()
 
 	if _, err := fetchFeed(ctx, srv.URL); !errors.Is(err, netguard.ErrPrivateAddress) {
 		t.Errorf("fetchFeed: expected ErrPrivateAddress, got %v", err)
@@ -39,14 +37,15 @@ func TestFeedAndEpisodeFetchRefusePrivateAddresses(t *testing.T) {
 }
 
 func TestFeedFetchAllowsPrivateAddressesWhenConfigured(t *testing.T) {
-	defer configtest.SetupConfig()()
-	conf.Server.Podcasts.AllowPrivateNetworks = true
+	old := conf.Server()
+	t.Cleanup(func() { conf.Update(func(o *conf.Options) { *o = old }) })
+	conf.Update(func(o *conf.Options) { o.Podcasts.AllowPrivateNetworks = true })
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte(`<rss version="2.0"><channel><title>Home feed</title></channel></rss>`))
 	}))
 	defer srv.Close()
 
-	feed, err := fetchFeed(context.Background(), srv.URL)
+	feed, err := fetchFeed(t.Context(), srv.URL)
 	if err != nil {
 		t.Fatalf("fetchFeed returned error: %v", err)
 	}

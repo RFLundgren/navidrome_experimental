@@ -23,7 +23,7 @@ const onDemandDownloadTimeout = 60 * time.Second
 // Subsonic client never needs to know about the external URL), or
 // triggers an on-demand download for channels configured to download.
 func (api *Router) streamPodcastEpisode(ctx context.Context, w http.ResponseWriter, r *http.Request, id string) error {
-	episode, err := api.ds.PodcastEpisode(ctx).Get(id)
+	episode, err := api.ds.PodcastEpisode().Get(ctx, id)
 	if err != nil {
 		return err
 	}
@@ -41,7 +41,7 @@ func (api *Router) streamPodcastEpisode(ctx context.Context, w http.ResponseWrit
 		log.Warn(ctx, "Downloaded podcast episode file missing, falling back to proxy", "id", id, "path", episode.Path)
 	}
 
-	channel, err := api.ds.PodcastChannel(ctx).Get(episode.ChannelID)
+	channel, err := api.ds.PodcastChannel().Get(ctx, episode.ChannelID)
 	if err != nil {
 		return err
 	}
@@ -56,7 +56,7 @@ func (api *Router) streamPodcastEpisode(ctx context.Context, w http.ResponseWrit
 		log.Warn(ctx, "Error downloading podcast episode on demand, falling back to proxy", "id", id, err)
 		return proxyPodcastEnclosure(ctx, w, r, episode)
 	}
-	refreshed, err := api.ds.PodcastEpisode(ctx).Get(id)
+	refreshed, err := api.ds.PodcastEpisode().Get(ctx, id)
 	if err != nil {
 		return err
 	}
@@ -76,7 +76,7 @@ func (api *Router) downloadPodcastEpisodeFile(ctx context.Context, w http.Respon
 		if err := api.podcasts.DownloadEpisode(downloadCtx, episode.ID); err != nil {
 			return err
 		}
-		refreshed, err := api.ds.PodcastEpisode(ctx).Get(episode.ID)
+		refreshed, err := api.ds.PodcastEpisode().Get(ctx, episode.ID)
 		if err != nil {
 			return err
 		}
@@ -118,7 +118,7 @@ func proxyPodcastEnclosure(ctx context.Context, w http.ResponseWriter, r *http.R
 		return err
 	}
 	// The enclosure URL comes from a third-party feed. No client timeout, as the response is streamed.
-	hc := httpclient.NewForUntrustedURL(0, conf.Server.Podcasts.AllowPrivateNetworks)
+	hc := httpclient.NewForUntrustedURL(0, conf.Server().Podcasts.AllowPrivateNetworks)
 	resp, err := hc.Do(req) //nolint:gosec // hc refuses private network addresses
 	if err != nil {
 		return fmt.Errorf("proxying podcast episode: %w", err)

@@ -19,7 +19,7 @@ var _ = Describe("tagFromPath", func() {
 				tag = tagFromPath(r)
 			})
 
-			router.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, path, nil))
+			router.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(GinkgoT().Context(), http.MethodGet, path, nil))
 
 			Expect(tag).To(Equal(expected))
 		},

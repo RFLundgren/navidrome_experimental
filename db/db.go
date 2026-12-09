@@ -6,6 +6,8 @@ import (
 	"embed"
 	"errors"
 	"fmt"
+	"net/url"
+	"strings"
 	"sync"
 	"time"
 
@@ -20,7 +22,7 @@ import (
 )
 
 // NaturalCollation sorts embedded numbers by value. It is registered on every
-// connection, but only referenced when conf.Server.EnableNaturalSorting is on.
+// connection, but only referenced when conf.Server().EnableNaturalSorting is on.
 const NaturalCollation = "NATSORT"
 
 var (
@@ -34,9 +36,30 @@ var embedMigrations embed.FS
 
 const migrationsFolder = "migrations"
 
-// sql.Register panics if called twice, so guard it: the singleton instance can be reset
-// (tests/benchmarks) and rebuilt, but the driver is process-global and registers only once.
+// registerDriverOnce guards sql.Register, which panics if called twice: the singleton instance can be
+// reset (tests/benchmarks) and rebuilt, but the driver is process-global and registers only once.
 var registerDriverOnce sync.Once
+
+// FilePath returns the database file a DSN opens, or "" for an in-memory database.
+func FilePath(dsn string) string {
+	uri, isURI := strings.CutPrefix(dsn, "file:")
+	if strings.HasPrefix(uri, ":memory:") {
+		return ""
+	}
+	if !isURI {
+		path, _, _ := strings.Cut(dsn, "?")
+		return path
+	}
+	// SQLite ends a URI path at '?' or '#', drops an authority ("//localhost"), and decodes %HH escapes
+	path := uri[:strings.IndexAny(uri+"?", "?#")]
+	if rest, ok := strings.CutPrefix(path, "//"); ok {
+		path = rest[strings.IndexByte(rest+"/", '/'):]
+	}
+	if decoded, err := url.PathUnescape(path); err == nil {
+		path = decoded
+	}
+	return path
+}
 
 func Db() *sql.DB {
 	return singleton.GetInstance(func() *sql.DB {
@@ -50,12 +73,12 @@ func Db() *sql.DB {
 				},
 			})
 		})
-		Path = conf.Server.DbPath
+		Path = conf.Server().DbPath
 		if Path == ":memory:" {
 			Path = "file::memory:?cache=shared&_foreign_keys=on"
-			conf.Server.DbPath = Path
+			conf.Update(func(c *conf.Options) { c.DbPath = Path })
 		} else {
-			conf.Server.DataFolder.MustPath()
+			conf.Server().DataFolder.MustPath()
 		}
 		log.Debug("Opening DataBase", "dbPath", Path, "driver", Driver)
 		db, err := sql.Open(Driver, Path)
@@ -194,7 +217,7 @@ func isSchemaEmpty(ctx context.Context, db *sql.DB) bool {
 }
 
 type logAdapter struct {
-	ctx    context.Context
+	ctx    context.Context //nolint:containedctx // goose logger interface has no ctx
 	silent bool
 }
 

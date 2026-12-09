@@ -11,7 +11,7 @@ func init() {
 	goose.AddMigrationContext(upAddPlaylistTrackItemType, downAddPlaylistTrackItemType)
 }
 
-// item_type distinguishes what media_file_id refers to: 'song' (a
+// upAddPlaylistTrackItemType adds item_type, which distinguishes what media_file_id refers to: 'song' (a
 // model.MediaFile.ID, the historical/default case) or 'podcast_episode'
 // (a model.PodcastEpisode.ID). Playlists otherwise only ever referenced
 // MediaFile rows; this lets a playlist_tracks row point at either without
