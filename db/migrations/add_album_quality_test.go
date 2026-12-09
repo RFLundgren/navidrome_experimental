@@ -2,8 +2,8 @@ package migrations
 
 import (
 	"database/sql"
-	"fmt"
 	"os"
+	"strconv"
 	"strings"
 
 	_ "github.com/mattn/go-sqlite3"
@@ -38,7 +38,7 @@ var _ = Describe("add album quality", func() {
 		db.SetMaxOpenConns(1)
 		DeferCleanup(func() { _ = db.Close() })
 
-		_, err = db.Exec(`
+		_, err = db.ExecContext(GinkgoT().Context(), `
 			CREATE TABLE album (id text);
 			CREATE TABLE media_file (album_id text, suffix text, bit_depth integer, sample_rate integer, missing bool);
 		`)
@@ -64,14 +64,14 @@ var _ = Describe("add album quality", func() {
 			mfs := model.MediaFiles{}
 			for i, t := range tracks {
 				mfs = append(mfs, model.MediaFile{
-					Path: fmt.Sprint(i), Suffix: t.suffix, BitDepth: &t.bitDepth, SampleRate: t.sampleRate, Missing: t.missing,
+					Path: strconv.Itoa(i), Suffix: t.suffix, BitDepth: &t.bitDepth, SampleRate: t.sampleRate, Missing: t.missing,
 				})
 			}
 			expected := mfs.ToAlbum()
 
 			var tier model.QualityTier
 			var sampleRate, bitDepth int
-			row := db.QueryRow(`SELECT quality_tier, quality_sample_rate, quality_bit_depth FROM album WHERE id = ?`, id)
+			row := db.QueryRowContext(GinkgoT().Context(), `SELECT quality_tier, quality_sample_rate, quality_bit_depth FROM album WHERE id = ?`, id)
 			Expect(row.Scan(&tier, &sampleRate, &bitDepth)).To(Succeed())
 
 			Expect(tier).To(Equal(expected.QualityTier), id)

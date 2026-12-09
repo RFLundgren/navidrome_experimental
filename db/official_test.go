@@ -23,19 +23,19 @@ var _ = Describe("Official Navidrome databases", func() {
 		Expect(err).ToNot(HaveOccurred())
 		database.SetMaxOpenConns(1)
 		DeferCleanup(database.Close)
-		_, err = database.Exec(`CREATE TABLE goose_db_version (id INTEGER PRIMARY KEY AUTOINCREMENT,
+		_, err = database.ExecContext(ctx, `CREATE TABLE goose_db_version (id INTEGER PRIMARY KEY AUTOINCREMENT,
 			version_id INTEGER NOT NULL, is_applied INTEGER NOT NULL, tstamp TIMESTAMP DEFAULT (datetime('now')))`)
 		Expect(err).ToNot(HaveOccurred())
 	})
 
 	apply := func(versions ...int64) {
 		for _, v := range versions {
-			_, err := database.Exec("INSERT INTO goose_db_version (version_id, is_applied) VALUES (?, 1)", v)
+			_, err := database.ExecContext(ctx, "INSERT INTO goose_db_version (version_id, is_applied) VALUES (?, 1)", v)
 			Expect(err).ToNot(HaveOccurred())
 		}
 	}
 	recorded := func() []int64 {
-		rows, err := database.Query("SELECT version_id FROM goose_db_version ORDER BY id")
+		rows, err := database.QueryContext(ctx, "SELECT version_id FROM goose_db_version ORDER BY id")
 		Expect(err).ToNot(HaveOccurred())
 		defer rows.Close()
 		var versions []int64
@@ -44,7 +44,7 @@ var _ = Describe("Official Navidrome databases", func() {
 			Expect(rows.Scan(&v)).To(Succeed())
 			versions = append(versions, v)
 		}
-		Expect(rows.Err()).ToNot(HaveOccurred())
+		Expect(rows.Err()).To(Succeed())
 		return versions
 	}
 

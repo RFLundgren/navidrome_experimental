@@ -60,7 +60,9 @@ func (f Folder) CoverArtID() ArtworkID {
 	return artworkIDFromFolder(f)
 }
 
-func FolderID(lib Library, folderPath string) string {
+// relFolderPath returns folderPath relative to the library root, using forward slashes and no
+// leading or trailing slash. The root folder is "".
+func relFolderPath(lib Library, folderPath string) string {
 	// 1. Normalize all slashes to /
 	folderPath = strings.ReplaceAll(folderPath, "\\", "/")
 	libPath := strings.ReplaceAll(lib.Path, "\\", "/")
@@ -83,21 +85,23 @@ func FolderID(lib Library, folderPath string) string {
 	if folderPath == "." {
 		folderPath = ""
 	}
+	return folderPath
+}
 
-	key := fmt.Sprintf("%d:%s", lib.ID, folderPath)
-	return id.NewHash(key)
+func FolderID(lib Library, folderPath string) string {
+	return folderIDFromRel(lib, relFolderPath(lib, folderPath))
+}
+
+// folderIDFromRel hashes a path that is already relative to the library root.
+func folderIDFromRel(lib Library, relPath string) string {
+	return id.NewHash(fmt.Sprintf("%d:%s", lib.ID, relPath))
 }
 
 func NewFolder(lib Library, folderPath string) *Folder {
-	// Normalize path immediately
-	folderPath = strings.ReplaceAll(folderPath, "\\", "/")
-	folderPath = path.Clean(folderPath)
-	folderPath = strings.Trim(folderPath, "/")
-	if folderPath == "." {
-		folderPath = ""
-	}
+	// The library prefix of an absolute path must go before any slash trimming.
+	folderPath = relFolderPath(lib, folderPath)
 
-	newID := FolderID(lib, folderPath)
+	newID := folderIDFromRel(lib, folderPath)
 	dir, name := path.Split(folderPath)
 	dir = path.Clean(dir)
 
@@ -107,7 +111,7 @@ func NewFolder(lib Library, folderPath string) *Folder {
 		name = "."
 		parentID = "" // Root folder
 	} else {
-		parentID = FolderID(lib, dir)
+		parentID = folderIDFromRel(lib, relFolderPath(Library{ID: lib.ID}, dir))
 	}
 
 	f := &Folder{

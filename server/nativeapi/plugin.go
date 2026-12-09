@@ -182,11 +182,11 @@ func (api *Router) triggerPluginAction(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		log.Warn(ctx, "Plugin action failed", "id", id, "action", action, err)
 		w.WriteHeader(http.StatusUnprocessableEntity)
-		_ = json.NewEncoder(w).Encode(map[string]any{"message": err.Error()})
+		_ = json.NewEncoder(w).Encode(map[string]string{"message": err.Error()})
 		return
 	}
 
-	_ = json.NewEncoder(w).Encode(map[string]any{"message": result})
+	_ = json.NewEncoder(w).Encode(map[string]string{"message": result})
 }
 
 // isValidJSON checks if a string is valid JSON

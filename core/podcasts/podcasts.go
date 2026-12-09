@@ -147,7 +147,7 @@ func (p *podcasts) Subscribe(ctx context.Context, url string) (*model.PodcastCha
 	refreshed, err := p.ds.PodcastChannel().Get(ctx, channel.ID)
 	if err != nil {
 		log.Warn(ctx, "Error re-fetching podcast channel after subscribe", "id", channel.ID, err)
-		return channel, nil //nolint:nilerr
+		return channel, nil
 	}
 	return refreshed, nil
 }

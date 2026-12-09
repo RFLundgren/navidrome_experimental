@@ -394,7 +394,7 @@ func osChildFromAlbum(ctx context.Context, al model.Album) *responses.OpenSubson
 	return &child
 }
 
-// toItemDate converts a string date in the formats 'YYYY-MM-DD', 'YYYY-MM' or 'YYYY' to an OS ItemDate
+// childFromFolder converts a physical folder into a Subsonic child entry.
 func childFromFolder(ctx context.Context, f model.Folder) responses.Child {
 	child := responses.Child{}
 	child.Id = f.ID

@@ -31,16 +31,16 @@ func (c *dbPodcastChannel) PostScan() error {
 	if c.SubID == "" {
 		return nil
 	}
-	c.PodcastChannel.Subscription = &model.PodcastSubscription{
+	c.Subscription = &model.PodcastSubscription{
 		ID:             c.SubID,
-		ChannelID:      c.PodcastChannel.ID,
+		ChannelID:      c.ID,
 		DownloadPolicy: model.PodcastDownloadPolicy(c.SubDownloadPolicy),
 		RetentionCount: c.SubRetentionCount,
 		RetentionDays:  c.SubRetentionDays,
 		MaxStorageMB:   c.SubMaxStorageMB,
 	}
 	if c.SubCreatedAt != nil {
-		c.PodcastChannel.Subscription.CreatedAt = *c.SubCreatedAt
+		c.Subscription.CreatedAt = *c.SubCreatedAt
 	}
 	if c.SubUpdatedAt != nil {
 		c.PodcastChannel.Subscription.UpdatedAt = *c.SubUpdatedAt

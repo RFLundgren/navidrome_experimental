@@ -1,7 +1,6 @@
 package podcasts
 
 import (
-	"context"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -20,7 +19,7 @@ func TestFeedAndEpisodeFetchRefusePrivateAddresses(t *testing.T) {
 		_, _ = w.Write([]byte(`<rss version="2.0"><channel><title>Internal</title></channel></rss>`))
 	}))
 	defer srv.Close()
-	ctx := context.Background()
+	ctx := t.Context()
 
 	if _, err := fetchFeed(ctx, srv.URL); !errors.Is(err, netguard.ErrPrivateAddress) {
 		t.Errorf("fetchFeed: expected ErrPrivateAddress, got %v", err)
@@ -46,7 +45,7 @@ func TestFeedFetchAllowsPrivateAddressesWhenConfigured(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	feed, err := fetchFeed(context.Background(), srv.URL)
+	feed, err := fetchFeed(t.Context(), srv.URL)
 	if err != nil {
 		t.Fatalf("fetchFeed returned error: %v", err)
 	}

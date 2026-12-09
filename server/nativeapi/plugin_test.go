@@ -440,7 +440,7 @@ var _ = Describe("Plugin API", func() {
 				It("triggers the named action and returns its result", func() {
 					mockManager.TriggerActionResult = "OK - test classification succeeded"
 
-					req := httptest.NewRequest("POST", "/plugin/test-plugin-2/actions/testConnection", nil)
+					req := httptest.NewRequestWithContext(GinkgoT().Context(), "POST", "/plugin/test-plugin-2/actions/testConnection", nil)
 					req.Header.Set(consts.UIAuthorizationHeader, "Bearer "+adminToken)
 					w := httptest.NewRecorder()
 
@@ -456,7 +456,7 @@ var _ = Describe("Plugin API", func() {
 				It("returns the action's error message when it fails", func() {
 					mockManager.TriggerActionError = errors.New("invalid API key")
 
-					req := httptest.NewRequest("POST", "/plugin/test-plugin-2/actions/testConnection", nil)
+					req := httptest.NewRequestWithContext(GinkgoT().Context(), "POST", "/plugin/test-plugin-2/actions/testConnection", nil)
 					req.Header.Set(consts.UIAuthorizationHeader, "Bearer "+adminToken)
 					w := httptest.NewRecorder()
 

@@ -21,7 +21,7 @@ const (
 // qualityTiers is ordered from lowest to highest.
 var qualityTiers = []QualityTier{QualityNone, QualityCD, Quality24Bit, QualityHiRes, QualityDSD}
 
-// The same rules are mirrored in ui/src/utils/quality.js and in the album quality migration.
+// losslessQualitySuffixes lists the lossless formats. The same rules are mirrored in ui/src/utils/quality.js and in the album quality migration.
 // m4a is listed because ALAC reports a bit depth, while AAC reports none.
 var losslessQualitySuffixes = []string{"flac", "alac", "ape", "shn", "wv", "wvp", "tak", "wav", "aif", "aiff", "m4a"}
 
