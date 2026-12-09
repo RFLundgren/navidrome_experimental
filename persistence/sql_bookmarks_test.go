@@ -166,7 +166,7 @@ var _ = Describe("sqlBookmarks - podcast episodes", func() {
 	})
 
 	It("saves, lists, and deletes a podcast episode bookmark, typed as a PodcastEpisode", func() {
-		Expect(er.AddBookmark(userCtx, episode.ID, "resume here", 45000)).To(BeNil())
+		Expect(er.AddBookmark(userCtx, episode.ID, "resume here", 45000)).To(Succeed())
 
 		bms, err := er.GetBookmarks(userCtx)
 		Expect(err).ToNot(HaveOccurred())

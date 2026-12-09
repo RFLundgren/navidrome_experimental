@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"math/rand/v2"
 	"slices"
 	"sort"
 	"strconv"
@@ -17,6 +16,7 @@ import (
 	"github.com/deluan/rest"
 	"github.com/navidrome/navidrome/log"
 	"github.com/navidrome/navidrome/model"
+	"github.com/navidrome/navidrome/utils/random"
 	"github.com/navidrome/navidrome/utils/slice"
 	"github.com/pocketbase/dbx"
 )
@@ -576,7 +576,10 @@ func (r *playlistRepository) loadTracks(ctx context.Context, playlistID string, 
 	}
 
 	if options.Sort == "random" {
-		rand.Shuffle(len(tracks), func(i, j int) { tracks[i], tracks[j] = tracks[j], tracks[i] })
+		for i := len(tracks) - 1; i > 0; i-- {
+			j := int(random.Int64N(i + 1))
+			tracks[i], tracks[j] = tracks[j], tracks[i]
+		}
 	} else {
 		sortPlaylistTracks(tracks, options.Sort, options.Order)
 	}

@@ -163,7 +163,7 @@ func fromURL(ctx context.Context, imageUrl *url.URL) (io.ReadCloser, string, err
 
 func fetchImage(ctx context.Context, hc *http.Client, imageUrl *url.URL) (io.ReadCloser, string, error) {
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, imageUrl.String(), nil)
-	resp, err := hc.Do(req) //nolint:gosec // both callers pass a client that refuses private addresses
+	resp, err := hc.Do(req)
 	if errors.Is(err, netguard.ErrPrivateAddress) {
 		// Retrying cannot change where the URL points: settle absent instead of tripping the breaker.
 		log.Warn(ctx, "Artwork: Refused to fetch image from a private or loopback address", "url", imageUrl, err)

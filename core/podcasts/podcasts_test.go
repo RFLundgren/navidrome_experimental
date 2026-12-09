@@ -19,7 +19,7 @@ func newTestDS(t *testing.T) (model.DataStore, context.Context) {
 	tests.Init(t, false)
 	persistencetest.Init(t)
 	ds := persistence.New(db.Db())
-	adminCtx := request.WithUser(context.Background(), model.User{ID: "admin-1", UserName: "admin", IsAdmin: true})
+	adminCtx := request.WithUser(t.Context(), model.User{ID: "admin-1", UserName: "admin", IsAdmin: true})
 	users := []model.User{
 		{ID: "admin-1", UserName: "admin", IsAdmin: true, NewPassword: "password"},
 		{ID: "user-1", UserName: "user-1", NewPassword: "password"},

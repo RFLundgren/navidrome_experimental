@@ -510,7 +510,7 @@ var _ = Describe("UserRepository", func() {
 				NewPassword: "password",
 				IsAdmin:     false,
 			}
-			Expect(repo.Put(ctx, &testUser)).To(BeNil())
+			Expect(repo.Put(ctx, &testUser)).To(Succeed())
 			userID = testUser.ID
 		})
 
@@ -569,8 +569,8 @@ var _ = Describe("UserRepository", func() {
 				library1 := model.Library{ID: 0, Name: "FP Library 1", Path: "/fp/path1"}
 				library2 := model.Library{ID: 0, Name: "FP Library 2", Path: "/fp/path2"}
 				libRepo := NewLibraryRepository(GetDBXBuilder())
-				Expect(libRepo.Put(ctx, &library1)).To(BeNil())
-				Expect(libRepo.Put(ctx, &library2)).To(BeNil())
+				Expect(libRepo.Put(ctx, &library1)).To(Succeed())
+				Expect(libRepo.Put(ctx, &library2)).To(Succeed())
 				defer func() {
 					_ = libRepo.(*libraryRepository).delete(ctx, squirrel.Eq{"id": []int{library1.ID, library2.ID}})
 				}()

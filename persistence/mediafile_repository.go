@@ -233,7 +233,7 @@ func (r *mediaFileRepository) UpdateProbeData(ctx context.Context, id string, da
 
 // userTagsSeparator joins a song's user tags into the single string the SQL layer returns them
 // as (via group_concat). A control character, not a comma, since tag names are free-form user text.
-const userTagsSeparator = ""
+const userTagsSeparator = "\x1f"
 
 func (r *mediaFileRepository) selectMediaFile(ctx context.Context, options ...model.QueryOptions) SelectBuilder {
 	userID := loggedUser(ctx).ID

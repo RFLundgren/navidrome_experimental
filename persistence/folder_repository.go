@@ -168,7 +168,7 @@ func (r folderRepository) Get(ctx context.Context, id string) (*model.Folder, er
 	var res dbFolder
 	err := r.queryOne(ctx, sq, &res)
 	if err == nil && res.Folder != nil {
-		r.populateBreadcrumbs(res.Folder, res.Folder.LibraryPath, res.LibraryName)
+		r.populateBreadcrumbs(res.Folder, res.LibraryPath, res.LibraryName)
 		err = r.populateAssociatedArtists(ctx, []*model.Folder{res.Folder})
 	}
 	return res.Folder, err
@@ -190,7 +190,7 @@ func (r folderRepository) GetAll(ctx context.Context, opt ...model.QueryOptions)
 		return nil, err
 	}
 	for i := range res {
-		r.populateBreadcrumbs(res[i].Folder, res[i].Folder.LibraryPath, res[i].LibraryName)
+		r.populateBreadcrumbs(res[i].Folder, res[i].LibraryPath, res[i].LibraryName)
 	}
 	return res.toModels(), nil
 }

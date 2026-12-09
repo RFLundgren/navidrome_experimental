@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"strings"
 	"sync"
 	"time"
@@ -51,11 +52,9 @@ func (u *dbUser) PostScan() error {
 		if err := json.Unmarshal([]byte(u.FeaturePermissionsJSON), &overrides); err != nil {
 			return fmt.Errorf("parsing user feature permissions from db: %w", err)
 		}
-		for feature, enabled := range overrides {
-			permissions[feature] = enabled
-		}
+		maps.Copy(permissions, overrides)
 	}
-	u.User.FeaturePermissions = permissions
+	u.FeaturePermissions = permissions
 	return nil
 }
 

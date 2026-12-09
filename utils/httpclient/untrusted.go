@@ -12,7 +12,7 @@ import (
 	"github.com/navidrome/navidrome/utils/netguard"
 )
 
-// Not publicly routable, but outside netguard's idea of private.
+// alsoBlocked lists prefixes that are not publicly routable but outside netguard's idea of private.
 var alsoBlocked = []netip.Prefix{
 	netip.MustParsePrefix("0.0.0.0/8"),     // "this" network
 	netip.MustParsePrefix("100.64.0.0/10"), // carrier-grade NAT, also used by Tailscale
@@ -28,7 +28,7 @@ func NewForUntrustedURL(timeout time.Duration, allowPrivate bool) *http.Client {
 	return &http.Client{Timeout: timeout, Transport: publicOnlyTransport()}
 }
 
-// Shared so requests reuse connections.
+// publicOnlyTransport is shared so requests reuse connections.
 var publicOnlyTransport = sync.OnceValue(func() http.RoundTripper {
 	return newGuarded(0, checkPublicAddress).Transport
 })

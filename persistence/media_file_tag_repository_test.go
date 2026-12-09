@@ -32,11 +32,11 @@ var _ = Describe("MediaFileTagRepository", func() {
 			Expect(repo.TagSong(ctx, songDayInALife.ID, "genre:rock", model.MediaFileTagSourceAI)).To(Succeed())
 
 			aiTags, err := repo.TagsForSong(ctx, songDayInALife.ID, model.MediaFileTagSourceAI)
-			Expect(err).To(BeNil())
+			Expect(err).ToNot(HaveOccurred())
 			Expect(aiTags).To(ContainElement("genre:rock"))
 
 			userTags, err := repo.TagsForSong(ctx, songDayInALife.ID, model.MediaFileTagSourceUser)
-			Expect(err).To(BeNil())
+			Expect(err).ToNot(HaveOccurred())
 			Expect(userTags).ToNot(ContainElement("genre:rock"))
 		})
 
@@ -45,7 +45,7 @@ var _ = Describe("MediaFileTagRepository", func() {
 			Expect(repo.TagSong(ctx, songDayInALife.ID, "genre:rock", model.MediaFileTagSourceAI)).To(Succeed())
 
 			tags, err := repo.TagsForSong(ctx, songDayInALife.ID, "")
-			Expect(err).To(BeNil())
+			Expect(err).ToNot(HaveOccurred())
 			count := 0
 			for _, t := range tags {
 				if t == "genre:rock" {
@@ -64,20 +64,20 @@ var _ = Describe("MediaFileTagRepository", func() {
 
 		It("returns tags of any source when source is empty", func() {
 			tags, err := repo.TagsForSong(ctx, songDayInALife.ID, "")
-			Expect(err).To(BeNil())
+			Expect(err).ToNot(HaveOccurred())
 			Expect(tags).To(ContainElements("genre:rock", "my-favorite"))
 		})
 
 		It("filters to AI-sourced tags only", func() {
 			tags, err := repo.TagsForSong(ctx, songDayInALife.ID, model.MediaFileTagSourceAI)
-			Expect(err).To(BeNil())
+			Expect(err).ToNot(HaveOccurred())
 			Expect(tags).To(ContainElement("genre:rock"))
 			Expect(tags).ToNot(ContainElement("my-favorite"))
 		})
 
 		It("filters to user-sourced tags only", func() {
 			tags, err := repo.TagsForSong(ctx, songDayInALife.ID, model.MediaFileTagSourceUser)
-			Expect(err).To(BeNil())
+			Expect(err).ToNot(HaveOccurred())
 			Expect(tags).To(ContainElement("my-favorite"))
 			Expect(tags).ToNot(ContainElement("genre:rock"))
 		})
@@ -91,12 +91,12 @@ var _ = Describe("MediaFileTagRepository", func() {
 
 		It("filters distinct tag names by source", func() {
 			aiNames, err := repo.AllTagNames(ctx, model.MediaFileTagSourceAI)
-			Expect(err).To(BeNil())
+			Expect(err).ToNot(HaveOccurred())
 			Expect(aiNames).To(ContainElement("genre:rock"))
 			Expect(aiNames).ToNot(ContainElement("my-favorite"))
 
 			userNames, err := repo.AllTagNames(ctx, model.MediaFileTagSourceUser)
-			Expect(err).To(BeNil())
+			Expect(err).ToNot(HaveOccurred())
 			Expect(userNames).To(ContainElement("my-favorite"))
 			Expect(userNames).ToNot(ContainElement("genre:rock"))
 		})
@@ -110,13 +110,13 @@ var _ = Describe("MediaFileTagRepository", func() {
 
 		It("returns every song with the tag when source is empty", func() {
 			ids, err := repo.SongIDsForTag(ctx, "genre:jazz", "")
-			Expect(err).To(BeNil())
+			Expect(err).ToNot(HaveOccurred())
 			Expect(ids).To(ContainElements(songDayInALife.ID, songComeTogether.ID))
 		})
 
 		It("filters to songs tagged by the given source only", func() {
 			ids, err := repo.SongIDsForTag(ctx, "genre:jazz", model.MediaFileTagSourceAI)
-			Expect(err).To(BeNil())
+			Expect(err).ToNot(HaveOccurred())
 			Expect(ids).To(ContainElement(songDayInALife.ID))
 			Expect(ids).ToNot(ContainElement(songComeTogether.ID))
 		})
@@ -131,7 +131,7 @@ var _ = Describe("MediaFileTagRepository", func() {
 
 		It("counts distinct songs per tag name, filtered by source", func() {
 			counts, err := repo.TagCounts(ctx, model.MediaFileTagSourceAI)
-			Expect(err).To(BeNil())
+			Expect(err).ToNot(HaveOccurred())
 
 			byName := map[string]int{}
 			for _, c := range counts {
@@ -143,7 +143,7 @@ var _ = Describe("MediaFileTagRepository", func() {
 
 		It("returns counts for the other source independently", func() {
 			counts, err := repo.TagCounts(ctx, model.MediaFileTagSourceUser)
-			Expect(err).To(BeNil())
+			Expect(err).ToNot(HaveOccurred())
 
 			byName := map[string]int{}
 			for _, c := range counts {
@@ -169,7 +169,7 @@ var _ = Describe("MediaFileTagRepository", func() {
 			}
 
 			counts, err := repo.TagCounts(ctx, model.MediaFileTagSourceAI)
-			Expect(err).To(BeNil())
+			Expect(err).ToNot(HaveOccurred())
 
 			Expect(counts).To(ContainElement(model.TagCount{TagName: "mood:under-half", Count: 1, AlbumCount: 0}))
 			Expect(counts).To(ContainElement(model.TagCount{TagName: "mood:half", Count: 3, AlbumCount: 2}))
@@ -177,7 +177,7 @@ var _ = Describe("MediaFileTagRepository", func() {
 
 		It("counts across any source when source is empty", func() {
 			counts, err := repo.TagCounts(ctx, "")
-			Expect(err).To(BeNil())
+			Expect(err).ToNot(HaveOccurred())
 
 			byName := map[string]int{}
 			for _, c := range counts {
@@ -194,7 +194,7 @@ var _ = Describe("MediaFileTagRepository", func() {
 			Expect(repo.UntagSong(ctx, songDayInALife.ID, "my-favorite")).To(Succeed())
 
 			tags, err := repo.TagsForSong(ctx, songDayInALife.ID, "")
-			Expect(err).To(BeNil())
+			Expect(err).ToNot(HaveOccurred())
 			Expect(tags).ToNot(ContainElement("my-favorite"))
 		})
 	})
@@ -224,15 +224,15 @@ var _ = Describe("MediaFileTagRepository", func() {
 			otherAdminRepo := NewMediaFileTagRepository(GetDBXBuilder())
 
 			names, err := otherAdminRepo.AllTagNames(otherAdminCtx, model.MediaFileTagSourceAI)
-			Expect(err).To(BeNil())
+			Expect(err).ToNot(HaveOccurred())
 			Expect(names).To(ContainElement("genre:rock"))
 
 			ids, err := otherAdminRepo.SongIDsForTag(otherAdminCtx, "genre:rock", model.MediaFileTagSourceAI)
-			Expect(err).To(BeNil())
+			Expect(err).ToNot(HaveOccurred())
 			Expect(ids).To(ContainElement(songDayInALife.ID))
 
 			counts, err := otherAdminRepo.TagCounts(otherAdminCtx, model.MediaFileTagSourceAI)
-			Expect(err).To(BeNil())
+			Expect(err).ToNot(HaveOccurred())
 			found := false
 			for _, c := range counts {
 				if c.TagName == "genre:rock" {
@@ -255,7 +255,7 @@ var _ = Describe("MediaFileTagRepository", func() {
 			nonAdminRepo := NewMediaFileTagRepository(GetDBXBuilder())
 
 			names, err := nonAdminRepo.AllTagNames(nonAdminCtx, model.MediaFileTagSourceAI)
-			Expect(err).To(BeNil())
+			Expect(err).ToNot(HaveOccurred())
 			Expect(names).To(ContainElement("genre:rock"), "a permitted non-admin must see the same AI tags an admin does, not their own (empty) set")
 		})
 
@@ -267,7 +267,7 @@ var _ = Describe("MediaFileTagRepository", func() {
 			otherAdminRepo := NewMediaFileTagRepository(GetDBXBuilder())
 
 			names, err := otherAdminRepo.AllTagNames(otherAdminCtx, model.MediaFileTagSourceUser)
-			Expect(err).To(BeNil())
+			Expect(err).ToNot(HaveOccurred())
 			Expect(names).ToNot(ContainElement("admins-personal-note"), "My Tags must stay private per writer, even between two admins")
 		})
 	})

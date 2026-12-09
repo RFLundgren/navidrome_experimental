@@ -492,7 +492,7 @@ var _ = Describe("FolderRepository", func() {
 		})
 
 		gatedCtx := func() context.Context {
-			return request.WithUser(log.NewContext(context.TODO()), model.User{
+			return request.WithUser(log.NewContext(GinkgoT().Context()), model.User{
 				ID: "gated-userid", Libraries: model.Libraries{testLib},
 				FeaturePermissions: map[string]bool{model.FeatureFolders: false},
 			})
@@ -516,7 +516,7 @@ var _ = Describe("FolderRepository", func() {
 		})
 
 		It("admins bypass the gate even when explicitly marked disabled", func() {
-			adminCtx := request.WithUser(log.NewContext(context.TODO()), model.User{
+			adminCtx := request.WithUser(log.NewContext(GinkgoT().Context()), model.User{
 				ID:                 "gated-admin",
 				IsAdmin:            true,
 				FeaturePermissions: map[string]bool{model.FeatureFolders: false},
@@ -526,7 +526,7 @@ var _ = Describe("FolderRepository", func() {
 		})
 
 		It("does not gate a user with no explicit override (opt-out default)", func() {
-			ungatedCtx := request.WithUser(log.NewContext(context.TODO()), model.User{
+			ungatedCtx := request.WithUser(log.NewContext(GinkgoT().Context()), model.User{
 				ID: "ungated-userid", Libraries: model.Libraries{testLib},
 			})
 			_, err := repo.Get(ungatedCtx, folder.ID)
