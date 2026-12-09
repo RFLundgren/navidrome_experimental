@@ -28,10 +28,14 @@ const FEATURE_KEYS = [
   'podcasts',
   'folders',
   'tagging',
+  'tagDashboards',
   'skipSongs',
+  'lyrics',
+  'qualityBadges',
   'scrobbleAttribution',
   'genreExploration',
   'genreMerge',
+  'featureAccess',
 ]
 
 export const ForkFeaturesDialog = ({ open, onClose }) => {
