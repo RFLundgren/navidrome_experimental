@@ -26,8 +26,8 @@ compatibility, same plugin system. This fork just adds:
   through the real Subsonic API. Any user can subscribe, on a shared feed fetched once no matter how many
   subscribers it has. See [below](#podcast-support-experimental) for the full feature list.
 - 📁 **[Physical folder browsing](navidrome-folder-roadmap.md)** *(stable & develop)* — navigate, play, and manage
-  your library exactly as it's laid out on disk. See [below](#physical-folder-browsing-experimental) for the full
-  feature list.
+  your library exactly as it's laid out on disk. Album pages for album folders, artist folders and folder browsing in
+  phone apps are *(develop only)*. See [below](#physical-folder-browsing-experimental) for the full feature list.
 - 📡 **Enhanced scrobble attribution** *(stable & develop)* — richer client/source/playback-mode context on every
   scrobble, available to plugins too. See [below](#enhanced-scrobble-attribution-pulse-integration) for details.
 - 🎙️📡 **Podcast play attribution** *(develop only)* — podcast episode plays now dispatch to plugins too, with a
@@ -209,7 +209,9 @@ Position tracking reuses the exact same Subsonic bookmark mechanism (`createBook
 `deleteBookmark.view`) that already works for songs — any client that already supports bookmarks gets episode
 resume support for free, no fork-specific endpoint required. And "played" finally means something: instead of
 firing the instant a stream starts, an episode is only marked played once you've actually reached roughly 90% of
-it, matching how real podcast apps treat completion instead of crediting a few seconds of accidental playback. The
+it, matching how real podcast apps treat completion instead of crediting a few seconds of accidental playback. A
+client can also report a play with `scrobble.view`, for example for a downloaded episode heard offline; only the
+first play of an episode counts. The
 explicit listened/unlistened toggle above still works independent of position at any time, and OpenSubsonic clients
 get a `played` timestamp field on every episode reflecting exactly when that happened.
 
@@ -259,7 +261,11 @@ same visual treatment as albums — thumbnails (automatically composited from th
 even a folder full of subfolders looks right), a Grid/List view toggle, and empty sections hidden automatically
 rather than cluttering the view.
 
-### 🎤 Artist folders and phone apps
+### 💿 Album folders open as albums *(develop only)*
+A folder that holds the songs of a single album opens as that album's page, with the folder trail still above it.
+Folders with a mix of albums, or with more music further down, show the usual folder and song lists.
+
+### 🎤 Artist folders and phone apps *(develop only)*
 A folder named after an artist whose music is inside it shows that artist's picture and biography. All your
 libraries are listed at the top level.
 
@@ -274,29 +280,22 @@ Play All, Shuffle, or Add to Playlist for an entire folder hierarchy — subfold
 more selecting every track by hand when you just want to queue up an entire artist's directory or a whole era of
 your collection.
 
-### 📊 Know what's actually in a folder before you open it
-Every folder shows its subfolder count, song count, total physical disk size, and total play time right in the
-list — at a glance, without drilling in.
-
 ### 📦 Take it with you
-Download an entire physical folder as a ZIP archive directly from the toolbar, generated on-the-fly from your
-existing library — perfect for backups or handing a chunk of your collection to someone else.
+Download a folder and everything under it as a ZIP archive from the toolbar above its songs, generated on-the-fly
+from your existing library — perfect for backups or handing a chunk of your collection to someone else.
 
 ### 🔎 Search that stays where you are
-A scoped search bar inside any folder view filters to just that folder and its children — find a specific track or
-subfolder without losing your place in a large hierarchy.
+Search boxes inside a folder filter its subfolders by name and its songs by title — find something without losing
+your place in a large hierarchy.
 
 ### 📌 Folders that stay in sync, automatically
-"Pin" any physical folder as a Navidrome playlist, and it updates itself as files are added to or removed from that
+"Pin" any physical folder as a Navidrome playlist (from its ⋮ menu), and it updates itself as files are added to or removed from that
 folder on disk during the next library scan. Set it up once and it stays accurate forever — no manual re-adding.
 
 ### 🧭 Jump straight to where a file lives
 A "Show in Folder" action on any song or album jumps you directly to its exact physical location — useful for
 tracking down duplicates, checking tag consistency, or just satisfying curiosity about where something actually
 lives.
-
-### 🔌 Works beyond the web UI too
-Compatible with Subsonic clients that support physical folder browsing, so this isn't a web-only feature.
 
 For the full history of what's shipped and what's planned, see
 [navidrome-folder-roadmap.md](navidrome-folder-roadmap.md).
@@ -316,7 +315,7 @@ list, and only My Tags are editable from the song context menu.
 </p>
 
 ### 🏷️ My Tags: tag anything, however you want
-Apply your own free-form labels to any song from its context menu ("Edit Tags") — "workout," "background music for
+Apply your own free-form labels to any song from its ⋮ menu ("Tags") — "workout," "background music for
 writing," whatever makes sense to you. A tag doesn't need to be created ahead of time; typing a new name and
 applying it is enough, and it becomes a reusable option for every other song from that point on.
 
@@ -325,7 +324,7 @@ applying it is enough, and it becomes a reusable option for every other song fro
 </p>
 
 **This dialog only shows and edits My Tags — AI Tags never appear here, and can't be toggled on/off per-track from
-this UI.** If a song already has AI-written tags, opening "Edit Tags" on it won't show them; you'll only see (and
+this UI.** If a song already has AI-written tags, opening "Tags" on it won't show them; you'll only see (and
 be able to add to) your own hand-added tags. That's intentional, not a bug: AI Tags are meant to be managed
 entirely by the plugin's own classification runs, not spot-edited per song — see the next section.
 
@@ -371,7 +370,7 @@ The tagging system is exposed to plugins through five Subsonic-tier endpoints. `
 `source=ai`, so a plugin using this API never sees or accidentally interferes with a person's hand-added tags, and
 a person's My Tags can never make AI Auto-Tagging's "already classified this track" check wrongly skip it.
 `removeUserTag.view` removes by (song, tag name) regardless of source. There's also a native REST API
-(`/mediaFileTag`, used by the "Edit Tags" dialog above) for the human-facing side: its `POST`/`DELETE` always
+(`/mediaFileTag`, used by the "Tags" dialog above) for the human-facing side: its `POST`/`DELETE` always
 write/remove `source=user`, and its `GET` endpoints accept an optional `?source=ai` or `?source=user` query
 parameter to narrow results (omit it to get both, which is what the smart-playlist criteria and list filter do).
 
@@ -380,7 +379,7 @@ native REST API, and not mixed in with AI Tags — two read-only endpoints mirro
 scoped to `source=user`: `getAllMyTags.view` (every My Tag name in use) and `getSongsByMyTag.view` (every song
 carrying a given My Tag). These are strictly additive: the `*UserTag` family above is untouched and stays
 AI-only, so the AI Auto-Tagging plugin's behavior never changes. There's currently no `setMyTag.view`/
-`removeMyTag.view` — writing a My Tag from a client is native-REST-only for now, same as the "Edit Tags" dialog
+`removeMyTag.view` — writing a My Tag from a client is native-REST-only for now, same as the "Tags" dialog
 uses.
 
 This API is what powers two companion projects, both outside this repo:
@@ -393,7 +392,7 @@ Requested in [navidrome/navidrome discussion #4823](https://github.com/navidrome
 
 ## AI Genre / AI Mood / My Tags Dashboards (Experimental)
 
-Three new sidebar entries — **AI Genre**, **AI Mood**, and **My Tags** — each a chip-grid dashboard in the same
+Three new sidebar entries — **AI Genres**, **AI Moods**, and **My Tags** — each a chip-grid dashboard in the same
 visual style as the existing Genre Exploration page, but built from your tags instead of embedded file metadata.
 Click a chip to land on that value's own page, with **Shuffle** and **Create Playlist** actions.
 
@@ -471,7 +470,7 @@ playlist for. This fork lets you flag a song as skipped, and the player automati
 comes up next — during shuffle, a playlist, an album, anywhere.
 
 ### ⏭️ Flag it once, skip it everywhere
-Mark a song as skipped from its context menu. Nothing is deleted or hidden — the song stays exactly where it is in
+Mark a song as skipped with the ⊘ button on its row. Nothing is deleted or hidden — the song stays exactly where it is in
 your library, the player just automatically advances past it during playback.
 
 ### 🔁 Takes effect immediately, even mid-session
@@ -501,8 +500,8 @@ Favorites mix" without needing a separate external bridge process.
 `source` above is a free-form field. `nd_source` is a stricter companion specifically for identifying which Cirque
 client variant sent the request — validated against a fixed allowlist (`android_phone`, `android_tablet`,
 `android_tv`, `android_auto`, `windows_desktop`); anything else is silently ignored rather than rejecting the
-request, so standard Subsonic clients that never send it are completely unaffected. It's read on both
-`scrobble.view` and podcast episode streaming.
+request, so standard Subsonic clients that never send it are completely unaffected. It's read on `scrobble.view`,
+and on `createBookmark.view` for podcast episodes.
 
 ### 🎙️ Podcast plays get the same treatment *(develop only)*
 Podcast episode plays now dispatch to plugins too, through a new `PodcastScrobbler` capability
