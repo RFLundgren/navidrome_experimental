@@ -139,7 +139,7 @@ var _ = Describe("Browsing", func() {
 			game := putFolder(lib, "Game")
 			putFolder(lib, "Game/Final Fantasy")
 
-			r := httptest.NewRequest("GET", "/rest/getIndexes?musicFolderId=1", nil).WithContext(ctx)
+			r := httptest.NewRequestWithContext(ctx, "GET", "/rest/getIndexes?musicFolderId=1", nil)
 			response, err := api.GetIndexes(r)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -166,7 +166,7 @@ var _ = Describe("Browsing", func() {
 			_, ctx := setupPhysicalLibrary()
 			putAlbumArtists(ctx, ds, model.DefaultLibraryID, model.Artist{ID: "artist-1", Name: "Test Artist"})
 
-			r := httptest.NewRequest("GET", "/rest/getIndexes?musicFolderId=1", nil).WithContext(ctx)
+			r := httptest.NewRequestWithContext(ctx, "GET", "/rest/getIndexes?musicFolderId=1", nil)
 			response, err := api.GetIndexes(r)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -222,7 +222,7 @@ var _ = Describe("Browsing", func() {
 			lib, ctx := setupPhysicalLibrary()
 			game := putFolder(lib, "Game")
 
-			r := httptest.NewRequest("GET", "/rest/getArtistInfo?id="+game.ID, nil).WithContext(ctx)
+			r := httptest.NewRequestWithContext(ctx, "GET", "/rest/getArtistInfo?id="+game.ID, nil)
 			response, err := api.GetArtistInfo(r)
 
 			Expect(err).ToNot(HaveOccurred())

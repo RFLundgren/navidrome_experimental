@@ -182,11 +182,18 @@ func (api *Router) triggerPluginAction(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		log.Warn(ctx, "Plugin action failed", "id", id, "action", action, err)
 		w.WriteHeader(http.StatusUnprocessableEntity)
-		_ = json.NewEncoder(w).Encode(map[string]string{"message": err.Error()})
+		writeActionMessage(ctx, w, err.Error())
 		return
 	}
 
-	_ = json.NewEncoder(w).Encode(map[string]string{"message": result})
+	writeActionMessage(ctx, w, result)
+}
+
+// writeActionMessage writes the {"message": ...} body the UI shows after a plugin action.
+func writeActionMessage(ctx context.Context, w http.ResponseWriter, message string) {
+	if err := json.NewEncoder(w).Encode(map[string]string{"message": message}); err != nil {
+		log.Warn(ctx, "Could not write plugin action response", err)
+	}
 }
 
 // isValidJSON checks if a string is valid JSON

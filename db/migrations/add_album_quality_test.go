@@ -45,10 +45,10 @@ var _ = Describe("add album quality", func() {
 		Expect(err).ToNot(HaveOccurred())
 
 		for id, tracks := range albums {
-			_, err = db.Exec(`INSERT INTO album (id) VALUES (?)`, id)
+			_, err = db.ExecContext(GinkgoT().Context(), `INSERT INTO album (id) VALUES (?)`, id)
 			Expect(err).ToNot(HaveOccurred())
 			for _, t := range tracks {
-				_, err = db.Exec(`INSERT INTO media_file VALUES (?, ?, ?, ?, ?)`, id, t.suffix, t.bitDepth, t.sampleRate, t.missing)
+				_, err = db.ExecContext(GinkgoT().Context(), `INSERT INTO media_file VALUES (?, ?, ?, ?, ?)`, id, t.suffix, t.bitDepth, t.sampleRate, t.missing)
 				Expect(err).ToNot(HaveOccurred())
 			}
 		}
@@ -57,7 +57,7 @@ var _ = Describe("add album quality", func() {
 		Expect(err).ToNot(HaveOccurred())
 		up, _, found := strings.Cut(string(script), "-- +goose Down")
 		Expect(found).To(BeTrue())
-		_, err = db.Exec(up)
+		_, err = db.ExecContext(GinkgoT().Context(), up)
 		Expect(err).ToNot(HaveOccurred())
 
 		for id, tracks := range albums {

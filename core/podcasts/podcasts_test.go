@@ -64,7 +64,7 @@ func newTestPodcastsWithEpisode(t *testing.T, episode *model.PodcastEpisode) (*p
 	if err := ds.PodcastEpisode().Put(adminCtx, episode); err != nil {
 		t.Fatalf("seeding episode failed: %v", err)
 	}
-	userCtx := request.WithUser(context.Background(), model.User{ID: "user-1", UserName: "user-1"})
+	userCtx := request.WithUser(t.Context(), model.User{ID: "user-1", UserName: "user-1"})
 	return svc, ds, userCtx
 }
 
@@ -162,7 +162,7 @@ func TestSubscribeReusesExistingSharedChannel(t *testing.T) {
 		t.Fatalf("seeding channel failed: %v", err)
 	}
 
-	ctx := request.WithUser(context.Background(), model.User{ID: "user-2", UserName: "user-2", IsAdmin: false})
+	ctx := request.WithUser(t.Context(), model.User{ID: "user-2", UserName: "user-2", IsAdmin: false})
 
 	channel, err := svc.Subscribe(ctx, existing.Url)
 	if err != nil {
@@ -197,7 +197,7 @@ func TestSubscribeIsIdempotent(t *testing.T) {
 		t.Fatalf("seeding channel failed: %v", err)
 	}
 
-	ctx := request.WithUser(context.Background(), model.User{ID: "user-2", UserName: "user-2", IsAdmin: false})
+	ctx := request.WithUser(t.Context(), model.User{ID: "user-2", UserName: "user-2", IsAdmin: false})
 
 	if _, err := svc.Subscribe(ctx, existing.Url); err != nil {
 		t.Fatalf("first Subscribe returned error: %v", err)
@@ -233,7 +233,7 @@ func TestUnsubscribeLastSubscriberDeletesChannel(t *testing.T) {
 		t.Fatalf("seeding subscription failed: %v", err)
 	}
 
-	ctx := request.WithUser(context.Background(), model.User{ID: "user-2", UserName: "user-2", IsAdmin: false})
+	ctx := request.WithUser(t.Context(), model.User{ID: "user-2", UserName: "user-2", IsAdmin: false})
 
 	if err := svc.Unsubscribe(ctx, existing.ID); err != nil {
 		t.Fatalf("Unsubscribe returned error: %v", err)

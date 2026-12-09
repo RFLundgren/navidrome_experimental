@@ -368,7 +368,7 @@ var _ = Describe("LibraryRepository", func() {
 		var nonAdminUser *model.User
 
 		BeforeEach(func() {
-			adminCtx := request.WithUser(log.NewContext(context.TODO()), model.User{IsAdmin: true})
+			adminCtx := request.WithUser(log.NewContext(GinkgoT().Context()), model.User{IsAdmin: true})
 			adminRepo := NewLibraryRepository(conn)
 
 			grantedLib = model.Library{Name: "Granted Library", Path: "/music/granted"}
@@ -389,7 +389,7 @@ var _ = Describe("LibraryRepository", func() {
 		})
 
 		It("only returns libraries the non-admin user has been granted", func() {
-			userCtx := request.WithUser(log.NewContext(context.TODO()), *nonAdminUser)
+			userCtx := request.WithUser(log.NewContext(GinkgoT().Context()), *nonAdminUser)
 			userRepoScoped := NewLibraryRepository(conn)
 
 			libs, err := userRepoScoped.GetAll(userCtx)
@@ -404,7 +404,7 @@ var _ = Describe("LibraryRepository", func() {
 		})
 
 		It("still returns every library for an admin", func() {
-			adminCtx := request.WithUser(log.NewContext(context.TODO()), model.User{IsAdmin: true})
+			adminCtx := request.WithUser(log.NewContext(GinkgoT().Context()), model.User{IsAdmin: true})
 			adminRepoScoped := NewLibraryRepository(conn)
 
 			libs, err := adminRepoScoped.GetAll(adminCtx)
@@ -419,7 +419,7 @@ var _ = Describe("LibraryRepository", func() {
 		})
 
 		It("still returns every library for a system/background context (no logged-in user)", func() {
-			systemCtx := log.NewContext(context.TODO())
+			systemCtx := log.NewContext(GinkgoT().Context())
 			systemRepo := NewLibraryRepository(conn)
 
 			libs, err := systemRepo.GetAll(systemCtx)
