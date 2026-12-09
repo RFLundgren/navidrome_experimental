@@ -17,7 +17,7 @@ var _ = Describe("Tag filters", func() {
 	var adminTags model.MediaFileTagRepository
 
 	ctxFor := func(user model.User) context.Context {
-		return request.WithUser(log.NewContext(context.TODO()), user)
+		return request.WithUser(log.NewContext(GinkgoT().Context()), user)
 	}
 
 	BeforeEach(func() {
@@ -26,8 +26,9 @@ var _ = Describe("Tag filters", func() {
 
 	tagSongs := func(songs ...model.MediaFile) {
 		for _, s := range songs {
-			Expect(adminTags.TagSong(ctxFor(adminUser), s.ID, tag, model.MediaFileTagSourceAI)).To(Succeed())
-			DeferCleanup(func() { Expect(adminTags.UntagSong(ctxFor(adminUser), s.ID, tag)).To(Succeed()) })
+			ctx := ctxFor(adminUser)
+			Expect(adminTags.TagSong(ctx, s.ID, tag, model.MediaFileTagSourceAI)).To(Succeed())
+			DeferCleanup(func() { Expect(adminTags.UntagSong(ctx, s.ID, tag)).To(Succeed()) })
 		}
 	}
 
@@ -61,8 +62,9 @@ var _ = Describe("Tag filters", func() {
 		It("counts a song once when it has the tag from two users", func() {
 			tagSongs(songDisc1Track01)
 			ownTags := NewMediaFileTagRepository(GetDBXBuilder())
-			Expect(ownTags.TagSong(ctxFor(thirdUser), songDisc1Track01.ID, tag, model.MediaFileTagSourceAI)).To(Succeed())
-			DeferCleanup(func() { Expect(ownTags.UntagSong(ctxFor(thirdUser), songDisc1Track01.ID, tag)).To(Succeed()) })
+			thirdCtx := ctxFor(thirdUser)
+			Expect(ownTags.TagSong(thirdCtx, songDisc1Track01.ID, tag, model.MediaFileTagSourceAI)).To(Succeed())
+			DeferCleanup(func() { Expect(ownTags.UntagSong(thirdCtx, songDisc1Track01.ID, tag)).To(Succeed()) })
 
 			Expect(albumsFor(thirdUser)).ToNot(ContainElement(albumMultiDisc.ID))
 		})
@@ -103,8 +105,9 @@ var _ = Describe("Tag filters", func() {
 		})
 
 		It("keeps one user's own tags private", func() {
-			Expect(adminTags.TagSong(ctxFor(adminUser), songDayInALife.ID, "admin-note", model.MediaFileTagSourceUser)).To(Succeed())
-			DeferCleanup(func() { Expect(adminTags.UntagSong(ctxFor(adminUser), songDayInALife.ID, "admin-note")).To(Succeed()) })
+			adminCtx := ctxFor(adminUser)
+			Expect(adminTags.TagSong(adminCtx, songDayInALife.ID, "admin-note", model.MediaFileTagSourceUser)).To(Succeed())
+			DeferCleanup(func() { Expect(adminTags.UntagSong(adminCtx, songDayInALife.ID, "admin-note")).To(Succeed()) })
 
 			Expect(songsFor(regularUser, SongTagFilter(ctxFor(regularUser), "admin-note", ""))).To(BeEmpty())
 		})

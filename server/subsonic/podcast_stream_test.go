@@ -1,7 +1,6 @@
 package subsonic
 
 import (
-	"context"
 	"net/http"
 	"net/http/httptest"
 
@@ -18,9 +17,9 @@ var _ = Describe("proxyPodcastEnclosure", func() {
 		}))
 		DeferCleanup(srv.Close)
 		w := httptest.NewRecorder()
-		r := httptest.NewRequest(http.MethodGet, "/rest/stream", nil)
+		r := httptest.NewRequestWithContext(GinkgoT().Context(), http.MethodGet, "/rest/stream", nil)
 
-		err := proxyPodcastEnclosure(context.Background(), w, r, &model.PodcastEpisode{EnclosureUrl: srv.URL})
+		err := proxyPodcastEnclosure(GinkgoT().Context(), w, r, &model.PodcastEpisode{EnclosureUrl: srv.URL})
 
 		Expect(err).To(MatchError(netguard.ErrPrivateAddress))
 		Expect(w.Body.String()).To(BeEmpty())

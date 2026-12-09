@@ -16,7 +16,7 @@ var _ = Describe("Official Navidrome databases", func() {
 	var ctx context.Context
 
 	BeforeEach(func() {
-		ctx = context.Background()
+		ctx = GinkgoT().Context()
 		goose.SetBaseFS(db.EmbedMigrations)
 		var err error
 		database, err = sql.Open(db.Dialect, "file::memory:")

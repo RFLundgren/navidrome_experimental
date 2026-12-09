@@ -141,8 +141,8 @@ var _ = Describe("sqlBookmarks - podcast episodes", func() {
 	var userCtx context.Context
 
 	BeforeEach(func() {
-		adminCtx := request.WithUser(log.NewContext(context.TODO()), model.User{ID: "admin-id", IsAdmin: true})
-		userCtx = request.WithUser(log.NewContext(context.TODO()), model.User{ID: "userid"})
+		adminCtx := request.WithUser(log.NewContext(GinkgoT().Context()), model.User{ID: "admin-id", IsAdmin: true})
+		userCtx = request.WithUser(log.NewContext(GinkgoT().Context()), model.User{ID: "userid"})
 
 		channel = &model.PodcastChannel{Url: "https://example.com/feed.xml", Title: "Test Feed"}
 		Expect(NewPodcastChannelRepository(GetDBXBuilder()).Put(adminCtx, channel)).To(Succeed())
@@ -157,7 +157,7 @@ var _ = Describe("sqlBookmarks - podcast episodes", func() {
 	})
 
 	AfterEach(func() {
-		adminCtx := request.WithUser(log.NewContext(context.TODO()), model.User{ID: "admin-id", IsAdmin: true})
+		adminCtx := request.WithUser(log.NewContext(GinkgoT().Context()), model.User{ID: "admin-id", IsAdmin: true})
 		_ = NewPodcastChannelRepository(GetDBXBuilder()).Delete(adminCtx, channel.ID)
 	})
 
