@@ -83,12 +83,12 @@ var _ = Describe("Official Navidrome databases", func() {
 	})
 
 	It("refuses a database from a newer official Navidrome without changing it", func() {
-		apply(20260712211040, 20260924010054)
+		apply(20260712211040, 20261201000000)
 
 		_, err := db.AdoptOfficialMigrations(ctx, database)
 
 		Expect(err).To(MatchError(ContainSubstring("newer official Navidrome")))
-		Expect(recorded()).To(Equal([]int64{20260712211040, 20260924010054}))
+		Expect(recorded()).To(Equal([]int64{20260712211040, 20261201000000}))
 	})
 
 	It("refuses an official migration dated after the fork's own numbers", func() {
@@ -100,7 +100,7 @@ var _ = Describe("Official Navidrome databases", func() {
 	})
 
 	It("does not refuse a database the fork has already used", func() {
-		apply(20260924010054, 20270101010119)
+		apply(20261201000000, 20270101010119)
 
 		_, err := db.AdoptOfficialMigrations(ctx, database)
 

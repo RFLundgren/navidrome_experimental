@@ -1,6 +1,7 @@
 package model
 
 import (
+	"context"
 	"fmt"
 	"iter"
 	"path"
@@ -8,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/deluan/rest"
 	"github.com/navidrome/navidrome/model/id"
 )
 
@@ -16,7 +18,7 @@ import (
 type Folder struct {
 	ID              string       `structs:"id" db:"id" json:"id"`
 	LibraryID       int          `structs:"library_id" db:"library_id" json:"libraryId"`
-	LibraryPath     string       `structs:"-" json:"-" db:"-" hash:"ignore"`
+	LibraryPath     string       `structs:"-" json:"-" db:"library_path" hash:"ignore"`
 	Path            string       `structs:"path" db:"path" json:"path"`
 	Name            string       `structs:"name" db:"name" json:"name"`
 	ParentID        string       `structs:"parent_id" db:"parent_id" json:"parentId"`
@@ -24,11 +26,15 @@ type Folder struct {
 	NumPlaylists    int          `structs:"num_playlists" db:"num_playlists" json:"numPlaylists"`
 	ImageFiles      []string     `structs:"-" db:"-" json:"imageFiles"`
 	ImagesUpdatedAt time.Time    `structs:"images_updated_at" db:"images_updated_at" json:"imagesUpdatedAt"`
+	LyricsFiles     []string     `structs:"-" db:"-" json:"-"` // nil if the folder was not scanned for lyrics files yet
 	Hash            string       `structs:"hash" db:"hash" json:"hash"`
 	Missing         bool         `structs:"missing" db:"missing" json:"missing"`
 	UpdatedAt       time.Time    `structs:"updated_at" db:"updated_at" json:"updatedAt"`
 	CreatedAt       time.Time    `structs:"created_at" db:"created_at" json:"createdAt"`
 	Breadcrumbs     []Breadcrumb `structs:"-" json:"breadcrumbs" db:"-"`
+
+	// NumSubfolders is populated at read time with the number of folders directly inside this one.
+	NumSubfolders int `structs:"-" db:"-" json:"numSubfolders"`
 
 	// AssociatedArtist* is populated at read time when a physical folder can be
 	// mapped unambiguously to an artist in the same library. It is derived data
@@ -111,6 +117,7 @@ func NewFolder(lib Library, folderPath string) *Folder {
 		Name:            name,
 		ParentID:        parentID,
 		ImageFiles:      []string{},
+		LyricsFiles:     []string{},
 		UpdatedAt:       time.Now(),
 		CreatedAt:       time.Now(),
 		ImagesUpdatedAt: time.Time{},
@@ -130,19 +137,20 @@ type FolderUpdateInfo struct {
 }
 
 type FolderRepository interface {
-	Get(id string) (*Folder, error)
-	GetByPath(lib Library, path string) (*Folder, error)
-	GetAll(...QueryOptions) (Folders, error)
-	CountAll(...QueryOptions) (int64, error)
-	GetFolderUpdateInfo(lib Library, targetPaths ...string) (map[string]FolderUpdateInfo, error)
+	rest.Repository[Folder]
+	Get(ctx context.Context, id string) (*Folder, error)
+	GetByPath(ctx context.Context, lib Library, path string) (*Folder, error)
+	GetAll(ctx context.Context, options ...QueryOptions) (Folders, error)
+	CountAll(ctx context.Context, options ...QueryOptions) (int64, error)
+	GetFolderUpdateInfo(ctx context.Context, lib Library, targetPaths ...string) (map[string]FolderUpdateInfo, error)
 	// HasAudioOutsideFolders reports whether any folder in parent's subtree
 	// (including parent itself) contains audio files and is not one of the
 	// given folder IDs.
-	HasAudioOutsideFolders(parent Folder, excludeFolderIDs []string) (bool, error)
-	Put(*Folder) error
-	MarkMissing(missing bool, ids ...string) error
-	GetTouchedWithPlaylists() (FolderCursor, error)
+	HasAudioOutsideFolders(ctx context.Context, parent Folder, excludeFolderIDs []string) (bool, error)
+	Put(ctx context.Context, f *Folder) error
+	MarkMissing(ctx context.Context, missing bool, ids ...string) error
+	GetTouchedWithPlaylists(ctx context.Context) (FolderCursor, error)
 	// GetAllWithPlaylists returns all non-missing folders with playlists, ignoring
 	// the scan-timestamp gate used by GetTouchedWithPlaylists.
-	GetAllWithPlaylists() (FolderCursor, error)
+	GetAllWithPlaylists(ctx context.Context) (FolderCursor, error)
 }

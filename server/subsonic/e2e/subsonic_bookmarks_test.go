@@ -1,8 +1,6 @@
 package e2e
 
 import (
-	"fmt"
-
 	"github.com/navidrome/navidrome/model"
 	"github.com/navidrome/navidrome/server/subsonic/responses"
 	. "github.com/onsi/ginkgo/v2"
@@ -19,7 +17,7 @@ var _ = Describe("Bookmark and PlayQueue Endpoints", Ordered, func() {
 
 		BeforeAll(func() {
 			// Get a media file ID from the database to use for bookmarks
-			mfs, err := ds.MediaFile(ctx).GetAll(model.QueryOptions{Max: 1})
+			mfs, err := ds.MediaFile().GetAll(ctx, model.QueryOptions{Max: 1})
 			Expect(err).ToNot(HaveOccurred())
 			Expect(mfs).ToNot(BeEmpty())
 			trackID = mfs[0].ID
@@ -73,16 +71,16 @@ var _ = Describe("Bookmark and PlayQueue Endpoints", Ordered, func() {
 		var trackID, episodeID string
 
 		BeforeAll(func() {
-			mfs, err := ds.MediaFile(ctx).GetAll(model.QueryOptions{Max: 1})
+			mfs, err := ds.MediaFile().GetAll(ctx, model.QueryOptions{Max: 1})
 			Expect(err).ToNot(HaveOccurred())
 			Expect(mfs).ToNot(BeEmpty())
 			trackID = mfs[0].ID
 
 			channel := &model.PodcastChannel{Url: "https://example.com/e2e-feed.xml", Title: "E2E Test Feed"}
-			Expect(ds.PodcastChannel(ctx).Put(channel)).To(Succeed())
+			Expect(ds.PodcastChannel().Put(ctx, channel)).To(Succeed())
 
 			episode := &model.PodcastEpisode{ChannelID: channel.ID, Title: "E2E Episode", Guid: "e2e-guid-1", Duration: 600}
-			Expect(ds.PodcastEpisode(ctx).Put(episode)).To(Succeed())
+			Expect(ds.PodcastEpisode().Put(ctx, episode)).To(Succeed())
 			episodeID = episode.ID
 		})
 
@@ -110,17 +108,17 @@ var _ = Describe("Bookmark and PlayQueue Endpoints", Ordered, func() {
 		})
 
 		It("reports the episode played only once position crosses the completion threshold", func() {
-			ep, err := ds.PodcastEpisode(ctx).Get(episodeID)
+			ep, err := ds.PodcastEpisode().Get(ctx, episodeID)
 			Expect(err).ToNot(HaveOccurred())
 			Expect(ep.PlayCount).To(Equal(int64(0)), "episode should not start out already played")
 
 			Expect(doReq("createBookmark", "id", episodeID, "position", "5000").Status).To(Equal(responses.StatusOK))
-			ep, err = ds.PodcastEpisode(ctx).Get(episodeID)
+			ep, err = ds.PodcastEpisode().Get(ctx, episodeID)
 			Expect(err).ToNot(HaveOccurred())
 			Expect(ep.PlayCount).To(Equal(int64(0)), "a position far short of the episode's duration must not count as a play")
 
 			Expect(doReq("createBookmark", "id", episodeID, "position", "550000").Status).To(Equal(responses.StatusOK)) // ~92% of 600s
-			ep, err = ds.PodcastEpisode(ctx).Get(episodeID)
+			ep, err = ds.PodcastEpisode().Get(ctx, episodeID)
 			Expect(err).ToNot(HaveOccurred())
 			Expect(ep.PlayCount).To(Equal(int64(1)), "crossing the completion threshold should mark the episode played")
 
@@ -133,7 +131,7 @@ var _ = Describe("Bookmark and PlayQueue Endpoints", Ordered, func() {
 
 		BeforeAll(func() {
 			// Get multiple media file IDs from the database
-			mfs, err := ds.MediaFile(ctx).GetAll(model.QueryOptions{Max: 3, Sort: "title"})
+			mfs, err := ds.MediaFile().GetAll(ctx, model.QueryOptions{Max: 3, Sort: "title"})
 			Expect(err).ToNot(HaveOccurred())
 			Expect(len(mfs)).To(BeNumerically(">=", 2))
 			for _, mf := range mfs {
@@ -146,7 +144,7 @@ var _ = Describe("Bookmark and PlayQueue Endpoints", Ordered, func() {
 
 			Expect(resp.Status).To(Equal(responses.StatusOK))
 			Expect(resp.PlayQueue).ToNot(BeNil())
-			Expect(resp.PlayQueue.Entry).To(HaveLen(0))
+			Expect(resp.PlayQueue.Entry).To(BeEmpty())
 			Expect(resp.PlayQueue.Current).To(BeEmpty())
 			Expect(resp.PlayQueue.Position).To(Equal(int64(0)))
 			Expect(resp.PlayQueue.Username).To(Equal(adminUser.UserName))
@@ -158,7 +156,7 @@ var _ = Describe("Bookmark and PlayQueue Endpoints", Ordered, func() {
 
 			Expect(resp.Status).To(Equal(responses.StatusOK))
 			Expect(resp.PlayQueueByIndex).ToNot(BeNil())
-			Expect(resp.PlayQueueByIndex.Entry).To(HaveLen(0))
+			Expect(resp.PlayQueueByIndex.Entry).To(BeEmpty())
 			Expect(resp.PlayQueueByIndex.CurrentIndex).To(BeNil())
 			Expect(resp.PlayQueueByIndex.Position).To(Equal(int64(0)))
 			Expect(resp.PlayQueueByIndex.Username).To(Equal(adminUser.UserName))
@@ -204,7 +202,7 @@ var _ = Describe("Bookmark and PlayQueue Endpoints", Ordered, func() {
 				"id", trackIDs[0],
 				"id", trackIDs[1],
 				"id", trackIDs[2],
-				"currentIndex", fmt.Sprintf("%d", 0),
+				"currentIndex", "0",
 				"position", "9999",
 			)
 

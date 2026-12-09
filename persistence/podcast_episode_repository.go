@@ -16,9 +16,8 @@ type podcastEpisodeRepository struct {
 	sqlRepository
 }
 
-func NewPodcastEpisodeRepository(ctx context.Context, db dbx.Builder) model.PodcastEpisodeRepository {
+func NewPodcastEpisodeRepository(db dbx.Builder) model.PodcastEpisodeRepository {
 	r := &podcastEpisodeRepository{}
-	r.ctx = ctx
 	r.db = db
 	r.tableName = "podcast_episode"
 	r.registerModel(&model.PodcastEpisode{}, map[string]filterFunc{
@@ -33,8 +32,8 @@ func NewPodcastEpisodeRepository(ctx context.Context, db dbx.Builder) model.Podc
 // admins and headless/system contexts - see the identical comment on
 // podcastChannelRepository.isPermitted for why the invalidUserId exemption matters (the
 // scheduled refresh/retention job's Put() calls would otherwise be silently rejected).
-func (r *podcastEpisodeRepository) isPermitted() bool {
-	user := loggedUser(r.ctx)
+func (r *podcastEpisodeRepository) isPermitted(ctx context.Context) bool {
+	user := loggedUser(ctx)
 	return user.IsAdmin || user.ID == invalidUserId
 }
 
@@ -45,9 +44,9 @@ func (r *podcastEpisodeRepository) isPermitted() bool {
 // episodes have no average_rating column and don't support starring/rating (yet). Also composes
 // in sqlRepository.withBookmark, so every read carries this user's own last-reported playback
 // position (model.PodcastEpisode.BookmarkPosition) alongside the annotation columns.
-func (r *podcastEpisodeRepository) withPlayAnnotation(sel SelectBuilder) SelectBuilder {
-	sel = r.withBookmark(sel, "podcast_episode.id")
-	userID := loggedUser(r.ctx).ID
+func (r *podcastEpisodeRepository) withPlayAnnotation(ctx context.Context, sel SelectBuilder) SelectBuilder {
+	sel = r.withBookmark(ctx, sel, "podcast_episode.id")
+	userID := loggedUser(ctx).ID
 	if userID == invalidUserId {
 		return sel
 	}
@@ -63,69 +62,69 @@ func (r *podcastEpisodeRepository) withPlayAnnotation(sel SelectBuilder) SelectB
 // scopeToSubscriptions restricts an episode query to channels the current user is subscribed to
 // - admins and headless/system contexts see every episode regardless of subscription, mirroring
 // podcastChannelRepository.selectChannel.
-func (r *podcastEpisodeRepository) scopeToSubscriptions(sel SelectBuilder) SelectBuilder {
-	user := loggedUser(r.ctx)
+func (r *podcastEpisodeRepository) scopeToSubscriptions(ctx context.Context, sel SelectBuilder) SelectBuilder {
+	user := loggedUser(ctx)
 	if user.IsAdmin || user.ID == invalidUserId {
 		return sel
 	}
 	return sel.Join("podcast_subscription ps on ps.channel_id = podcast_episode.channel_id and ps.user_id = ?", user.ID)
 }
 
-func (r *podcastEpisodeRepository) CountAll(options ...model.QueryOptions) (int64, error) {
-	if !r.hasFeaturePermission(model.FeaturePodcasts) {
+func (r *podcastEpisodeRepository) CountAll(ctx context.Context, options ...model.QueryOptions) (int64, error) {
+	if !r.hasFeaturePermission(ctx, model.FeaturePodcasts) {
 		return 0, nil
 	}
-	sql := r.scopeToSubscriptions(r.newSelect())
-	return r.count(sql, options...)
+	sql := r.scopeToSubscriptions(ctx, r.newSelect(ctx))
+	return r.count(ctx, sql, options...)
 }
 
-func (r *podcastEpisodeRepository) Delete(id string) error {
-	if !r.isPermitted() {
+func (r *podcastEpisodeRepository) Delete(ctx context.Context, ids ...string) error {
+	if !r.isPermitted(ctx) {
 		return rest.ErrPermissionDenied
 	}
-	return r.delete(Eq{"id": id})
+	return r.delete(ctx, Eq{"id": ids})
 }
 
-func (r *podcastEpisodeRepository) Get(id string) (*model.PodcastEpisode, error) {
-	if !r.hasFeaturePermission(model.FeaturePodcasts) {
+func (r *podcastEpisodeRepository) Get(ctx context.Context, id string) (*model.PodcastEpisode, error) {
+	if !r.hasFeaturePermission(ctx, model.FeaturePodcasts) {
 		return nil, model.ErrNotFound
 	}
-	sel := r.scopeToSubscriptions(r.withPlayAnnotation(r.newSelect().Where(Eq{"podcast_episode.id": id}).Columns("podcast_episode.*")))
+	sel := r.scopeToSubscriptions(ctx, r.withPlayAnnotation(ctx, r.newSelect(ctx).Where(Eq{"podcast_episode.id": id}).Columns("podcast_episode.*")))
 	res := model.PodcastEpisode{}
-	err := r.queryOne(sel, &res)
+	err := r.queryOne(ctx, sel, &res)
 	return &res, err
 }
 
-func (r *podcastEpisodeRepository) GetAll(options ...model.QueryOptions) (model.PodcastEpisodes, error) {
-	if !r.hasFeaturePermission(model.FeaturePodcasts) {
+func (r *podcastEpisodeRepository) GetAll(ctx context.Context, options ...model.QueryOptions) (model.PodcastEpisodes, error) {
+	if !r.hasFeaturePermission(ctx, model.FeaturePodcasts) {
 		return model.PodcastEpisodes{}, nil
 	}
-	sel := r.scopeToSubscriptions(r.withPlayAnnotation(r.newSelect(options...).Columns("podcast_episode.*")))
+	sel := r.scopeToSubscriptions(ctx, r.withPlayAnnotation(ctx, r.newSelect(ctx, options...).Columns("podcast_episode.*")))
 	res := model.PodcastEpisodes{}
-	err := r.queryAll(sel, &res)
+	err := r.queryAll(ctx, sel, &res)
 	return res, err
 }
 
-func (r *podcastEpisodeRepository) FindByGuid(channelID, guid string) (*model.PodcastEpisode, error) {
-	sel := r.newSelect().Where(And{Eq{"channel_id": channelID}, Eq{"guid": guid}}).Columns("*")
+func (r *podcastEpisodeRepository) FindByGuid(ctx context.Context, channelID, guid string) (*model.PodcastEpisode, error) {
+	sel := r.newSelect(ctx).Where(And{Eq{"channel_id": channelID}, Eq{"guid": guid}}).Columns("*")
 	res := model.PodcastEpisode{}
-	err := r.queryOne(sel, &res)
+	err := r.queryOne(ctx, sel, &res)
 	return &res, err
 }
 
-func (r *podcastEpisodeRepository) GetNewest(count int) (model.PodcastEpisodes, error) {
-	if !r.hasFeaturePermission(model.FeaturePodcasts) {
+func (r *podcastEpisodeRepository) GetNewest(ctx context.Context, count int) (model.PodcastEpisodes, error) {
+	if !r.hasFeaturePermission(ctx, model.FeaturePodcasts) {
 		return model.PodcastEpisodes{}, nil
 	}
-	sel := r.scopeToSubscriptions(r.withPlayAnnotation(r.newSelect().Columns("podcast_episode.*"))).
+	sel := r.scopeToSubscriptions(ctx, r.withPlayAnnotation(ctx, r.newSelect(ctx).Columns("podcast_episode.*"))).
 		OrderBy("publish_date desc").Limit(uint64(count))
 	res := model.PodcastEpisodes{}
-	err := r.queryAll(sel, &res)
+	err := r.queryAll(ctx, sel, &res)
 	return res, err
 }
 
-func (r *podcastEpisodeRepository) Put(episode *model.PodcastEpisode, colsToUpdate ...string) error {
-	if !r.isPermitted() {
+func (r *podcastEpisodeRepository) Put(ctx context.Context, episode *model.PodcastEpisode, colsToUpdate ...string) error {
+	if !r.isPermitted(ctx) {
 		return rest.ErrPermissionDenied
 	}
 
@@ -137,31 +136,31 @@ func (r *podcastEpisodeRepository) Put(episode *model.PodcastEpisode, colsToUpda
 	if len(colsToUpdate) > 0 {
 		colsToUpdate = append(colsToUpdate, "UpdatedAt")
 	}
-	_, err := r.put(episode.ID, episode, colsToUpdate...)
+	_, err := r.put(ctx, episode.ID, episode, colsToUpdate...)
 	return err
 }
 
 // ResetPlayCount clears the current user's play_count/play_date annotation for this episode,
 // the explicit counterpart to sqlRepository.IncPlayCount (embedded via podcastEpisodeRepository).
-func (r *podcastEpisodeRepository) ResetPlayCount(itemID string) error {
-	return r.annUpsert(map[string]any{"play_count": 0, "play_date": nil}, itemID)
+func (r *podcastEpisodeRepository) ResetPlayCount(ctx context.Context, itemID string) error {
+	return r.annUpsert(ctx, map[string]any{"play_count": 0, "play_date": nil}, itemID)
 }
 
 // GetBookmarks returns the current user's own bookmarked episodes, following the same
 // generic-id-fetch-plus-typed-assembly pattern as mediaFileRepository.GetBookmarks.
-func (r *podcastEpisodeRepository) GetBookmarks() (model.Bookmarks, error) {
-	ids, err := r.bookmarkedItemIDs()
+func (r *podcastEpisodeRepository) GetBookmarks(ctx context.Context) (model.Bookmarks, error) {
+	ids, err := r.bookmarkedItemIDs(ctx)
 	if err != nil {
 		return nil, err
 	}
 	if len(ids) == 0 {
 		return model.Bookmarks{}, nil
 	}
-	episodes, err := r.GetAll(model.QueryOptions{Filters: Eq{"podcast_episode.id": ids}})
+	episodes, err := r.GetAll(ctx, model.QueryOptions{Filters: Eq{"podcast_episode.id": ids}})
 	if err != nil {
 		return nil, err
 	}
-	byID, err := r.bookmarksByID(ids)
+	byID, err := r.bookmarksByID(ctx, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -194,13 +193,13 @@ func (r *podcastEpisodeRepository) GetBookmarks() (model.Bookmarks, error) {
 // insert-if-zero-rows-matched approach, which only handles an all-or-nothing batch correctly -
 // with multiple ids, some already having an annotation row and some not (routine for a batch of
 // episodes) would leave the ones that already existed silently unupdated.
-func (r *podcastEpisodeRepository) SetDownloaded(userID string, downloaded bool, ids ...string) error {
+func (r *podcastEpisodeRepository) SetDownloaded(ctx context.Context, userID string, downloaded bool, ids ...string) error {
 	var downloadedAt any
 	if downloaded {
 		downloadedAt = time.Now()
 	}
 	for _, itemID := range ids {
-		_, err := r.executeSQL(Expr(
+		_, err := r.executeSQL(ctx, Expr(
 			"INSERT INTO annotation (user_id, item_id, item_type, downloaded, downloaded_at) "+
 				"VALUES (?, ?, 'podcast_episode', ?, ?) "+
 				"ON CONFLICT (user_id, item_id, item_type) DO UPDATE SET downloaded = excluded.downloaded, downloaded_at = excluded.downloaded_at",
@@ -216,8 +215,8 @@ func (r *podcastEpisodeRepository) SetDownloaded(userID string, downloaded bool,
 // GetDownloadedForUser returns userID's own downloaded episodes for the given channel, newest
 // first - explicitly scoped by the passed-in userID (not loggedUser(ctx)), since the scheduled
 // retention job runs against a system context with no single caller to derive that from.
-func (r *podcastEpisodeRepository) GetDownloadedForUser(userID, channelID string) (model.PodcastEpisodes, error) {
-	sel := r.newSelect().Columns("podcast_episode.*").
+func (r *podcastEpisodeRepository) GetDownloadedForUser(ctx context.Context, userID, channelID string) (model.PodcastEpisodes, error) {
+	sel := r.newSelect(ctx).Columns("podcast_episode.*").
 		Join("annotation on (annotation.item_id = podcast_episode.id and annotation.item_type = 'podcast_episode' and annotation.user_id = ?)", userID).
 		Where(And{
 			Eq{"podcast_episode.channel_id": channelID},
@@ -225,7 +224,7 @@ func (r *podcastEpisodeRepository) GetDownloadedForUser(userID, channelID string
 		}).
 		OrderBy("podcast_episode.publish_date desc")
 	res := model.PodcastEpisodes{}
-	err := r.queryAll(sel, &res)
+	err := r.queryAll(ctx, sel, &res)
 	return res, err
 }
 
@@ -234,56 +233,46 @@ func (r *podcastEpisodeRepository) GetDownloadedForUser(userID, channelID string
 // this decides whether the shared file can be deleted for everyone, not just the caller. Queries
 // the annotation table directly rather than sqlRepository.exists, which is hardcoded to
 // r.tableName ("podcast_episode") - the downloaded flag lives in annotation, not podcast_episode.
-func (r *podcastEpisodeRepository) AnyUserWantsDownload(episodeID string) (bool, error) {
+func (r *podcastEpisodeRepository) AnyUserWantsDownload(ctx context.Context, episodeID string) (bool, error) {
 	sel := Select("count(*) as exist").From("annotation").Where(And{
 		Eq{"item_id": episodeID},
 		Eq{"item_type": "podcast_episode"},
 		Eq{"downloaded": true},
 	})
 	var res struct{ Exist int64 }
-	err := r.queryOne(sel, &res)
+	err := r.queryOne(ctx, sel, &res)
 	return res.Exist > 0, err
 }
 
-func (r *podcastEpisodeRepository) Count(options ...rest.QueryOptions) (int64, error) {
-	return r.CountAll(r.parseRestOptions(r.ctx, options...))
+func (r *podcastEpisodeRepository) Count(ctx context.Context, options ...rest.QueryOptions) (int64, error) {
+	return r.CountAll(ctx, r.parseRestOptions(ctx, options...))
 }
 
-func (r *podcastEpisodeRepository) EntityName() string {
-	return "podcastEpisode"
+func (r *podcastEpisodeRepository) Read(ctx context.Context, id string) (*model.PodcastEpisode, error) {
+	return r.Get(ctx, id)
 }
 
-func (r *podcastEpisodeRepository) NewInstance() any {
-	return &model.PodcastEpisode{}
+func (r *podcastEpisodeRepository) ReadAll(ctx context.Context, options ...rest.QueryOptions) ([]model.PodcastEpisode, error) {
+	return r.GetAll(ctx, r.parseRestOptions(ctx, options...))
 }
 
-func (r *podcastEpisodeRepository) Read(id string) (any, error) {
-	return r.Get(id)
-}
-
-func (r *podcastEpisodeRepository) ReadAll(options ...rest.QueryOptions) (any, error) {
-	return r.GetAll(r.parseRestOptions(r.ctx, options...))
-}
-
-func (r *podcastEpisodeRepository) Save(entity any) (string, error) {
-	t := entity.(*model.PodcastEpisode)
-	if !r.isPermitted() {
+func (r *podcastEpisodeRepository) Save(ctx context.Context, t *model.PodcastEpisode) (string, error) {
+	if !r.isPermitted(ctx) {
 		return "", rest.ErrPermissionDenied
 	}
-	err := r.Put(t)
+	err := r.Put(ctx, t)
 	if errors.Is(err, model.ErrNotFound) {
 		return "", rest.ErrNotFound
 	}
 	return t.ID, err
 }
 
-func (r *podcastEpisodeRepository) Update(id string, entity any, cols ...string) error {
-	t := entity.(*model.PodcastEpisode)
+func (r *podcastEpisodeRepository) Update(ctx context.Context, id string, t model.PodcastEpisode, cols ...string) error {
 	t.ID = id
-	if !r.isPermitted() {
+	if !r.isPermitted(ctx) {
 		return rest.ErrPermissionDenied
 	}
-	err := r.Put(t)
+	err := r.Put(ctx, &t)
 	if errors.Is(err, model.ErrNotFound) {
 		return rest.ErrNotFound
 	}
@@ -291,5 +280,5 @@ func (r *podcastEpisodeRepository) Update(id string, entity any, cols ...string)
 }
 
 var _ model.PodcastEpisodeRepository = (*podcastEpisodeRepository)(nil)
-var _ rest.Repository = (*podcastEpisodeRepository)(nil)
-var _ rest.Persistable = (*podcastEpisodeRepository)(nil)
+var _ rest.Repository[model.PodcastEpisode] = (*podcastEpisodeRepository)(nil)
+var _ rest.Persistable[model.PodcastEpisode] = (*podcastEpisodeRepository)(nil)

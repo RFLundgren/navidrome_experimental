@@ -7,13 +7,11 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net"
 	"net/http"
 	"slices"
 	"strings"
 	"sync"
-	"time"
 
 	"github.com/deluan/rest"
 	"github.com/go-chi/jwtauth/v5"
@@ -26,8 +24,6 @@ import (
 	"github.com/navidrome/navidrome/model/id"
 	"github.com/navidrome/navidrome/model/request"
 	"github.com/navidrome/navidrome/utils/gravatar"
-	"golang.org/x/text/cases"
-	"golang.org/x/text/language"
 )
 
 var (
@@ -49,7 +45,7 @@ func login(ds model.DataStore) func(w http.ResponseWriter, r *http.Request) {
 }
 
 func doLogin(ds model.DataStore, username string, password string, w http.ResponseWriter, r *http.Request) {
-	user, err := validateLogin(ds.User(r.Context()), username, password)
+	user, err := validateLogin(r.Context(), ds.User(), username, password)
 	if err != nil {
 		_ = rest.RespondWithError(w, http.StatusInternalServerError, "Unknown error authentication user. Please try again")
 		return
@@ -78,7 +74,7 @@ func buildAuthPayload(user *model.User) map[string]any {
 		"isAdmin":            user.IsAdmin,
 		"featurePermissions": user.FeaturePermissions,
 	}
-	if conf.Server.EnableGravatar && user.Email != "" {
+	if conf.Server().EnableGravatar && user.Email != "" {
 		payload["avatar"] = gravatar.Url(user.Email, 50)
 	}
 
@@ -97,7 +93,7 @@ func buildAuthPayload(user *model.User) map[string]any {
 	return payload
 }
 
-// MaxLoginBodySize bounds the payload of unauthenticated login routes across all APIs.
+// MaxLoginBodySize bounds the payload of login-type routes across all APIs.
 const MaxLoginBodySize = 8 << 10
 
 func LimitLoginBody(next http.Handler) http.Handler {
@@ -128,16 +124,11 @@ func createAdmin(ds model.DataStore) func(w http.ResponseWriter, r *http.Request
 			_ = rest.RespondWithError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		c, err := ds.User(r.Context()).CountAll()
-		if err != nil {
-			_ = rest.RespondWithError(w, http.StatusInternalServerError, err.Error())
-			return
-		}
-		if c > 0 {
+		_, err = auth.CreateFirstAdmin(r.Context(), ds, username, password, nil)
+		if errors.Is(err, auth.ErrSetupComplete) {
 			_ = rest.RespondWithError(w, http.StatusForbidden, "Cannot create another first admin")
 			return
 		}
-		err = createAdminUser(r.Context(), ds, username, password)
 		if err != nil {
 			_ = rest.RespondWithError(w, http.StatusInternalServerError, err.Error())
 			return
@@ -146,28 +137,8 @@ func createAdmin(ds model.DataStore) func(w http.ResponseWriter, r *http.Request
 	}
 }
 
-func createAdminUser(ctx context.Context, ds model.DataStore, username, password string) error {
-	log.Warn(ctx, "Creating initial user", "user", username)
-	caser := cases.Title(language.Und)
-	initialUser := model.User{
-		ID:          id.NewRandom(),
-		UserName:    username,
-		Name:        caser.String(username),
-		Email:       "",
-		NewPassword: password,
-		IsAdmin:     true,
-		LastLoginAt: new(time.Now()),
-	}
-	err := ds.User(ctx).Put(&initialUser)
-	if err != nil {
-		log.Error(ctx, "Could not create initial user", "user", initialUser.UserName, err)
-		return fmt.Errorf("creating initial user: %w", err)
-	}
-	return nil
-}
-
-func validateLogin(userRepo model.UserRepository, userName, password string) (*model.User, error) {
-	u, err := userRepo.FindByUsernameWithPassword(userName)
+func validateLogin(ctx context.Context, userRepo model.UserRepository, userName, password string) (*model.User, error) {
+	u, err := userRepo.FindByUsernameWithPassword(ctx, userName)
 	if errors.Is(err, model.ErrNotFound) {
 		return nil, nil
 	}
@@ -177,9 +148,9 @@ func validateLogin(userRepo model.UserRepository, userName, password string) (*m
 	if u.Password != password {
 		return nil, nil
 	}
-	err = userRepo.UpdateLastLoginAt(u.ID)
+	err = userRepo.UpdateLastLoginAt(ctx, u.ID)
 	if err != nil {
-		log.Error("Could not update LastLoginAt", "user", userName)
+		log.Error(ctx, "Could not update LastLoginAt", "user", userName)
 	}
 	return u, nil
 }
@@ -210,8 +181,21 @@ func UsernameFromToken(r *http.Request) string {
 	return sub
 }
 
+// UsernameFromExtAuthHeader ignores the header on requests that another site started. The proxy derives the
+// header from a browser credential, and browsers attach it to those requests too.
 func UsernameFromExtAuthHeader(r *http.Request) string {
-	if conf.Server.ExtAuth.TrustedSources == "" {
+	username := usernameFromExtAuthHeaderAnyOrigin(r)
+	if username != "" && isCrossOrigin(r) {
+		log.Warn(r.Context(), "Ignoring ExtAuth.UserHeader on a request started by another site", "username", username,
+			"secFetchSite", r.Header.Get("Sec-Fetch-Site"), "origin", r.Header.Get("Origin"))
+		return ""
+	}
+	return username
+}
+
+// usernameFromExtAuthHeaderAnyOrigin is only for the index page, so links from other sites still log in.
+func usernameFromExtAuthHeaderAnyOrigin(r *http.Request) string {
+	if conf.Server().ExtAuth.TrustedSources == "" {
 		return ""
 	}
 	reverseProxyIp, ok := request.ReverseProxyIpFrom(r.Context())
@@ -219,16 +203,25 @@ func UsernameFromExtAuthHeader(r *http.Request) string {
 		log.Error("ExtAuth enabled but no proxy IP found in request context. Please report this error.")
 		return ""
 	}
-	username := r.Header.Get(conf.Server.ExtAuth.UserHeader)
+	username := r.Header.Get(conf.Server().ExtAuth.UserHeader)
 	if username == "" {
 		return ""
 	}
-	if !validateIPAgainstList(reverseProxyIp, conf.Server.ExtAuth.TrustedSources) {
+	if !validateIPAgainstList(reverseProxyIp, conf.Server().ExtAuth.TrustedSources) {
 		log.Warn(r.Context(), "IP is not whitelisted for external authentication", "proxy-ip", reverseProxyIp, "client-ip", r.RemoteAddr)
 		return ""
 	}
 	log.Trace(r, "Found username in ExtAuth.UserHeader", "username", username)
 	return username
+}
+
+var crossOriginProtection = http.NewCrossOriginProtection()
+
+// isCrossOrigin checks the request as a POST, because Check passes safe methods and Subsonic writes are GETs.
+func isCrossOrigin(r *http.Request) bool {
+	post := *r
+	post.Method = http.MethodPost
+	return crossOriginProtection.Check(&post) != nil
 }
 
 func InternalAuth(r *http.Request) string {
@@ -241,11 +234,11 @@ func InternalAuth(r *http.Request) string {
 }
 
 func UsernameFromConfig(*http.Request) string {
-	return conf.Server.DevAutoLoginUsername
+	return conf.Server().DevAutoLoginUsername
 }
 
 func contextWithUser(ctx context.Context, ds model.DataStore, username string) (context.Context, error) {
-	user, err := ds.User(ctx).FindByUsername(username)
+	user, err := ds.User().FindByUsername(ctx, username)
 	if err == nil {
 		ctx = log.NewContext(ctx, "username", username)
 		ctx = request.WithUsername(ctx, user.UserName)
@@ -255,7 +248,7 @@ func contextWithUser(ctx context.Context, ds model.DataStore, username string) (
 	return ctx, err
 }
 
-func authenticateRequest(ds model.DataStore, r *http.Request, findUsernameFns ...func(r *http.Request) string) (context.Context, error) {
+func authenticateRequest(ctx context.Context, ds model.DataStore, r *http.Request, findUsernameFns ...func(r *http.Request) string) (context.Context, error) {
 	var username string
 	for _, fn := range findUsernameFns {
 		username = fn(r)
@@ -267,13 +260,13 @@ func authenticateRequest(ds model.DataStore, r *http.Request, findUsernameFns ..
 		return nil, ErrUnauthenticated
 	}
 
-	return contextWithUser(r.Context(), ds, username)
+	return contextWithUser(ctx, ds, username)
 }
 
 func Authenticator(ds model.DataStore) func(next http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			ctx, err := authenticateRequest(ds, r, UsernameFromConfig, UsernameFromToken, UsernameFromExtAuthHeader)
+			ctx, err := authenticateRequest(r.Context(), ds, r, UsernameFromConfig, UsernameFromToken, UsernameFromExtAuthHeader)
 			if err != nil || !tokenAllowed(ctx) {
 				_ = rest.RespondWithError(w, http.StatusUnauthorized, "Not authenticated")
 				return
@@ -310,7 +303,7 @@ func tokenAllowed(ctx context.Context) bool {
 // epoch the handler bumped reaches the token the client stores.
 type refreshingWriter struct {
 	http.ResponseWriter
-	ctx   context.Context
+	ctx   context.Context //nolint:containedctx // ResponseWriter wrapper defers work to Write, which has no ctx
 	token jwt.Token
 	once  sync.Once
 }
@@ -372,18 +365,19 @@ func JWTRefresher(next http.Handler) http.Handler {
 func handleLoginFromHeaders(ds model.DataStore, r *http.Request) map[string]any {
 	username := UsernameFromConfig(r)
 	if username == "" {
-		username = UsernameFromExtAuthHeader(r)
+		username = usernameFromExtAuthHeaderAnyOrigin(r)
 		if username == "" {
 			return nil
 		}
 	}
 
-	userRepo := ds.User(r.Context())
-	user, err := userRepo.FindByUsernameWithPassword(username)
+	ctx := r.Context()
+	userRepo := ds.User()
+	user, err := userRepo.FindByUsernameWithPassword(ctx, username)
 	if user == nil || err != nil {
 		log.Info(r, "User passed in header not found", "user", username)
 		// Check if this is the first user being created
-		count, _ := userRepo.CountAll()
+		count, _ := userRepo.CountAll(ctx)
 		isFirstUser := count == 0
 
 		newUser := model.User{
@@ -394,19 +388,19 @@ func handleLoginFromHeaders(ds model.DataStore, r *http.Request) map[string]any 
 			NewPassword: consts.PasswordAutogenPrefix + id.NewRandom(),
 			IsAdmin:     isFirstUser, // Make the first user an admin
 		}
-		err := userRepo.Put(&newUser)
+		err := userRepo.Put(ctx, &newUser)
 		if err != nil {
 			log.Error(r, "Could not create new user", "user", username, err)
 			return nil
 		}
-		user, err = userRepo.FindByUsernameWithPassword(username)
+		user, err = userRepo.FindByUsernameWithPassword(ctx, username)
 		if user == nil || err != nil {
 			log.Error(r, "Created user but failed to fetch it", "user", username)
 			return nil
 		}
 	}
 
-	err = userRepo.UpdateLastLoginAt(user.ID)
+	err = userRepo.UpdateLastLoginAt(ctx, user.ID)
 	if err != nil {
 		log.Error(r, "Could not update LastLoginAt", "user", username, err)
 		return nil
@@ -424,7 +418,7 @@ func validateIPAgainstList(ip string, comaSeparatedList string) bool {
 
 	// Per https://github.com/golang/go/issues/49825, the remote address
 	// on a unix socket is '@'
-	if ip == "@" && strings.HasPrefix(conf.Server.Address, "unix:") {
+	if ip == "@" && strings.HasPrefix(conf.Server().Address, "unix:") {
 		return slices.Contains(cidrs, "@")
 	}
 
@@ -436,7 +430,7 @@ func validateIPAgainstList(ip string, comaSeparatedList string) bool {
 		return false
 	}
 
-	testedIP, _, err := net.ParseCIDR(fmt.Sprintf("%s/32", ip))
+	testedIP, _, err := net.ParseCIDR(ip + "/32")
 	if err != nil {
 		return false
 	}

@@ -13,14 +13,15 @@ import (
 
 var _ = Describe("FolderTreeFilter", func() {
 	var mediaFiles model.MediaFileRepository
+	var ctx context.Context
 	var top, artist, album, sibling *model.Folder
 
 	BeforeEach(func() {
-		ctx := request.WithUser(log.NewContext(context.TODO()), adminUser)
+		ctx = request.WithUser(log.NewContext(GinkgoT().Context()), adminUser)
 		conn := GetDBXBuilder()
-		folders := newFolderRepository(ctx, conn)
-		mediaFiles = NewMediaFileRepository(ctx, conn)
-		lib, err := NewLibraryRepository(ctx, conn).Get(1)
+		folders := newFolderRepository(conn)
+		mediaFiles = NewMediaFileRepository(conn)
+		lib, err := NewLibraryRepository(conn).Get(ctx, 1)
 		Expect(err).ToNot(HaveOccurred())
 
 		top = model.NewFolder(*lib, "TreeTop")
@@ -28,10 +29,10 @@ var _ = Describe("FolderTreeFilter", func() {
 		album = model.NewFolder(*lib, "TreeTop/Artist/Album")
 		sibling = model.NewFolder(*lib, "TreeTop/Sibling")
 		for _, f := range []*model.Folder{top, artist, album, sibling} {
-			Expect(folders.Put(f)).To(Succeed())
+			Expect(folders.Put(ctx, f)).To(Succeed())
 		}
 		for id, folder := range map[string]*model.Folder{"tree-artist": artist, "tree-album": album, "tree-sibling": sibling} {
-			Expect(mediaFiles.Put(&model.MediaFile{ID: id, LibraryID: 1, FolderID: folder.ID, Path: id + ".mp3"})).To(Succeed())
+			Expect(mediaFiles.Put(ctx, &model.MediaFile{ID: id, LibraryID: 1, FolderID: folder.ID, Path: id + ".mp3"})).To(Succeed())
 		}
 		DeferCleanup(func() {
 			_, _ = conn.NewQuery("DELETE FROM media_file WHERE id LIKE 'tree-%'").Execute()
@@ -41,7 +42,7 @@ var _ = Describe("FolderTreeFilter", func() {
 
 	songsIn := func(folder *model.Folder) []string {
 		GinkgoHelper()
-		songs, err := mediaFiles.GetAll(model.QueryOptions{Filters: FolderTreeFilter(folder.ID)})
+		songs, err := mediaFiles.GetAll(ctx, model.QueryOptions{Filters: FolderTreeFilter(folder.ID)})
 		Expect(err).ToNot(HaveOccurred())
 		return slice.Map(songs, func(mf model.MediaFile) string { return mf.ID })
 	}

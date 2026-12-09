@@ -22,19 +22,19 @@ var _ = Describe("FolderRepository", func() {
 	var testLib, otherLib model.Library
 
 	BeforeEach(func() {
-		ctx = request.WithUser(log.NewContext(context.TODO()), model.User{ID: "userid"})
+		ctx = request.WithUser(log.NewContext(GinkgoT().Context()), model.User{ID: "userid"})
 		conn = GetDBXBuilder()
-		repo = newFolderRepository(ctx, conn)
+		repo = newFolderRepository(conn)
 
 		// Use existing library ID 1 from test fixtures
-		libRepo := NewLibraryRepository(ctx, conn)
-		lib, err := libRepo.Get(1)
+		libRepo := NewLibraryRepository(conn)
+		lib, err := libRepo.Get(ctx, 1)
 		Expect(err).ToNot(HaveOccurred())
 		testLib = *lib
 
 		// Create a second library with its own folder to verify isolation
 		otherLib = model.Library{Name: "Other Library", Path: "/other/path"}
-		Expect(libRepo.Put(&otherLib)).To(Succeed())
+		Expect(libRepo.Put(ctx, &otherLib)).To(Succeed())
 	})
 
 	AfterEach(func() {
@@ -49,7 +49,7 @@ var _ = Describe("FolderRepository", func() {
 
 		matching := func(paths ...string) []string {
 			GinkgoHelper()
-			folders, err := repo.GetAll(model.QueryOptions{Filters: folderSubtreeFilter(testLib, paths)})
+			folders, err := repo.GetAll(ctx, model.QueryOptions{Filters: folderSubtreeFilter(testLib, paths)})
 			Expect(err).ToNot(HaveOccurred())
 			return slice.Map(folders, func(f model.Folder) string { return f.ID })
 		}
@@ -60,7 +60,7 @@ var _ = Describe("FolderRepository", func() {
 			grandchild = model.NewFolder(testLib, "TestSubtree/Child/Grandchild")
 			other = model.NewFolder(testLib, "TestSubtreeOther")
 			for _, f := range []*model.Folder{parent, child, grandchild, other} {
-				Expect(repo.Put(f)).To(Succeed())
+				Expect(repo.Put(ctx, f)).To(Succeed())
 			}
 			DeferCleanup(func() {
 				_, _ = conn.NewQuery("DELETE FROM folder WHERE name LIKE 'TestSubtree%' OR path LIKE 'TestSubtree%'").Execute()
@@ -80,6 +80,31 @@ var _ = Describe("FolderRepository", func() {
 		})
 	})
 
+	Describe("LyricsFiles", func() {
+		get := func(f *model.Folder) []string {
+			GinkgoHelper()
+			Expect(repo.Put(ctx, f)).To(Succeed())
+			res, err := repo.Get(ctx, f.ID)
+			Expect(err).ToNot(HaveOccurred())
+			return res.LyricsFiles
+		}
+
+		It("persists the list of lyrics files", func() {
+			f := model.NewFolder(testLib, "TestLyrics/Album")
+			Expect(get(f)).To(BeEmpty())
+			Expect(get(f)).ToNot(BeNil())
+
+			f.LyricsFiles = []string{"01.lrc", "02.txt"}
+			Expect(get(f)).To(Equal([]string{"01.lrc", "02.txt"}))
+		})
+
+		It("keeps nil for folders not scanned for lyrics files", func() {
+			f := model.NewFolder(testLib, "TestLyrics/Legacy")
+			f.LyricsFiles = nil
+			Expect(get(f)).To(BeNil())
+		})
+	})
+
 	Describe("GetFolderUpdateInfo", func() {
 		Context("with no target paths", func() {
 			It("returns all folders in the library", func() {
@@ -87,17 +112,17 @@ var _ = Describe("FolderRepository", func() {
 				folder1 := model.NewFolder(testLib, "TestGetLastUpdates/Folder1")
 				folder2 := model.NewFolder(testLib, "TestGetLastUpdates/Folder2")
 
-				err := repo.Put(folder1)
+				err := repo.Put(ctx, folder1)
 				Expect(err).ToNot(HaveOccurred())
-				err = repo.Put(folder2)
+				err = repo.Put(ctx, folder2)
 				Expect(err).ToNot(HaveOccurred())
 
 				otherFolder := model.NewFolder(otherLib, "TestOtherLib/Folder")
-				err = repo.Put(otherFolder)
+				err = repo.Put(ctx, otherFolder)
 				Expect(err).ToNot(HaveOccurred())
 
 				// Query all folders (no target paths) - should only return folders from testLib
-				results, err := repo.GetFolderUpdateInfo(testLib)
+				results, err := repo.GetFolderUpdateInfo(ctx, testLib)
 				Expect(err).ToNot(HaveOccurred())
 				// Should include folders from testLib
 				Expect(results).To(HaveKey(folder1.ID))
@@ -114,15 +139,15 @@ var _ = Describe("FolderRepository", func() {
 				folder2 := model.NewFolder(testLib, "TestSpecific/Jazz")
 				folder3 := model.NewFolder(testLib, "TestSpecific/Classical")
 
-				err := repo.Put(folder1)
+				err := repo.Put(ctx, folder1)
 				Expect(err).ToNot(HaveOccurred())
-				err = repo.Put(folder2)
+				err = repo.Put(ctx, folder2)
 				Expect(err).ToNot(HaveOccurred())
-				err = repo.Put(folder3)
+				err = repo.Put(ctx, folder3)
 				Expect(err).ToNot(HaveOccurred())
 
 				// Query specific paths
-				results, err := repo.GetFolderUpdateInfo(testLib, "TestSpecific/Rock", "TestSpecific/Classical")
+				results, err := repo.GetFolderUpdateInfo(ctx, testLib, "TestSpecific/Rock", "TestSpecific/Classical")
 				Expect(err).ToNot(HaveOccurred())
 				Expect(results).To(HaveLen(2))
 
@@ -143,12 +168,12 @@ var _ = Describe("FolderRepository", func() {
 				child2 := model.NewFolder(testLib, "TestParent/Music/Jazz")
 				otherParent := model.NewFolder(testLib, "TestParent2/Music/Jazz")
 
-				Expect(repo.Put(parent)).To(Succeed())
-				Expect(repo.Put(child1)).To(Succeed())
-				Expect(repo.Put(child2)).To(Succeed())
+				Expect(repo.Put(ctx, parent)).To(Succeed())
+				Expect(repo.Put(ctx, child1)).To(Succeed())
+				Expect(repo.Put(ctx, child2)).To(Succeed())
 
 				// Query the parent folder - should return parent and all children
-				results, err := repo.GetFolderUpdateInfo(testLib, "TestParent/Music")
+				results, err := repo.GetFolderUpdateInfo(ctx, testLib, "TestParent/Music")
 				Expect(err).ToNot(HaveOccurred())
 				Expect(results).To(HaveLen(3))
 				Expect(results).To(HaveKey(parent.ID))
@@ -162,18 +187,18 @@ var _ = Describe("FolderRepository", func() {
 				parent := model.NewFolder(testLib, "TestIsolation/Parent")
 				child := model.NewFolder(testLib, "TestIsolation/Parent/Child")
 
-				Expect(repo.Put(parent)).To(Succeed())
-				Expect(repo.Put(child)).To(Succeed())
+				Expect(repo.Put(ctx, parent)).To(Succeed())
+				Expect(repo.Put(ctx, child)).To(Succeed())
 
 				// Create similar path in other library
 				otherParent := model.NewFolder(otherLib, "TestIsolation/Parent")
 				otherChild := model.NewFolder(otherLib, "TestIsolation/Parent/Child")
 
-				Expect(repo.Put(otherParent)).To(Succeed())
-				Expect(repo.Put(otherChild)).To(Succeed())
+				Expect(repo.Put(ctx, otherParent)).To(Succeed())
+				Expect(repo.Put(ctx, otherChild)).To(Succeed())
 
 				// Query should only return folders from testLib
-				results, err := repo.GetFolderUpdateInfo(testLib, "TestIsolation/Parent")
+				results, err := repo.GetFolderUpdateInfo(ctx, testLib, "TestIsolation/Parent")
 				Expect(err).ToNot(HaveOccurred())
 				Expect(results).To(HaveLen(2))
 				Expect(results).To(HaveKey(parent.ID))
@@ -189,12 +214,12 @@ var _ = Describe("FolderRepository", func() {
 				child2 := model.NewFolder(testLib, "TestMissingChild/Parent/Child2")
 				child2.Missing = true
 
-				Expect(repo.Put(parent)).To(Succeed())
-				Expect(repo.Put(child1)).To(Succeed())
-				Expect(repo.Put(child2)).To(Succeed())
+				Expect(repo.Put(ctx, parent)).To(Succeed())
+				Expect(repo.Put(ctx, child1)).To(Succeed())
+				Expect(repo.Put(ctx, child2)).To(Succeed())
 
 				// Query parent - should only return parent and non-missing child
-				results, err := repo.GetFolderUpdateInfo(testLib, "TestMissingChild/Parent")
+				results, err := repo.GetFolderUpdateInfo(ctx, testLib, "TestMissingChild/Parent")
 				Expect(err).ToNot(HaveOccurred())
 				Expect(results).To(HaveLen(2))
 				Expect(results).To(HaveKey(parent.ID))
@@ -207,11 +232,11 @@ var _ = Describe("FolderRepository", func() {
 				existingParent := model.NewFolder(testLib, "TestMixed/Exists")
 				existingChild := model.NewFolder(testLib, "TestMixed/Exists/Child")
 
-				Expect(repo.Put(existingParent)).To(Succeed())
-				Expect(repo.Put(existingChild)).To(Succeed())
+				Expect(repo.Put(ctx, existingParent)).To(Succeed())
+				Expect(repo.Put(ctx, existingChild)).To(Succeed())
 
 				// Query both existing and non-existing paths
-				results, err := repo.GetFolderUpdateInfo(testLib, "TestMixed/Exists", "TestMixed/DoesNotExist")
+				results, err := repo.GetFolderUpdateInfo(ctx, testLib, "TestMixed/Exists", "TestMixed/DoesNotExist")
 				Expect(err).ToNot(HaveOccurred())
 				Expect(results).To(HaveLen(2))
 				Expect(results).To(HaveKey(existingParent.ID))
@@ -222,7 +247,7 @@ var _ = Describe("FolderRepository", func() {
 				// Test querying for root folder without creating it (fixtures should have one)
 				rootFolderID := model.FolderID(testLib, ".")
 
-				results, err := repo.GetFolderUpdateInfo(testLib, "")
+				results, err := repo.GetFolderUpdateInfo(ctx, testLib, "")
 				Expect(err).ToNot(HaveOccurred())
 				// Should return the root folder if it exists
 				if len(results) > 0 {
@@ -231,7 +256,7 @@ var _ = Describe("FolderRepository", func() {
 			})
 
 			It("returns empty map for non-existent folders", func() {
-				results, err := repo.GetFolderUpdateInfo(testLib, "NonExistent/Path")
+				results, err := repo.GetFolderUpdateInfo(ctx, testLib, "NonExistent/Path")
 				Expect(err).ToNot(HaveOccurred())
 				Expect(results).To(BeEmpty())
 			})
@@ -240,10 +265,10 @@ var _ = Describe("FolderRepository", func() {
 				// Create a folder and mark it as missing
 				folder := model.NewFolder(testLib, "TestMissing/Folder")
 				folder.Missing = true
-				err := repo.Put(folder)
+				err := repo.Put(ctx, folder)
 				Expect(err).ToNot(HaveOccurred())
 
-				results, err := repo.GetFolderUpdateInfo(testLib, "TestMissing/Folder")
+				results, err := repo.GetFolderUpdateInfo(ctx, testLib, "TestMissing/Folder")
 				Expect(err).ToNot(HaveOccurred())
 				Expect(results).To(BeEmpty())
 			})
@@ -263,62 +288,72 @@ var _ = Describe("FolderRepository", func() {
 			disc2 = model.NewFolder(testLib, "TestHasAudio/Album/CD2")
 			disc2.NumAudioFiles = 5
 			for _, f := range []*model.Folder{albumRoot, disc1, disc2} {
-				Expect(repo.Put(f)).To(Succeed())
+				Expect(repo.Put(ctx, f)).To(Succeed())
 			}
 		})
 
 		It("returns false when all audio under the parent belongs to the given folders", func() {
-			Expect(repo.HasAudioOutsideFolders(*albumRoot, []string{disc1.ID, disc2.ID})).To(BeFalse())
+			Expect(repo.HasAudioOutsideFolders(ctx, *albumRoot, []string{disc1.ID, disc2.ID})).To(BeFalse())
 		})
 
 		It("returns true when another folder under the parent has audio", func() {
 			bonus := model.NewFolder(testLib, "TestHasAudio/Album/Bonus")
 			bonus.NumAudioFiles = 1
-			Expect(repo.Put(bonus)).To(Succeed())
+			Expect(repo.Put(ctx, bonus)).To(Succeed())
 
-			Expect(repo.HasAudioOutsideFolders(*albumRoot, []string{disc1.ID, disc2.ID})).To(BeTrue())
+			Expect(repo.HasAudioOutsideFolders(ctx, *albumRoot, []string{disc1.ID, disc2.ID})).To(BeTrue())
 		})
 
 		It("returns true when the parent itself contains audio files", func() {
 			albumRoot.NumAudioFiles = 2
 
-			Expect(repo.HasAudioOutsideFolders(*albumRoot, []string{disc1.ID, disc2.ID})).To(BeTrue())
+			Expect(repo.HasAudioOutsideFolders(ctx, *albumRoot, []string{disc1.ID, disc2.ID})).To(BeTrue())
 		})
 
 		It("ignores audio outside the parent's subtree", func() {
 			other := model.NewFolder(testLib, "TestHasAudio/Other Album")
 			other.NumAudioFiles = 10
-			Expect(repo.Put(other)).To(Succeed())
+			Expect(repo.Put(ctx, other)).To(Succeed())
 
-			Expect(repo.HasAudioOutsideFolders(*albumRoot, []string{disc1.ID, disc2.ID})).To(BeFalse())
+			Expect(repo.HasAudioOutsideFolders(ctx, *albumRoot, []string{disc1.ID, disc2.ID})).To(BeFalse())
 		})
 
 		It("ignores missing folders", func() {
 			gone := model.NewFolder(testLib, "TestHasAudio/Album/Gone")
 			gone.NumAudioFiles = 3
 			gone.Missing = true
-			Expect(repo.Put(gone)).To(Succeed())
+			Expect(repo.Put(ctx, gone)).To(Succeed())
 
-			Expect(repo.HasAudioOutsideFolders(*albumRoot, []string{disc1.ID, disc2.ID})).To(BeFalse())
+			Expect(repo.HasAudioOutsideFolders(ctx, *albumRoot, []string{disc1.ID, disc2.ID})).To(BeFalse())
 		})
 
 		It("does not treat LIKE wildcards in the parent path as patterns", func() {
 			// "TestHas_udio" would LIKE-match "TestHasAudio" if "_" were not escaped
 			wildcardRoot := model.NewFolder(testLib, "TestHas_udio/Album")
-			Expect(repo.Put(wildcardRoot)).To(Succeed())
+			Expect(repo.Put(ctx, wildcardRoot)).To(Succeed())
 
-			Expect(repo.HasAudioOutsideFolders(*wildcardRoot, []string{"none"})).To(BeFalse())
+			Expect(repo.HasAudioOutsideFolders(ctx, *wildcardRoot, []string{"none"})).To(BeFalse())
+		})
+	})
+
+	Describe("dbFolder.String", func() {
+		It("does not dereference a nil Folder", func() {
+			Expect(fmt.Sprint(dbFolder{})).To(Equal("<nil>"))
+			Expect(fmt.Sprint(&dbFolder{})).To(Equal("<nil>"))
 		})
 	})
 
 	Describe("wrapFolderCursor", func() {
-		It("does not panic when the cursor yields a dbFolder with an error", func() {
-			dbErr := fmt.Errorf("database is locked")
+		It("does not panic when the cursor yields a dbFolder with nil Folder", func() {
+			// Simulate what queryWithStableResults does on the rows.Err() path:
+			// it yields a zero-value dbFolder (where Folder is nil) with an error.
+			dbErr := errors.New("database is locked")
 			cursor := func(yield func(dbFolder, error) bool) {
-				var empty dbFolder
+				var empty dbFolder // Folder pointer is nil
 				yield(empty, dbErr)
 			}
 
+			// wrapFolderCursor should handle the nil Folder without panicking
 			wrappedCursor := wrapFolderCursor(cursor)
 			var gotErr error
 			Expect(func() {
@@ -327,13 +362,14 @@ var _ = Describe("FolderRepository", func() {
 				}
 			}).ToNot(Panic())
 			Expect(gotErr).To(HaveOccurred())
-			Expect(errors.Is(gotErr, dbErr)).To(BeTrue(), "should yield the original cursor error")
+			Expect(gotErr.Error()).To(ContainSubstring("unexpected nil model.Folder"))
+			Expect(errors.Is(gotErr, dbErr)).To(BeTrue(), "should wrap the original cursor error")
 		})
 
 		It("yields folders from a valid cursor", func() {
 			folder := &model.Folder{ID: "f1", Name: "Test"}
 			cursor := func(yield func(dbFolder, error) bool) {
-				yield(dbFolder{Folder: *folder}, nil)
+				yield(dbFolder{Folder: folder}, nil)
 			}
 
 			wrappedCursor := wrapFolderCursor(cursor)
@@ -347,22 +383,22 @@ var _ = Describe("FolderRepository", func() {
 		})
 	})
 
-	Describe("ResourceRepository", func() {
+	Describe("rest.Repository", func() {
 		It("should implement Count", func() {
-			count, err := repo.(model.ResourceRepository).Count()
+			count, err := repo.Count(ctx)
 			Expect(err).ToNot(HaveOccurred())
 			Expect(count).To(BeNumerically(">=", 0))
 		})
 
 		It("should implement Read", func() {
 			folder := model.NewFolder(testLib, "TestRead/Folder")
-			Expect(repo.Put(folder)).To(Succeed())
+			Expect(repo.Put(ctx, folder)).To(Succeed())
 
-			res, err := repo.(model.ResourceRepository).Read(folder.ID)
+			res, err := repo.Read(ctx, folder.ID)
 			Expect(err).ToNot(HaveOccurred())
-			Expect(res.(*model.Folder).Name).To(Equal("Folder"))
+			Expect(res.Name).To(Equal("Folder"))
 			// Breadcrumbs include the library, every parent, and the current folder.
-			breadcrumbs := res.(*model.Folder).Breadcrumbs
+			breadcrumbs := res.Breadcrumbs
 			Expect(breadcrumbs).To(HaveLen(3))
 			Expect(breadcrumbs[0].Name).To(Equal(testLib.Name))
 			Expect(breadcrumbs[1].Name).To(Equal("TestRead"))
@@ -372,22 +408,21 @@ var _ = Describe("FolderRepository", func() {
 
 		It("should implement ReadAll with filtering", func() {
 			parent := model.NewFolder(testLib, "TestParent")
-			Expect(repo.Put(parent)).To(Succeed())
+			Expect(repo.Put(ctx, parent)).To(Succeed())
 
 			child1 := model.NewFolder(testLib, "TestParent/Child1")
 			child2 := model.NewFolder(testLib, "TestParent/Child2")
 			other := model.NewFolder(testLib, "Other")
-			Expect(repo.Put(child1)).To(Succeed())
-			Expect(repo.Put(child2)).To(Succeed())
-			Expect(repo.Put(other)).To(Succeed())
+			Expect(repo.Put(ctx, child1)).To(Succeed())
+			Expect(repo.Put(ctx, child2)).To(Succeed())
+			Expect(repo.Put(ctx, other)).To(Succeed())
 
 			// Filter by parent_id
 			options := rest.QueryOptions{
 				Filters: map[string]any{"parent_id": parent.ID},
 			}
-			res, err := repo.(model.ResourceRepository).ReadAll(options)
+			folders, err := repo.ReadAll(ctx, options)
 			Expect(err).ToNot(HaveOccurred())
-			folders := res.(model.Folders)
 			Expect(folders).To(HaveLen(2))
 			names := slice.Map(folders, func(f model.Folder) string { return f.Name })
 			Expect(names).To(ContainElements("Child1", "Child2"))
@@ -404,9 +439,9 @@ var _ = Describe("FolderRepository", func() {
 			missingWithPls.NumPlaylists = 1
 			missingWithPls.Missing = true
 
-			Expect(repo.Put(withPls)).To(Succeed())
-			Expect(repo.Put(noPls)).To(Succeed())
-			Expect(repo.Put(missingWithPls)).To(Succeed())
+			Expect(repo.Put(ctx, withPls)).To(Succeed())
+			Expect(repo.Put(ctx, noPls)).To(Succeed())
+			Expect(repo.Put(ctx, missingWithPls)).To(Succeed())
 
 			// Force the folder's updated_at to the past so GetTouchedWithPlaylists
 			// (which gates on updated_at > last_scan_at) would NOT return it.
@@ -415,7 +450,7 @@ var _ = Describe("FolderRepository", func() {
 			Expect(err).ToNot(HaveOccurred())
 
 			var ids []string
-			cursor, err := repo.GetAllWithPlaylists()
+			cursor, err := repo.GetAllWithPlaylists(ctx)
 			Expect(err).ToNot(HaveOccurred())
 			for f, err := range cursor {
 				Expect(err).ToNot(HaveOccurred())
@@ -437,19 +472,19 @@ var _ = Describe("FolderRepository", func() {
 		// matching how it's actually populated per-request (userRepository.selectUserWithLibraries).
 		BeforeEach(func() {
 			folder = model.NewFolder(testLib, "TestFeatureGating/Folder")
-			Expect(repo.Put(folder)).To(Succeed())
+			Expect(repo.Put(ctx, folder)).To(Succeed())
 
-			userRepo := NewUserRepository(log.NewContext(context.TODO()), conn)
+			userRepo := NewUserRepository(conn)
 
 			gatedUser = &model.User{ID: "gated-userid", UserName: "gateduser"}
 			gatedUser.NewPassword = "password"
-			Expect(userRepo.Put(gatedUser)).To(Succeed())
-			Expect(userRepo.SetUserLibraries(gatedUser.ID, []int{testLib.ID})).To(Succeed())
+			Expect(userRepo.Put(ctx, gatedUser)).To(Succeed())
+			Expect(userRepo.SetUserLibraries(ctx, gatedUser.ID, []int{testLib.ID})).To(Succeed())
 
 			ungatedUser = &model.User{ID: "ungated-userid", UserName: "ungateduser"}
 			ungatedUser.NewPassword = "password"
-			Expect(userRepo.Put(ungatedUser)).To(Succeed())
-			Expect(userRepo.SetUserLibraries(ungatedUser.ID, []int{testLib.ID})).To(Succeed())
+			Expect(userRepo.Put(ctx, ungatedUser)).To(Succeed())
+			Expect(userRepo.SetUserLibraries(ctx, ungatedUser.ID, []int{testLib.ID})).To(Succeed())
 		})
 
 		AfterEach(func() {
@@ -464,21 +499,18 @@ var _ = Describe("FolderRepository", func() {
 		}
 
 		It("Get returns ErrNotFound when the folders feature is disabled for this user", func() {
-			gatedRepo := newFolderRepository(gatedCtx(), conn)
-			_, err := gatedRepo.Get(folder.ID)
+			_, err := repo.Get(gatedCtx(), folder.ID)
 			Expect(err).To(Equal(model.ErrNotFound))
 		})
 
 		It("GetAll returns an empty list when the folders feature is disabled for this user", func() {
-			gatedRepo := newFolderRepository(gatedCtx(), conn)
-			results, err := gatedRepo.GetAll()
+			results, err := repo.GetAll(gatedCtx())
 			Expect(err).ToNot(HaveOccurred())
 			Expect(results).To(BeEmpty())
 		})
 
 		It("CountAll returns zero when the folders feature is disabled for this user", func() {
-			gatedRepo := newFolderRepository(gatedCtx(), conn)
-			count, err := gatedRepo.CountAll()
+			count, err := repo.CountAll(gatedCtx())
 			Expect(err).ToNot(HaveOccurred())
 			Expect(count).To(Equal(int64(0)))
 		})
@@ -489,8 +521,7 @@ var _ = Describe("FolderRepository", func() {
 				IsAdmin:            true,
 				FeaturePermissions: map[string]bool{model.FeatureFolders: false},
 			})
-			adminRepo := newFolderRepository(adminCtx, conn)
-			_, err := adminRepo.Get(folder.ID)
+			_, err := repo.Get(adminCtx, folder.ID)
 			Expect(err).ToNot(HaveOccurred())
 		})
 
@@ -498,8 +529,7 @@ var _ = Describe("FolderRepository", func() {
 			ungatedCtx := request.WithUser(log.NewContext(context.TODO()), model.User{
 				ID: "ungated-userid", Libraries: model.Libraries{testLib},
 			})
-			ungatedRepo := newFolderRepository(ungatedCtx, conn)
-			_, err := ungatedRepo.Get(folder.ID)
+			_, err := repo.Get(ungatedCtx, folder.ID)
 			Expect(err).ToNot(HaveOccurred())
 		})
 	})

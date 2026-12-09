@@ -27,11 +27,11 @@ func (p *podcasts) DownloadEpisode(ctx context.Context, episodeID string) error 
 	if !ok {
 		return errors.New("downloading an episode requires an authenticated user")
 	}
-	episode, err := p.ds.PodcastEpisode(ctx).Get(episodeID)
+	episode, err := p.ds.PodcastEpisode().Get(ctx, episodeID)
 	if err != nil {
 		return err
 	}
-	if err := p.ds.PodcastEpisode(ctx).SetDownloaded(user.ID, true, episodeID); err != nil {
+	if err := p.ds.PodcastEpisode().SetDownloaded(ctx, user.ID, true, episodeID); err != nil {
 		return fmt.Errorf("marking episode downloaded for user: %w", err)
 	}
 	if episode.IsDownloaded() {
@@ -54,7 +54,7 @@ func (p *podcasts) DeleteEpisode(ctx context.Context, id string) error {
 	if !ok {
 		return errors.New("deleting an episode requires an authenticated user")
 	}
-	if err := p.ds.PodcastEpisode(ctx).SetDownloaded(user.ID, false, id); err != nil {
+	if err := p.ds.PodcastEpisode().SetDownloaded(ctx, user.ID, false, id); err != nil {
 		return err
 	}
 	return p.cleanupOrphanedFile(adminContext(ctx), id)
@@ -66,14 +66,14 @@ func (p *podcasts) DeleteEpisode(ctx context.Context, id string) error {
 // wants it, and disappears promptly once the last one gives it up rather than waiting for the
 // next scheduled retention sweep. ctx must carry admin/system privileges.
 func (p *podcasts) cleanupOrphanedFile(ctx context.Context, episodeID string) error {
-	stillWanted, err := p.ds.PodcastEpisode(ctx).AnyUserWantsDownload(episodeID)
+	stillWanted, err := p.ds.PodcastEpisode().AnyUserWantsDownload(ctx, episodeID)
 	if err != nil {
 		return fmt.Errorf("checking remaining demand for episode %s: %w", episodeID, err)
 	}
 	if stillWanted {
 		return nil
 	}
-	episode, err := p.ds.PodcastEpisode(ctx).Get(episodeID)
+	episode, err := p.ds.PodcastEpisode().Get(ctx, episodeID)
 	if err != nil {
 		return err
 	}
@@ -97,7 +97,7 @@ func (p *podcasts) downloadForSubscriber(ctx context.Context, channel model.Podc
 	for i, ep := range episodes {
 		ids[i] = ep.ID
 	}
-	if err := p.ds.PodcastEpisode(ctx).SetDownloaded(sub.UserID, true, ids...); err != nil {
+	if err := p.ds.PodcastEpisode().SetDownloaded(ctx, sub.UserID, true, ids...); err != nil {
 		log.Error(ctx, "Error marking episodes downloaded for subscriber", "channelId", channel.ID, "userId", sub.UserID, err)
 		return
 	}
@@ -128,10 +128,10 @@ func (p *podcasts) deleteEpisodeFile(ctx context.Context, episode *model.Podcast
 	episode.Size = 0
 	episode.DownloadStatus = model.PodcastEpisodeDeleted
 	episode.ErrorMessage = ""
-	if err := p.ds.PodcastEpisode(ctx).Put(episode); err != nil {
+	if err := p.ds.PodcastEpisode().Put(ctx, episode); err != nil {
 		return err
 	}
-	if err := p.ds.Playlist(ctx).RemoveItemFromPlaylists(episode.ID); err != nil {
+	if err := p.ds.Playlist().RemoveItemFromPlaylists(ctx, episode.ID); err != nil {
 		log.Warn(ctx, "Error removing deleted podcast episode from playlists", "id", episode.ID, err)
 	}
 	p.notifyDownload(ctx, episode)
@@ -148,7 +148,7 @@ func (p *podcasts) downloadEpisodes(ctx context.Context, episodes []model.Podcas
 		return
 	}
 
-	concurrency := conf.Server.Podcasts.DownloadConcurrency
+	concurrency := conf.Server().Podcasts.DownloadConcurrency
 	if concurrency == 0 {
 		concurrency = 1
 	}
@@ -185,7 +185,7 @@ func (p *podcasts) downloadOne(ctx context.Context, ep *model.PodcastEpisode) {
 	ep.Size = size
 	ep.DownloadStatus = model.PodcastEpisodeDownloaded
 	ep.ErrorMessage = ""
-	if err := p.ds.PodcastEpisode(ctx).Put(ep); err != nil {
+	if err := p.ds.PodcastEpisode().Put(ctx, ep); err != nil {
 		log.Error(ctx, "Error saving downloaded podcast episode", "id", ep.ID, err)
 		return
 	}
@@ -195,7 +195,7 @@ func (p *podcasts) downloadOne(ctx context.Context, ep *model.PodcastEpisode) {
 func (p *podcasts) setDownloadStatus(ctx context.Context, ep *model.PodcastEpisode, status model.PodcastEpisodeDownloadStatus, errMsg string) {
 	ep.DownloadStatus = status
 	ep.ErrorMessage = errMsg
-	if err := p.ds.PodcastEpisode(ctx).Put(ep, "DownloadStatus", "ErrorMessage"); err != nil {
+	if err := p.ds.PodcastEpisode().Put(ctx, ep, "DownloadStatus", "ErrorMessage"); err != nil {
 		log.Error(ctx, "Error updating podcast episode download status", "id", ep.ID, err)
 	}
 	p.notifyDownload(ctx, ep)
@@ -211,7 +211,7 @@ func fetchEpisodeToDisk(ctx context.Context, ep model.PodcastEpisode) (relPath, 
 		return "", "", 0, err
 	}
 	// No client timeout: large episodes can take a long time, and ctx bounds the request
-	hc := httpclient.NewForUntrustedURL(0, conf.Server.Podcasts.AllowPrivateNetworks)
+	hc := httpclient.NewForUntrustedURL(0, conf.Server().Podcasts.AllowPrivateNetworks)
 	resp, err := hc.Do(req)
 	if err != nil {
 		return "", "", 0, fmt.Errorf("fetching episode: %w", err)

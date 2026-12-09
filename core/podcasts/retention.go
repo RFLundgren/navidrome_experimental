@@ -15,7 +15,7 @@ import (
 // shared file outright; the file is only removed once no subscriber anywhere still wants it (see
 // cleanupOrphanedFile). Run after each scheduled refresh, and callable directly.
 func (p *podcasts) RunRetention(ctx context.Context) error {
-	subs, err := p.ds.PodcastSubscription(ctx).GetAll()
+	subs, err := p.ds.PodcastSubscription().GetAll(ctx)
 	if err != nil {
 		return err
 	}
@@ -35,7 +35,7 @@ func (p *podcasts) RunRetention(ctx context.Context) error {
 }
 
 func (p *podcasts) runSubscriptionRetention(ctx context.Context, sub model.PodcastSubscription) error {
-	episodes, err := p.ds.PodcastEpisode(ctx).GetDownloadedForUser(sub.UserID, sub.ChannelID)
+	episodes, err := p.ds.PodcastEpisode().GetDownloadedForUser(ctx, sub.UserID, sub.ChannelID)
 	if err != nil {
 		return err
 	}
@@ -49,7 +49,7 @@ func (p *podcasts) runSubscriptionRetention(ctx context.Context, sub model.Podca
 			log.Debug(ctx, "Skipping retention eviction for episode referenced by a playlist", "subscription", sub.ID, "episode", ep.ID)
 			continue
 		}
-		if err := p.ds.PodcastEpisode(ctx).SetDownloaded(sub.UserID, false, ep.ID); err != nil {
+		if err := p.ds.PodcastEpisode().SetDownloaded(ctx, sub.UserID, false, ep.ID); err != nil {
 			log.Error(ctx, "Error clearing downloaded flag during retention eviction", "subscription", sub.ID, "episode", ep.ID, err)
 			continue
 		}
@@ -64,7 +64,7 @@ func (p *podcasts) runSubscriptionRetention(ctx context.Context, sub model.Podca
 // playlist, exempting it from automatic retention cleanup - if it was
 // deliberately queued for listening, retention shouldn't silently delete it.
 func (p *podcasts) isPinnedByPlaylist(ctx context.Context, episodeID string) (bool, error) {
-	playlists, err := p.ds.Playlist(ctx).GetPlaylists(episodeID)
+	playlists, err := p.ds.Playlist().GetPlaylists(ctx, episodeID)
 	if err != nil {
 		return false, err
 	}

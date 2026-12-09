@@ -60,8 +60,10 @@ func (api *Router) getItemImage(w http.ResponseWriter, r *http.Request) {
 	if imghttp.WriteImageHeaders(w, r, img, hashFromTag(r)) {
 		return
 	}
-	// Leave Content-Type unset so net/http sniffs it (covers may be PNG/WebP/JPEG).
-	_, _ = io.Copy(w, img)
+	if err := imghttp.WriteImage(w, r, img); err != nil {
+		log.Warn(ctx, "Error sending image", "id", itemId, err)
+		http.Error(w, "Error sending image", http.StatusInternalServerError)
+	}
 }
 
 // hashFromTag returns the ?tag query param when it is exactly a 16-char lowercase-hex content
@@ -72,7 +74,7 @@ func hashFromTag(r *http.Request) string {
 		return ""
 	}
 	for _, c := range tag {
-		if !(c >= '0' && c <= '9' || c >= 'a' && c <= 'f') {
+		if (c < '0' || c > '9') && (c < 'a' || c > 'f') {
 			return ""
 		}
 	}
@@ -80,18 +82,21 @@ func hashFromTag(r *http.Request) string {
 }
 
 // resolveArtworkID maps a Jellyfin item id to a Navidrome ArtworkID, probing
-// album -> artist -> media file -> playlist.
+// album -> artist -> media file -> radio station -> playlist.
 func (api *Router) resolveArtworkID(ctx context.Context, itemId string) string {
-	if al, err := api.ds.Album(ctx).Get(itemId); err == nil {
+	if al, err := api.ds.Album().Get(ctx, itemId); err == nil {
 		return al.CoverArtID().String()
 	}
-	if ar, err := api.ds.Artist(ctx).Get(itemId); err == nil {
+	if ar, err := api.ds.Artist().Get(ctx, itemId); err == nil {
 		return ar.CoverArtID().String()
 	}
-	if mf, err := api.ds.MediaFile(ctx).Get(itemId); err == nil {
+	if mf, err := api.ds.MediaFile().Get(ctx, itemId); err == nil {
 		return mf.CoverArtID().String()
 	}
-	if pl, err := api.ds.Playlist(ctx).Get(itemId); err == nil {
+	if rd, err := api.ds.Radio().Get(ctx, itemId); err == nil {
+		return rd.CoverArtID().String()
+	}
+	if pl, err := api.ds.Playlist().Get(ctx, itemId); err == nil {
 		return pl.CoverArtID().String()
 	}
 	return (model.ArtworkID{}).String()
@@ -109,7 +114,7 @@ func (api *Router) postItemImage(w http.ResponseWriter, r *http.Request) {
 
 	// Honor the same artwork-upload gate and size cap as the native endpoint.
 	u, _ := request.UserFrom(ctx)
-	if !conf.Server.EnableArtworkUpload && !u.IsAdmin {
+	if !conf.Server().EnableArtworkUpload && !u.IsAdmin {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}

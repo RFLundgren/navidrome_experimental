@@ -16,14 +16,14 @@ import (
 // the same shared-infrastructure reason.
 func (p *podcasts) RefreshChannel(ctx context.Context, id string) error {
 	ctx = adminContext(ctx)
-	channel, err := p.ds.PodcastChannel(ctx).Get(id)
+	channel, err := p.ds.PodcastChannel().Get(ctx, id)
 	if err != nil {
 		return err
 	}
 
 	channel.Status = model.PodcastChannelStatusDownloading
 	channel.ErrorMessage = ""
-	if err := p.ds.PodcastChannel(ctx).Put(channel, "Status", "ErrorMessage"); err != nil {
+	if err := p.ds.PodcastChannel().Put(ctx, channel, "Status", "ErrorMessage"); err != nil {
 		log.Error(ctx, "Error updating podcast channel status", "id", id, err)
 	}
 	p.notifyChannelRefreshStatus(ctx, channel, "refreshing")
@@ -32,7 +32,7 @@ func (p *podcasts) RefreshChannel(ctx context.Context, id string) error {
 	if err != nil {
 		channel.Status = model.PodcastChannelStatusError
 		channel.ErrorMessage = err.Error()
-		_ = p.ds.PodcastChannel(ctx).Put(channel, "Status", "ErrorMessage")
+		_ = p.ds.PodcastChannel().Put(ctx, channel, "Status", "ErrorMessage")
 		p.notifyChannelRefreshStatus(ctx, channel, "error")
 		return err
 	}
@@ -49,7 +49,7 @@ func (p *podcasts) RefreshChannel(ctx context.Context, id string) error {
 	var newEpisodes []model.PodcastEpisode
 	for _, item := range feed.Items {
 		episode := feedItemToEpisode(id, item)
-		existing, err := p.ds.PodcastEpisode(ctx).FindByGuid(id, episode.Guid)
+		existing, err := p.ds.PodcastEpisode().FindByGuid(ctx, id, episode.Guid)
 		if err == nil {
 			episode.ID = existing.ID
 			episode.DownloadStatus = existing.DownloadStatus
@@ -57,7 +57,7 @@ func (p *podcasts) RefreshChannel(ctx context.Context, id string) error {
 			episode.Suffix = existing.Suffix
 			episode.Size = existing.Size
 			episode.BitRate = existing.BitRate
-			if err := p.ds.PodcastEpisode(ctx).Put(&episode); err != nil {
+			if err := p.ds.PodcastEpisode().Put(ctx, &episode); err != nil {
 				log.Error(ctx, "Error updating podcast episode", "channel", id, "guid", episode.Guid, err)
 			}
 			continue
@@ -66,7 +66,7 @@ func (p *podcasts) RefreshChannel(ctx context.Context, id string) error {
 			log.Error(ctx, "Error looking up podcast episode", "channel", id, "guid", episode.Guid, err)
 			continue
 		}
-		if err := p.ds.PodcastEpisode(ctx).Put(&episode); err != nil {
+		if err := p.ds.PodcastEpisode().Put(ctx, &episode); err != nil {
 			log.Error(ctx, "Error saving new podcast episode", "channel", id, "guid", episode.Guid, err)
 			continue
 		}
@@ -76,7 +76,7 @@ func (p *podcasts) RefreshChannel(ctx context.Context, id string) error {
 	now := time.Now()
 	channel.Status = model.PodcastChannelStatusCompleted
 	channel.LastCheckedAt = &now
-	if err := p.ds.PodcastChannel(ctx).Put(channel); err != nil {
+	if err := p.ds.PodcastChannel().Put(ctx, channel); err != nil {
 		log.Error(ctx, "Error saving refreshed podcast channel", "id", id, err)
 	}
 	p.notifyChannelRefreshStatus(ctx, channel, "completed")
@@ -97,7 +97,7 @@ func (p *podcasts) fanOutDownloads(ctx context.Context, channel model.PodcastCha
 	if len(newEpisodes) == 0 {
 		return
 	}
-	subs, err := p.ds.PodcastSubscription(ctx).FindByChannel(channel.ID)
+	subs, err := p.ds.PodcastSubscription().FindByChannel(ctx, channel.ID)
 	if err != nil {
 		log.Error(ctx, "Error listing subscriptions to fan out new podcast episodes", "channel", channel.ID, err)
 		return
@@ -120,7 +120,7 @@ func (p *podcasts) notifyChannelRefreshStatus(ctx context.Context, channel *mode
 }
 
 func (p *podcasts) RefreshAll(ctx context.Context) error {
-	channels, err := p.ds.PodcastChannel(ctx).GetAll()
+	channels, err := p.ds.PodcastChannel().GetAll(ctx)
 	if err != nil {
 		return err
 	}

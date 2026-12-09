@@ -10,9 +10,7 @@ import (
 	"path/filepath"
 
 	"github.com/navidrome/navidrome/conf"
-	"github.com/navidrome/navidrome/conf/configtest"
 	"github.com/navidrome/navidrome/model"
-	"github.com/navidrome/navidrome/tests"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 )
@@ -20,21 +18,20 @@ import (
 // The cover URL comes from a third-party RSS feed, so it must never reach local files or the
 // server's own network.
 var _ = Describe("podcast channel artwork", func() {
-	var ds *tests.MockDataStore
+	var ds model.DataStore
+	var ctx context.Context
 	var secret string
 
 	BeforeEach(func() {
-		DeferCleanup(configtest.SetupConfig())
-		ds = &tests.MockDataStore{}
+		ctx = asAdmin(GinkgoT().Context())
+		ds = newTestDS(ctx)
 		secret = filepath.Join(GinkgoT().TempDir(), "secret.txt")
 		Expect(os.WriteFile(secret, []byte("not for you"), 0600)).To(Succeed())
 	})
 
 	resolve := func(coverURL string) resolution {
-		repo := tests.CreateMockedPodcastChannelRepo()
-		repo.Data["pc1"] = &model.PodcastChannel{ID: "pc1", CoverArtUrl: coverURL}
-		ds.MockedPodcastChannel = repo
-		res, err := newResolver(ds, nil, nil, nil).resolve(context.Background(),
+		Expect(ds.PodcastChannel().Put(ctx, &model.PodcastChannel{ID: "pc1", Title: "Channel", Url: "http://feed.example/pc1.xml", CoverArtUrl: coverURL})).To(Succeed())
+		res, err := newResolver(ds, nil, nil, nil).resolve(ctx,
 			model.ArtworkQueueItem{ItemKind: "pc", ItemID: "pc1"})
 		Expect(err).ToNot(HaveOccurred())
 		if res.reader != nil {
@@ -72,7 +69,7 @@ var _ = Describe("podcast channel artwork", func() {
 		})
 
 		It("fetches it when private networks are allowed", func() {
-			conf.Server.Podcasts.AllowPrivateNetworks = true
+			conf.Update(func(o *conf.Options) { o.Podcasts.AllowPrivateNetworks = true })
 			res := resolve(coverURL)
 			Expect(res.reader).ToNot(BeNil())
 			Expect(io.ReadAll(res.reader)).To(Equal([]byte("image bytes")))
