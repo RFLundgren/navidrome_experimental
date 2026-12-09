@@ -66,6 +66,7 @@ type Subsonic struct {
 	PlayQueueByIndex       *PlayQueueByIndex       `xml:"playQueueByIndex,omitempty" json:"playQueueByIndex,omitempty"`
 	TranscodeDecision      *TranscodeDecision      `xml:"transcodeDecision,omitempty"       json:"transcodeDecision,omitempty"`
 	SonicMatches           *Array[SonicMatch]      `xml:"sonicMatch,omitempty"              json:"sonicMatch,omitempty"`
+	TokenInfo              *TokenInfo              `xml:"tokenInfo,omitempty"               json:"tokenInfo,omitempty"`
 
 	// Fork-specific: user tagging (media_file_tag)
 	UserTags       *UserTags `xml:"userTags,omitempty"                          json:"userTags,omitempty"`
@@ -74,7 +75,6 @@ type Subsonic struct {
 	// Fork-specific: My Tags (media_file_tag, source=user - a human's own hand-added tags)
 	MyTags       *UserTags `xml:"myTags,omitempty"                            json:"myTags,omitempty"`
 	SongsByMyTag *Songs    `xml:"songsByMyTag,omitempty"                      json:"songsByMyTag,omitempty"`
-	TokenInfo              *TokenInfo              `xml:"tokenInfo,omitempty"               json:"tokenInfo,omitempty"`
 }
 
 const (
