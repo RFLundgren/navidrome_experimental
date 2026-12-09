@@ -88,7 +88,7 @@ func (p *podcasts) Subscribe(ctx context.Context, url string) (*model.PodcastCha
 	// non-admin caller's own scoped FindByUrl (which would otherwise only ever see channels they
 	// already subscribe to, since selectChannel inner-joins subscriptions for regular users)
 	// doesn't wrongly conclude an already-shared channel doesn't exist yet and create a duplicate.
-	channel, err := p.ds.PodcastChannel(adminContext(ctx)).FindByUrl(url)
+	channel, err := p.ds.PodcastChannel().FindByUrl(adminContext(ctx), url)
 	isNewChannel := false
 	switch {
 	case errors.Is(err, model.ErrNotFound):
@@ -98,18 +98,18 @@ func (p *podcasts) Subscribe(ctx context.Context, url string) (*model.PodcastCha
 			Title:  url,
 			Status: model.PodcastChannelStatusNew,
 		}
-		if err := p.ds.PodcastChannel(adminContext(ctx)).Put(channel); err != nil {
+		if err := p.ds.PodcastChannel().Put(adminContext(ctx), channel); err != nil {
 			return nil, fmt.Errorf("saving podcast channel: %w", err)
 		}
 	case err != nil:
 		return nil, err
 	}
 
-	if _, err := p.ds.PodcastSubscription(ctx).FindByChannelAndUser(channel.ID, user.ID); err == nil {
+	if _, err := p.ds.PodcastSubscription().FindByChannelAndUser(ctx, channel.ID, user.ID); err == nil {
 		// Already subscribed - idempotent. Re-fetch on the caller's own ctx (not the adminContext
 		// used above) so the returned channel's Subscription field reflects the caller's own
 		// subscription rather than coming back empty.
-		if own, err := p.ds.PodcastChannel(ctx).Get(channel.ID); err == nil {
+		if own, err := p.ds.PodcastChannel().Get(ctx, channel.ID); err == nil {
 			return own, nil
 		}
 		return channel, nil
@@ -122,7 +122,7 @@ func (p *podcasts) Subscribe(ctx context.Context, url string) (*model.PodcastCha
 		UserID:         user.ID,
 		DownloadPolicy: model.PodcastDownloadPolicy(defaultDownloadPolicy()),
 	}
-	if err := p.ds.PodcastSubscription(ctx).Put(sub); err != nil {
+	if err := p.ds.PodcastSubscription().Put(ctx, sub); err != nil {
 		return nil, fmt.Errorf("saving podcast subscription: %w", err)
 	}
 
@@ -134,7 +134,7 @@ func (p *podcasts) Subscribe(ctx context.Context, url string) (*model.PodcastCha
 		// Existing channel, new subscriber, backfill policy: download the full existing episode
 		// backlog for them. Deliberately not done for policy New - "new" means "starting from
 		// now on," not "backfill everything that already exists" - only All backfills.
-		existingEpisodes, err := p.ds.PodcastEpisode(adminContext(ctx)).GetAll(model.QueryOptions{Filters: Eq{"channel_id": channel.ID}})
+		existingEpisodes, err := p.ds.PodcastEpisode().GetAll(adminContext(ctx), model.QueryOptions{Filters: Eq{"channel_id": channel.ID}})
 		if err != nil {
 			log.Warn(ctx, "Error listing episodes for new subscriber's backfill", "channelId", channel.ID, err)
 		} else {
@@ -144,7 +144,7 @@ func (p *podcasts) Subscribe(ctx context.Context, url string) (*model.PodcastCha
 
 	p.notifyRefresh(ctx, "podcastChannel", channel.ID)
 
-	refreshed, err := p.ds.PodcastChannel(ctx).Get(channel.ID)
+	refreshed, err := p.ds.PodcastChannel().Get(ctx, channel.ID)
 	if err != nil {
 		log.Warn(ctx, "Error re-fetching podcast channel after subscribe", "id", channel.ID, err)
 		return channel, nil //nolint:nilerr
@@ -158,12 +158,12 @@ func (p *podcasts) Unsubscribe(ctx context.Context, channelID string) error {
 		return errors.New("unsubscribing requires an authenticated user")
 	}
 
-	sub, err := p.ds.PodcastSubscription(ctx).FindByChannelAndUser(channelID, user.ID)
+	sub, err := p.ds.PodcastSubscription().FindByChannelAndUser(ctx, channelID, user.ID)
 	if err != nil {
 		return err
 	}
 
-	remaining, err := p.ds.PodcastSubscription(ctx).Delete(sub.ID)
+	remaining, err := p.ds.PodcastSubscription().Delete(ctx, sub.ID)
 	if err != nil {
 		return err
 	}
@@ -185,27 +185,27 @@ func (p *podcasts) Unsubscribe(ctx context.Context, channelID string) error {
 // called automatically by Unsubscribe rather than exposed as its own API surface. ctx must
 // already carry admin/system privileges (see adminContext).
 func (p *podcasts) deleteOrphanedChannel(ctx context.Context, id string) error {
-	episodes, err := p.ds.PodcastEpisode(ctx).GetAll(model.QueryOptions{Filters: Eq{"channel_id": id}})
+	episodes, err := p.ds.PodcastEpisode().GetAll(ctx, model.QueryOptions{Filters: Eq{"channel_id": id}})
 	if err != nil {
 		log.Warn(ctx, "Error listing episodes for orphaned podcast channel", "id", id, err)
 	}
 
-	if err := p.ds.PodcastChannel(ctx).Delete(id); err != nil {
+	if err := p.ds.PodcastChannel().Delete(ctx, id); err != nil {
 		return err
 	}
-	channelDir := filepath.Join(conf.Server.Podcasts.StorageFolder.String(), id)
+	channelDir := filepath.Join(conf.Server().Podcasts.StorageFolder.String(), id)
 	if err := os.RemoveAll(channelDir); err != nil {
 		log.Warn(ctx, "Error removing downloaded episodes for orphaned podcast channel", "id", id, "dir", channelDir, err)
 	}
 	for _, ep := range episodes {
-		if err := p.ds.Playlist(ctx).RemoveItemFromPlaylists(ep.ID); err != nil {
+		if err := p.ds.Playlist().RemoveItemFromPlaylists(ctx, ep.ID); err != nil {
 			log.Warn(ctx, "Error removing deleted podcast episode from playlists", "id", ep.ID, err)
 		}
 	}
 	// Sweep up any bookmarks (playback positions) left behind for the now-deleted episodes -
 	// otherwise they'd sit orphaned in the bookmark table forever, unlike media_file bookmarks
 	// which get the same treatment via the library scanner's GC pass.
-	if err := p.ds.PodcastEpisode(ctx).CleanBookmarks(); err != nil {
+	if err := p.ds.PodcastEpisode().CleanBookmarks(ctx); err != nil {
 		log.Warn(ctx, "Error cleaning up bookmarks for deleted podcast episodes", "channelId", id, err)
 	}
 	p.notifyRefresh(ctx, "podcastChannel", id)
@@ -218,7 +218,7 @@ func (p *podcasts) UpdateSubscription(ctx context.Context, sub *model.PodcastSub
 	if !ok {
 		return errors.New("updating a subscription requires an authenticated user")
 	}
-	existing, err := p.ds.PodcastSubscription(ctx).Get(sub.ID)
+	existing, err := p.ds.PodcastSubscription().Get(ctx, sub.ID)
 	if err != nil {
 		return err
 	}
@@ -228,7 +228,7 @@ func (p *podcasts) UpdateSubscription(ctx context.Context, sub *model.PodcastSub
 	sub.ID = existing.ID
 	sub.ChannelID = existing.ChannelID
 	sub.UserID = existing.UserID
-	if err := p.ds.PodcastSubscription(ctx).Put(sub); err != nil {
+	if err := p.ds.PodcastSubscription().Put(ctx, sub); err != nil {
 		return err
 	}
 	p.notifyRefresh(ctx, "podcastChannel", existing.ChannelID)
@@ -257,7 +257,7 @@ func (p *podcasts) TopFeeds(ctx context.Context, country string) ([]FeedSearchRe
 // ratio computed at all - explicit markPodcastEpisodeListened.view or a scrobble.view submission
 // remain the only way to mark those as played.
 func (p *podcasts) RecordEpisodePosition(ctx context.Context, episodeID string, positionMs int64) (bool, error) {
-	episode, err := p.ds.PodcastEpisode(ctx).Get(episodeID)
+	episode, err := p.ds.PodcastEpisode().Get(ctx, episodeID)
 	if err != nil {
 		return false, err
 	}
@@ -268,7 +268,7 @@ func (p *podcasts) RecordEpisodePosition(ctx context.Context, episodeID string, 
 	if positionMs < thresholdMs {
 		return false, nil
 	}
-	if err := p.ds.PodcastEpisode(ctx).IncPlayCount(episodeID, time.Now()); err != nil {
+	if err := p.ds.PodcastEpisode().IncPlayCount(ctx, episodeID, time.Now()); err != nil {
 		return false, err
 	}
 	return true, nil
@@ -295,8 +295,8 @@ func (p *podcasts) notifyDownload(ctx context.Context, ep *model.PodcastEpisode)
 }
 
 func defaultDownloadPolicy() string {
-	if conf.Server.Podcasts.DefaultDownloadPolicy == "" {
+	if conf.Server().Podcasts.DefaultDownloadPolicy == "" {
 		return string(model.PodcastDownloadPolicyNone)
 	}
-	return conf.Server.Podcasts.DefaultDownloadPolicy
+	return conf.Server().Podcasts.DefaultDownloadPolicy
 }

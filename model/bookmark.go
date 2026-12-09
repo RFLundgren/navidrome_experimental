@@ -1,18 +1,21 @@
 package model
 
-import "time"
+import (
+	"context"
+	"time"
+)
 
 type Bookmarkable struct {
 	BookmarkPosition int64 `structs:"-" json:"bookmarkPosition"`
 }
 
 type BookmarkableRepository interface {
-	AddBookmark(id, comment string, position int64) error
-	DeleteBookmark(id string) error
-	GetBookmarks() (Bookmarks, error)
+	AddBookmark(ctx context.Context, id, comment string, position int64) error
+	DeleteBookmark(ctx context.Context, id string) error
+	GetBookmarks(ctx context.Context) (Bookmarks, error)
 	// CleanBookmarks removes any bookmark rows for this repository's item type whose referenced
 	// item no longer exists - e.g. after a podcast channel (and its episodes) is torn down.
-	CleanBookmarks() error
+	CleanBookmarks(ctx context.Context) error
 }
 
 // Bookmark.Item holds whatever concrete type owns the bookmarked id - a MediaFile for a song, a

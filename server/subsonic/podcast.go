@@ -21,19 +21,19 @@ func (api *Router) GetPodcasts(r *http.Request) (*responses.Subsonic, error) {
 
 	var channels model.PodcastChannels
 	if id != "" {
-		ch, err := api.ds.PodcastChannel(ctx).GetWithEpisodes(id)
+		ch, err := api.ds.PodcastChannel().GetWithEpisodes(ctx, id)
 		if err != nil {
 			return nil, err
 		}
 		channels = model.PodcastChannels{*ch}
 	} else {
-		all, err := api.ds.PodcastChannel(ctx).GetAll(model.QueryOptions{Sort: "title"})
+		all, err := api.ds.PodcastChannel().GetAll(ctx, model.QueryOptions{Sort: "title"})
 		if err != nil {
 			return nil, err
 		}
 		if includeEpisodes {
 			for i := range all {
-				full, err := api.ds.PodcastChannel(ctx).GetWithEpisodes(all[i].ID)
+				full, err := api.ds.PodcastChannel().GetWithEpisodes(ctx, all[i].ID)
 				if err != nil {
 					log.Warn(ctx, "Error loading episodes for podcast channel", "id", all[i].ID, err)
 					continue
@@ -59,7 +59,7 @@ func (api *Router) GetNewestPodcasts(r *http.Request) (*responses.Subsonic, erro
 	p := req.Params(r)
 	count := p.IntOr("count", 20)
 
-	episodes, err := api.ds.PodcastEpisode(ctx).GetNewest(count)
+	episodes, err := api.ds.PodcastEpisode().GetNewest(ctx, count)
 	if err != nil {
 		return nil, err
 	}
@@ -69,7 +69,7 @@ func (api *Router) GetNewestPodcasts(r *http.Request) (*responses.Subsonic, erro
 	for _, ep := range episodes {
 		channel, ok := channelCache[ep.ChannelID]
 		if !ok {
-			ch, err := api.ds.PodcastChannel(ctx).Get(ep.ChannelID)
+			ch, err := api.ds.PodcastChannel().Get(ctx, ep.ChannelID)
 			if err != nil {
 				log.Warn(ctx, "Error loading channel for newest podcast episode", "channel", ep.ChannelID, err)
 				continue
@@ -188,9 +188,9 @@ func (api *Router) setPodcastListened(ctx context.Context, listened bool, ids ..
 		for _, id := range ids {
 			var err error
 			if listened {
-				err = tx.PodcastEpisode(ctx).IncPlayCount(id, time.Now())
+				err = tx.PodcastEpisode().IncPlayCount(ctx, id, time.Now())
 			} else {
-				err = tx.PodcastEpisode(ctx).ResetPlayCount(id)
+				err = tx.PodcastEpisode().ResetPlayCount(ctx, id)
 			}
 			if err != nil {
 				return err
@@ -306,7 +306,7 @@ func toPodcastEpisode(ep model.PodcastEpisode, channel model.PodcastChannel) res
 // GetBookmarks in bookmarks.go, which lists bookmarks across every bookmarkable type as plain
 // Child entries).
 func childFromPodcastEpisode(ctx context.Context, ds model.DataStore, ep model.PodcastEpisode) (responses.Child, error) {
-	channel, err := ds.PodcastChannel(ctx).Get(ep.ChannelID)
+	channel, err := ds.PodcastChannel().Get(ctx, ep.ChannelID)
 	if err != nil {
 		return responses.Child{}, err
 	}
@@ -343,7 +343,7 @@ func (api *Router) notifyPodcastPlayed(ctx context.Context, source string, episo
 		playerName = player.Name
 	}
 	channelTitle := ""
-	if ch, cerr := api.ds.PodcastChannel(ctx).Get(episode.ChannelID); cerr == nil {
+	if ch, cerr := api.ds.PodcastChannel().Get(ctx, episode.ChannelID); cerr == nil {
 		channelTitle = ch.Title
 	}
 	api.podcastNotifier.DispatchPodcastPlayed(ctx, username, playerName, source, &episode, channelTitle)

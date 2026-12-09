@@ -19,16 +19,25 @@ import (
 	"github.com/navidrome/navidrome/utils/slice"
 )
 
+// maxRating is the highest value accepted by the Subsonic spec for setRating. 0 clears the rating.
+const maxRating = 5
+
 func (api *Router) SetRating(r *http.Request) (*responses.Subsonic, error) {
 	p := req.Params(r)
 	id, err := p.String("id")
 	if err != nil {
 		return nil, err
 	}
-	rating, err := p.Int("rating")
+	rating64, err := p.Int64("rating")
 	if err != nil {
 		return nil, err
 	}
+	// Out-of-range values would otherwise land in average_rating, which every user sees.
+	// Check before narrowing to int, so a value like 4294967296 cannot wrap into range on 32-bit builds.
+	if rating64 < 0 || rating64 > maxRating {
+		return nil, newError(responses.ErrorGeneric, "Invalid rating: %d. Must be between 0 and %d", rating64, maxRating)
+	}
+	rating := int(rating64)
 
 	log.Debug(r, "Setting rating", "rating", rating, "id", id)
 	err = api.setRating(r.Context(), id, rating)
@@ -50,19 +59,19 @@ func (api *Router) setRating(ctx context.Context, id string, rating int) error {
 	}
 	switch entity.(type) {
 	case *model.Artist:
-		repo = api.ds.Artist(ctx)
+		repo = api.ds.Artist()
 		resource = "artist"
 	case *model.Album:
-		repo = api.ds.Album(ctx)
+		repo = api.ds.Album()
 		resource = "album"
 	case *model.Playlist:
-		repo = api.ds.Playlist(ctx)
+		repo = api.ds.Playlist()
 		resource = "playlist"
 	default:
-		repo = api.ds.MediaFile(ctx)
+		repo = api.ds.MediaFile()
 		resource = "song"
 	}
-	err = repo.SetRating(rating, id)
+	err = repo.SetRating(ctx, rating, id)
 	if err != nil {
 		return err
 	}
@@ -131,19 +140,19 @@ func (api *Router) setStar(ctx context.Context, star bool, ids ...string) error 
 			}
 			switch entity.(type) {
 			case *model.Artist:
-				repo = tx.Artist(ctx)
+				repo = tx.Artist()
 				resource = "artist"
 			case *model.Album:
-				repo = tx.Album(ctx)
+				repo = tx.Album()
 				resource = "album"
 			case *model.Playlist:
-				repo = tx.Playlist(ctx)
+				repo = tx.Playlist()
 				resource = "playlist"
 			default:
-				repo = tx.MediaFile(ctx)
+				repo = tx.MediaFile()
 				resource = "song"
 			}
-			if err := repo.SetStar(star, id); err != nil {
+			if err := repo.SetStar(ctx, star, id); err != nil {
 				return err
 			}
 			event = event.With(resource, id)
@@ -198,7 +207,7 @@ func (api *Router) setSkip(ctx context.Context, skip bool, ids ...string) error 
 	event := &events.RefreshResource{}
 	err := api.ds.WithTxImmediate(func(tx model.DataStore) error {
 		for _, id := range ids {
-			err := tx.MediaFile(ctx).SetSkip(skip, id)
+			err := tx.MediaFile().SetSkip(ctx, skip, id)
 			if err != nil {
 				return err
 			}
@@ -229,7 +238,7 @@ func (api *Router) SetUserTag(r *http.Request) (*responses.Subsonic, error) {
 	// Subsonic's *UserTag* family is only ever called by the AI Auto-Tagging
 	// plugin (there's no human-facing UI on this API surface) - hardcoding
 	// the source here means that plugin needs no changes at all.
-	err = api.ds.MediaFileTag(r.Context()).TagSong(id, tag, model.MediaFileTagSourceAI)
+	err = api.ds.MediaFileTag().TagSong(r.Context(), id, tag, model.MediaFileTagSourceAI)
 	if err != nil {
 		log.Error(r, err)
 		return nil, err
@@ -250,7 +259,7 @@ func (api *Router) RemoveUserTag(r *http.Request) (*responses.Subsonic, error) {
 	}
 
 	log.Debug(r, "Removing user tag", "id", id, "tag", tag)
-	err = api.ds.MediaFileTag(r.Context()).UntagSong(id, tag)
+	err = api.ds.MediaFileTag().UntagSong(r.Context(), id, tag)
 	if err != nil {
 		log.Error(r, err)
 		return nil, err
@@ -269,7 +278,7 @@ func (api *Router) GetUserTags(r *http.Request) (*responses.Subsonic, error) {
 	// AI-only: this is what AI Auto-Tagging's "already tagged, skip it" scan
 	// check relies on. If it also saw a human's manually-added My Tag here,
 	// a track a person tagged before AI ever ran would be wrongly skipped.
-	tags, err := api.ds.MediaFileTag(r.Context()).TagsForSong(id, model.MediaFileTagSourceAI)
+	tags, err := api.ds.MediaFileTag().TagsForSong(r.Context(), id, model.MediaFileTagSourceAI)
 	if err != nil {
 		log.Error(r, err)
 		return nil, err
@@ -284,7 +293,7 @@ func (api *Router) GetUserTags(r *http.Request) (*responses.Subsonic, error) {
 // applied to any song, for callers (e.g. plugins) that need to discover what
 // tags exist without scanning the whole library.
 func (api *Router) GetAllUserTags(r *http.Request) (*responses.Subsonic, error) {
-	tags, err := api.ds.MediaFileTag(r.Context()).AllTagNames(model.MediaFileTagSourceAI)
+	tags, err := api.ds.MediaFileTag().AllTagNames(r.Context(), model.MediaFileTagSourceAI)
 	if err != nil {
 		log.Error(r, err)
 		return nil, err
@@ -306,7 +315,7 @@ func (api *Router) GetSongsByUserTag(r *http.Request) (*responses.Subsonic, erro
 	}
 
 	ctx := r.Context()
-	ids, err := api.ds.MediaFileTag(ctx).SongIDsForTag(tag, model.MediaFileTagSourceAI)
+	ids, err := api.ds.MediaFileTag().SongIDsForTag(ctx, tag, model.MediaFileTagSourceAI)
 	if err != nil {
 		log.Error(r, err)
 		return nil, err
@@ -318,7 +327,7 @@ func (api *Router) GetSongsByUserTag(r *http.Request) (*responses.Subsonic, erro
 		return res, nil
 	}
 
-	mfs, err := api.ds.MediaFile(ctx).GetAll(model.QueryOptions{Filters: Eq{"media_file.id": ids}})
+	mfs, err := api.ds.MediaFile().GetAll(ctx, model.QueryOptions{Filters: Eq{"media_file.id": ids}})
 	if err != nil {
 		log.Error(r, err)
 		return nil, err
@@ -334,7 +343,7 @@ func (api *Router) GetSongsByUserTag(r *http.Request) (*responses.Subsonic, erro
 // reads the AI-only UserTag family, without either family ever mixing with
 // the other.
 func (api *Router) GetAllMyTags(r *http.Request) (*responses.Subsonic, error) {
-	tags, err := api.ds.MediaFileTag(r.Context()).AllTagNames(model.MediaFileTagSourceUser)
+	tags, err := api.ds.MediaFileTag().AllTagNames(r.Context(), model.MediaFileTagSourceUser)
 	if err != nil {
 		log.Error(r, err)
 		return nil, err
@@ -356,7 +365,7 @@ func (api *Router) GetSongsByMyTag(r *http.Request) (*responses.Subsonic, error)
 	}
 
 	ctx := r.Context()
-	ids, err := api.ds.MediaFileTag(ctx).SongIDsForTag(tag, model.MediaFileTagSourceUser)
+	ids, err := api.ds.MediaFileTag().SongIDsForTag(ctx, tag, model.MediaFileTagSourceUser)
 	if err != nil {
 		log.Error(r, err)
 		return nil, err
@@ -368,7 +377,7 @@ func (api *Router) GetSongsByMyTag(r *http.Request) (*responses.Subsonic, error)
 		return res, nil
 	}
 
-	mfs, err := api.ds.MediaFile(ctx).GetAll(model.QueryOptions{Filters: Eq{"media_file.id": ids}})
+	mfs, err := api.ds.MediaFile().GetAll(ctx, model.QueryOptions{Filters: Eq{"media_file.id": ids}})
 	if err != nil {
 		log.Error(r, err)
 		return nil, err
@@ -435,8 +444,8 @@ func (api *Router) scrobblerSubmit(ctx context.Context, ids []string, times []ti
 
 		// A client can also report podcast episode plays here, e.g. queued plays of a downloaded
 		// episode heard offline. Songs are looked up first, as they are by far the most common.
-		if _, err := api.ds.MediaFile(ctx).Get(id); err != nil {
-			if episode, err := api.ds.PodcastEpisode(ctx).Get(id); err == nil {
+		if _, err := api.ds.MediaFile().Get(ctx, id); err != nil {
+			if episode, err := api.ds.PodcastEpisode().Get(ctx, id); err == nil {
 				api.scrobblePodcastEpisode(ctx, source, *episode, t)
 				continue
 			}
@@ -464,7 +473,7 @@ func (api *Router) scrobblePodcastEpisode(ctx context.Context, source string, ep
 	if episode.IsListened() {
 		return
 	}
-	if err := api.ds.PodcastEpisode(ctx).IncPlayCount(episode.ID, ts); err != nil {
+	if err := api.ds.PodcastEpisode().IncPlayCount(ctx, episode.ID, ts); err != nil {
 		log.Warn(ctx, "Error recording podcast episode play", "id", episode.ID, err)
 		return
 	}
@@ -472,7 +481,7 @@ func (api *Router) scrobblePodcastEpisode(ctx context.Context, source string, ep
 }
 
 func (api *Router) scrobblerNowPlaying(ctx context.Context, trackId string, position int, source, origin, playbackMode string) error {
-	mf, err := api.ds.MediaFile(ctx).Get(trackId)
+	mf, err := api.ds.MediaFile().Get(ctx, trackId)
 	if err != nil {
 		return err
 	}

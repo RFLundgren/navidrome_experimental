@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/navidrome/navidrome/conf"
-	"github.com/navidrome/navidrome/conf/configtest"
 	"github.com/navidrome/navidrome/model"
 	"github.com/navidrome/navidrome/utils/netguard"
 )
@@ -39,8 +38,9 @@ func TestFeedAndEpisodeFetchRefusePrivateAddresses(t *testing.T) {
 }
 
 func TestFeedFetchAllowsPrivateAddressesWhenConfigured(t *testing.T) {
-	defer configtest.SetupConfig()()
-	conf.Server.Podcasts.AllowPrivateNetworks = true
+	old := conf.Server()
+	t.Cleanup(func() { conf.Update(func(o *conf.Options) { *o = old }) })
+	conf.Update(func(o *conf.Options) { o.Podcasts.AllowPrivateNetworks = true })
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte(`<rss version="2.0"><channel><title>Home feed</title></channel></rss>`))
 	}))

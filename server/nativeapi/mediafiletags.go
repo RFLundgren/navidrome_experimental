@@ -39,7 +39,7 @@ func (api *Router) tagsForSong() http.HandlerFunc {
 			return
 		}
 		source := r.URL.Query().Get("source")
-		tags, err := api.ds.MediaFileTag(r.Context()).TagsForSong(mediaFileID, source)
+		tags, err := api.ds.MediaFileTag().TagsForSong(r.Context(), mediaFileID, source)
 		if err != nil {
 			_ = rest.RespondWithError(w, http.StatusInternalServerError, err.Error())
 			return
@@ -51,7 +51,7 @@ func (api *Router) tagsForSong() http.HandlerFunc {
 func (api *Router) allTagNames() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		source := r.URL.Query().Get("source")
-		tags, err := api.ds.MediaFileTag(r.Context()).AllTagNames(source)
+		tags, err := api.ds.MediaFileTag().AllTagNames(r.Context(), source)
 		if err != nil {
 			_ = rest.RespondWithError(w, http.StatusInternalServerError, err.Error())
 			return
@@ -74,7 +74,7 @@ func (api *Router) tagSong() http.HandlerFunc {
 		// This native REST API is the human-facing "My Tags" write path (as
 		// opposed to Subsonic's setUserTag.view, which is AI Auto-Tagging's
 		// own write path) - so every tag created here is source=user.
-		if err := api.ds.MediaFileTag(r.Context()).TagSong(p.MediaFileID, p.TagName, model.MediaFileTagSourceUser); err != nil {
+		if err := api.ds.MediaFileTag().TagSong(r.Context(), p.MediaFileID, p.TagName, model.MediaFileTagSourceUser); err != nil {
 			_ = rest.RespondWithError(w, http.StatusInternalServerError, err.Error())
 			return
 		}
@@ -88,7 +88,7 @@ func (api *Router) tagSong() http.HandlerFunc {
 func (api *Router) tagCounts() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		source := r.URL.Query().Get("source")
-		counts, err := api.ds.MediaFileTag(r.Context()).TagCounts(source)
+		counts, err := api.ds.MediaFileTag().TagCounts(r.Context(), source)
 		if err != nil {
 			_ = rest.RespondWithError(w, http.StatusInternalServerError, err.Error())
 			return
@@ -126,7 +126,7 @@ func (api *Router) tagRandomSongs() http.HandlerFunc {
 		opts := parseRandomPlaylistOptions(r)
 
 		ctx := r.Context()
-		candidates, err := api.ds.MediaFile(ctx).GetRandom(model.QueryOptions{
+		candidates, err := api.ds.MediaFile().GetRandom(ctx, model.QueryOptions{
 			Filters: And{persistence.SongTagFilter(ctx, tagName, source), Eq{"missing": false}},
 			Max:     opts.count * genrePlaylistOverfetchFactor,
 		})
@@ -150,7 +150,7 @@ func (api *Router) untagSong() http.HandlerFunc {
 			http.Error(w, "mediaFileId and tagName are required", http.StatusBadRequest)
 			return
 		}
-		if err := api.ds.MediaFileTag(r.Context()).UntagSong(p.MediaFileID, p.TagName); err != nil {
+		if err := api.ds.MediaFileTag().UntagSong(r.Context(), p.MediaFileID, p.TagName); err != nil {
 			_ = rest.RespondWithError(w, http.StatusInternalServerError, err.Error())
 			return
 		}

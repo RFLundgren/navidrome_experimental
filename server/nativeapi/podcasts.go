@@ -17,21 +17,17 @@ import (
 )
 
 func (api *Router) addPodcastRoutes(r chi.Router) {
-	channelConstructor := func(ctx context.Context) rest.Repository {
-		return api.ds.Resource(ctx, model.PodcastChannel{})
-	}
-	episodeConstructor := func(ctx context.Context) rest.Repository {
-		return api.ds.Resource(ctx, model.PodcastEpisode{})
-	}
+	channelRepo := api.ds.PodcastChannel()
+	episodeRepo := api.ds.PodcastEpisode()
 	r.Route("/podcastChannel", func(r chi.Router) {
-		r.Get("/", rest.GetAll(channelConstructor))
+		r.Get("/", rest.GetAll(channelRepo))
 		r.Get("/search", api.searchPodcastChannels())
 		r.Get("/top", api.topPodcastChannels())
 		r.Post("/", api.subscribePodcastChannel())
 		r.Route("/{id}", func(r chi.Router) {
 			r.Use(server.URLParamsMiddleware)
-			r.Get("/", rest.Get(channelConstructor))
-			r.Put("/", rest.Put(channelConstructor))
+			r.Get("/", rest.Get(channelRepo))
+			r.Put("/", rest.Put(channelRepo))
 			r.Delete("/", api.unsubscribePodcastChannel())
 			r.Put("/subscription", api.updatePodcastSubscription())
 			r.Post("/refresh", api.refreshPodcastChannel())
@@ -40,10 +36,10 @@ func (api *Router) addPodcastRoutes(r chi.Router) {
 		})
 	})
 	r.Route("/podcastEpisode", func(r chi.Router) {
-		r.Get("/", rest.GetAll(episodeConstructor))
+		r.Get("/", rest.GetAll(episodeRepo))
 		r.Route("/{id}", func(r chi.Router) {
 			r.Use(server.URLParamsMiddleware)
-			r.Get("/", rest.Get(episodeConstructor))
+			r.Get("/", rest.Get(episodeRepo))
 			r.Delete("/", api.deletePodcastEpisode())
 			r.Post("/download", api.downloadPodcastEpisode())
 		})
@@ -136,7 +132,7 @@ func (api *Router) updatePodcastSubscription() http.HandlerFunc {
 			_ = rest.RespondWithError(w, http.StatusUnauthorized, "authentication required")
 			return
 		}
-		existing, err := api.ds.PodcastSubscription(r.Context()).FindByChannelAndUser(channelID, user.ID)
+		existing, err := api.ds.PodcastSubscription().FindByChannelAndUser(r.Context(), channelID, user.ID)
 		if err != nil {
 			if errors.Is(err, model.ErrNotFound) {
 				_ = rest.RespondWithError(w, http.StatusNotFound, "not subscribed to this channel")
@@ -209,7 +205,7 @@ func (api *Router) downloadPodcastEpisode() http.HandlerFunc {
 func (api *Router) uploadPodcastChannelImage() http.HandlerFunc {
 	return handleImageUpload(func(ctx context.Context, reader io.Reader, ext string) error {
 		channelID := chi.URLParamFromCtx(ctx, "id")
-		channel, err := api.ds.PodcastChannel(ctx).Get(channelID)
+		channel, err := api.ds.PodcastChannel().Get(ctx, channelID)
 		if err != nil {
 			if errors.Is(err, model.ErrNotFound) {
 				return model.ErrNotFound
@@ -222,14 +218,14 @@ func (api *Router) uploadPodcastChannelImage() http.HandlerFunc {
 			return err
 		}
 		channel.UploadedImage = filename
-		return api.ds.PodcastChannel(ctx).Put(channel, "UploadedImage")
+		return api.ds.PodcastChannel().Put(ctx, channel, "UploadedImage")
 	})
 }
 
 func (api *Router) deletePodcastChannelImage() http.HandlerFunc {
 	return handleImageDelete(func(ctx context.Context) error {
 		channelID := chi.URLParamFromCtx(ctx, "id")
-		channel, err := api.ds.PodcastChannel(ctx).Get(channelID)
+		channel, err := api.ds.PodcastChannel().Get(ctx, channelID)
 		if err != nil {
 			if errors.Is(err, model.ErrNotFound) {
 				return model.ErrNotFound
@@ -240,6 +236,6 @@ func (api *Router) deletePodcastChannelImage() http.HandlerFunc {
 			return err
 		}
 		channel.UploadedImage = ""
-		return api.ds.PodcastChannel(ctx).Put(channel, "UploadedImage")
+		return api.ds.PodcastChannel().Put(ctx, channel, "UploadedImage")
 	})
 }

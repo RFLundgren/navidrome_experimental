@@ -13,35 +13,34 @@ type mediaFileTagRepository struct {
 	sqlRepository
 }
 
-func NewMediaFileTagRepository(ctx context.Context, db dbx.Builder) model.MediaFileTagRepository {
+func NewMediaFileTagRepository(db dbx.Builder) model.MediaFileTagRepository {
 	r := &mediaFileTagRepository{}
-	r.ctx = ctx
 	r.db = db
 	r.tableName = "media_file_tag"
 	return r
 }
 
-func (r *mediaFileTagRepository) TagSong(mediaFileID, tagName, source string) error {
-	userID := loggedUser(r.ctx).ID
+func (r *mediaFileTagRepository) TagSong(ctx context.Context, mediaFileID, tagName, source string) error {
+	userID := loggedUser(ctx).ID
 	cond := And{
 		Eq{"user_id": userID},
 		Eq{"media_file_id": mediaFileID},
 		Eq{"tag_name": tagName},
 	}
-	exists, err := r.exists(cond)
+	exists, err := r.exists(ctx, cond)
 	if err != nil || exists {
 		return err
 	}
 	ins := Insert(r.tableName).
 		Columns("user_id", "media_file_id", "tag_name", "source", "created_at").
 		Values(userID, mediaFileID, tagName, source, time.Now())
-	_, err = r.executeSQL(ins)
+	_, err = r.executeSQL(ctx, ins)
 	return err
 }
 
-func (r *mediaFileTagRepository) UntagSong(mediaFileID, tagName string) error {
-	userID := loggedUser(r.ctx).ID
-	return r.delete(And{
+func (r *mediaFileTagRepository) UntagSong(ctx context.Context, mediaFileID, tagName string) error {
+	userID := loggedUser(ctx).ID
+	return r.delete(ctx, And{
 		Eq{"user_id": userID},
 		Eq{"media_file_id": mediaFileID},
 		Eq{"tag_name": tagName},
@@ -65,12 +64,12 @@ func bySourceIfSet(cond And, source string) And {
 // plugin's own "already tagged, skip it" idempotency check, which must keep working regardless of
 // whether some other user's dashboard access is restricted. An empty/unrecognized source (no
 // dashboard reads with one today) is never gated.
-func (r *mediaFileTagRepository) hasAggregateTagPermission(source string) bool {
+func (r *mediaFileTagRepository) hasAggregateTagPermission(ctx context.Context, source string) bool {
 	switch source {
 	case model.MediaFileTagSourceAI:
-		return r.hasFeaturePermission(model.FeatureAITags)
+		return r.hasFeaturePermission(ctx, model.FeatureAITags)
 	case model.MediaFileTagSourceUser:
-		return r.hasFeaturePermission(model.FeatureMyTags)
+		return r.hasFeaturePermission(ctx, model.FeatureMyTags)
 	default:
 		return true
 	}
@@ -88,47 +87,47 @@ func aggregateOwnerCond(source, callerID string) Sqlizer {
 	return Eq{"user_id": callerID}
 }
 
-func (r *mediaFileTagRepository) TagsForSong(mediaFileID, source string) ([]string, error) {
-	userID := loggedUser(r.ctx).ID
+func (r *mediaFileTagRepository) TagsForSong(ctx context.Context, mediaFileID, source string) ([]string, error) {
+	userID := loggedUser(ctx).ID
 	cond := bySourceIfSet(And{Eq{"user_id": userID}, Eq{"media_file_id": mediaFileID}}, source)
-	sel := r.newSelect().Columns("tag_name").
+	sel := r.newSelect(ctx).Columns("tag_name").
 		Where(cond).
 		OrderBy("tag_name")
 	var res []string
-	err := r.queryAllSlice(sel, &res)
+	err := r.queryAllSlice(ctx, sel, &res)
 	return res, err
 }
 
-func (r *mediaFileTagRepository) AllTagNames(source string) ([]string, error) {
-	if !r.hasAggregateTagPermission(source) {
+func (r *mediaFileTagRepository) AllTagNames(ctx context.Context, source string) ([]string, error) {
+	if !r.hasAggregateTagPermission(ctx, source) {
 		return []string{}, nil
 	}
-	cond := bySourceIfSet(And{aggregateOwnerCond(source, loggedUser(r.ctx).ID)}, source)
-	sel := r.newSelect().Distinct().Columns("tag_name").
+	cond := bySourceIfSet(And{aggregateOwnerCond(source, loggedUser(ctx).ID)}, source)
+	sel := r.newSelect(ctx).Distinct().Columns("tag_name").
 		Where(cond).
 		OrderBy("tag_name")
 	var res []string
-	err := r.queryAllSlice(sel, &res)
+	err := r.queryAllSlice(ctx, sel, &res)
 	return res, err
 }
 
-func (r *mediaFileTagRepository) SongIDsForTag(tagName, source string) ([]string, error) {
-	if !r.hasAggregateTagPermission(source) {
+func (r *mediaFileTagRepository) SongIDsForTag(ctx context.Context, tagName, source string) ([]string, error) {
+	if !r.hasAggregateTagPermission(ctx, source) {
 		return []string{}, nil
 	}
-	cond := bySourceIfSet(And{aggregateOwnerCond(source, loggedUser(r.ctx).ID), Eq{"tag_name": tagName}}, source)
-	sel := r.newSelect().Columns("media_file_id").
+	cond := bySourceIfSet(And{aggregateOwnerCond(source, loggedUser(ctx).ID), Eq{"tag_name": tagName}}, source)
+	sel := r.newSelect(ctx).Columns("media_file_id").
 		Where(cond)
 	var res []string
-	err := r.queryAllSlice(sel, &res)
+	err := r.queryAllSlice(ctx, sel, &res)
 	return res, err
 }
 
-func (r *mediaFileTagRepository) TagCounts(source string) ([]model.TagCount, error) {
-	if !r.hasAggregateTagPermission(source) {
+func (r *mediaFileTagRepository) TagCounts(ctx context.Context, source string) ([]model.TagCount, error) {
+	if !r.hasAggregateTagPermission(ctx, source) {
 		return []model.TagCount{}, nil
 	}
-	cond := bySourceIfSet(And{aggregateOwnerCond(source, loggedUser(r.ctx).ID)}, source)
+	cond := bySourceIfSet(And{aggregateOwnerCond(source, loggedUser(ctx).ID)}, source)
 	// Only count what the tag's page will show: songs that are still there, in libraries the user
 	// can see. Albums follow the same at-least-half rule as albumUserTagFilter.
 	tagged := Select("t.tag_name", "mf.id", "mf.album_id").Distinct().
@@ -136,7 +135,7 @@ func (r *mediaFileTagRepository) TagCounts(source string) ([]model.TagCount, err
 		Join("media_file mf ON mf.id = t.media_file_id AND mf.missing = false").
 		Where(cond)
 	perAlbum := Select("tag_name", "album_id", "count(*) AS songs").
-		FromSelect(r.applyLibraryFilter(tagged, "mf"), "tagged").
+		FromSelect(r.applyLibraryFilter(ctx, tagged, "mf"), "tagged").
 		GroupBy("tag_name", "album_id")
 	sel := Select("p.tag_name", "sum(p.songs) AS count", "sum(2 * p.songs >= a.songs) AS album_count").
 		FromSelect(perAlbum, "p").
@@ -145,7 +144,7 @@ func (r *mediaFileTagRepository) TagCounts(source string) ([]model.TagCount, err
 		GroupBy("p.tag_name").
 		OrderBy("p.tag_name")
 	var res []model.TagCount
-	err := r.queryAll(sel, &res)
+	err := r.queryAll(ctx, sel, &res)
 	return res, err
 }
 

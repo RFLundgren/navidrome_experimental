@@ -74,6 +74,7 @@ type Subsonic struct {
 	// Fork-specific: My Tags (media_file_tag, source=user - a human's own hand-added tags)
 	MyTags       *UserTags `xml:"myTags,omitempty"                            json:"myTags,omitempty"`
 	SongsByMyTag *Songs    `xml:"songsByMyTag,omitempty"                      json:"songsByMyTag,omitempty"`
+	TokenInfo              *TokenInfo              `xml:"tokenInfo,omitempty"               json:"tokenInfo,omitempty"`
 }
 
 const (
@@ -646,6 +647,10 @@ type OpenSubsonicExtension struct {
 }
 
 type OpenSubsonicExtensions []OpenSubsonicExtension
+
+type TokenInfo struct {
+	Username string `xml:"username,attr" json:"username"`
+}
 
 type ItemGenre struct {
 	Name string `xml:"name,attr" json:"name"`

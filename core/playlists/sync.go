@@ -11,7 +11,7 @@ import (
 )
 
 func (s *playlists) SyncPhysicalFolderPlaylists(ctx context.Context) (int, error) {
-	plsList, err := s.ds.Playlist(ctx).GetSyncPlaylists()
+	plsList, err := s.ds.Playlist().GetSyncPlaylists(ctx)
 	if err != nil {
 		return 0, fmt.Errorf("fetching sync playlists: %w", err)
 	}
@@ -25,7 +25,7 @@ func (s *playlists) SyncPhysicalFolderPlaylists(ctx context.Context) (int, error
 		log.Debug(ctx, "Syncing folder-based playlist", "name", pls.Name, "folderId", pls.PhysicalFolderID)
 
 		// Get all tracks in the folder hierarchy
-		tracks, err := s.ds.MediaFile(ctx).GetAll(model.QueryOptions{
+		tracks, err := s.ds.MediaFile().GetAll(ctx, model.QueryOptions{
 			Filters: squirrel.And{persistence.FolderTreeFilter(pls.PhysicalFolderID), squirrel.Eq{"media_file.missing": false}},
 		})
 		if err != nil {
@@ -39,11 +39,11 @@ func (s *playlists) SyncPhysicalFolderPlaylists(ctx context.Context) (int, error
 		}
 
 		err = s.ds.WithTxImmediate(func(tx model.DataStore) error {
-			tracksRepo := tx.Playlist(ctx).Tracks(pls.ID, false)
-			if err := tracksRepo.DeleteAll(); err != nil {
+			tracksRepo := tx.Playlist().Tracks(ctx, pls.ID, false)
+			if err := tracksRepo.DeleteAll(ctx); err != nil {
 				return err
 			}
-			_, err := tracksRepo.Add(mediaFileIds)
+			_, err := tracksRepo.Add(ctx, mediaFileIds)
 			return err
 		})
 

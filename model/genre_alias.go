@@ -1,6 +1,11 @@
 package model
 
-import "time"
+import (
+	"context"
+	"time"
+
+	"github.com/deluan/rest"
+)
 
 // GenreAlias maps a scanned genre name to the canonical name it should be treated as, so
 // inconsistently-tagged files (e.g. "Hip-Hop"/"Hip Hop"/"HipHop") collapse into one genre
@@ -19,10 +24,10 @@ type GenreAlias struct {
 type GenreAliases []GenreAlias
 
 type GenreAliasRepository interface {
-	ResourceRepository
-	CountAll(options ...QueryOptions) (int64, error)
-	Delete(id string) error
-	Get(id string) (*GenreAlias, error)
-	GetAll(options ...QueryOptions) (GenreAliases, error)
-	Put(a *GenreAlias) error
+	rest.Repository[GenreAlias]
+	rest.Persistable[GenreAlias]
+	CountAll(ctx context.Context, options ...QueryOptions) (int64, error)
+	Get(ctx context.Context, id string) (*GenreAlias, error)
+	GetAll(ctx context.Context, options ...QueryOptions) (GenreAliases, error)
+	Put(ctx context.Context, a *GenreAlias) error
 }
