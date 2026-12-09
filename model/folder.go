@@ -30,6 +30,9 @@ type Folder struct {
 	CreatedAt       time.Time    `structs:"created_at" db:"created_at" json:"createdAt"`
 	Breadcrumbs     []Breadcrumb `structs:"-" json:"breadcrumbs" db:"-"`
 
+	// NumSubfolders is populated at read time with the number of folders directly inside this one.
+	NumSubfolders int `structs:"-" db:"-" json:"numSubfolders"`
+
 	// AssociatedArtist* is populated at read time when a physical folder can be
 	// mapped unambiguously to an artist in the same library. It is derived data
 	// and is never persisted in the folder table.

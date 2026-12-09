@@ -9,7 +9,7 @@ import {
 import { makeStyles } from '@material-ui/core/styles'
 import withWidth from '@material-ui/core/withWidth'
 import { Link } from 'react-router-dom'
-import { linkToRecord, Loading } from 'react-admin'
+import { linkToRecord, Loading, useTranslate } from 'react-admin'
 import { withContentRect } from 'react-measure'
 import subsonic from '../subsonic'
 import {
@@ -20,6 +20,7 @@ import {
 } from '../common'
 import config from '../config'
 import clsx from 'clsx'
+import { folderCounts } from './folderCounts'
 
 const useStyles = makeStyles(
   (theme) => ({
@@ -120,6 +121,7 @@ const Cover = withContentRect('bounds')(({
 
 const FolderGridTile = ({ record, basePath }) => {
   const classes = useStyles()
+  const translate = useTranslate()
   const isDesktop = useMediaQuery((theme) => theme.breakpoints.up('md'), {
     noSsr: true,
   })
@@ -151,7 +153,7 @@ const FolderGridTile = ({ record, basePath }) => {
           }
           subtitle={
             <Typography variant="caption" style={{ color: 'white' }}>
-              {record.totalSongs} {record.totalSongs === 1 ? 'Song' : 'Songs'}
+              {folderCounts(record, translate)}
             </Typography>
           }
           actionIcon={
