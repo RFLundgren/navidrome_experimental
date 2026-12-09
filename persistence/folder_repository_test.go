@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 
+	sq "github.com/Masterminds/squirrel"
 	"github.com/deluan/rest"
 	"github.com/navidrome/navidrome/log"
 	"github.com/navidrome/navidrome/model"
@@ -77,6 +78,32 @@ var _ = Describe("FolderRepository", func() {
 
 		It("matches the whole library for the root path", func() {
 			Expect(matching(".")).To(ContainElements(parent.ID, child.ID, grandchild.ID, other.ID))
+		})
+	})
+
+	Describe("subfolder counts", func() {
+		It("counts the folders directly inside each folder, leaving out missing ones", func() {
+			parent := model.NewFolder(testLib, "TestCounts")
+			child1 := model.NewFolder(testLib, "TestCounts/Child1")
+			child2 := model.NewFolder(testLib, "TestCounts/Child2")
+			gone := model.NewFolder(testLib, "TestCounts/Gone")
+			gone.Missing = true
+			grandchild := model.NewFolder(testLib, "TestCounts/Child1/Grandchild")
+			DeferCleanup(func() {
+				_, _ = conn.NewQuery("DELETE FROM folder WHERE name LIKE 'TestCounts%' OR path LIKE 'TestCounts%'").Execute()
+			})
+			for _, f := range []*model.Folder{parent, child1, child2, gone, grandchild} {
+				Expect(repo.Put(ctx, f)).To(Succeed())
+			}
+
+			folders, err := repo.GetAll(ctx, model.QueryOptions{Filters: sq.Eq{"folder.id": []string{parent.ID, child1.ID, child2.ID}}})
+
+			Expect(err).ToNot(HaveOccurred())
+			counts := map[string]int{}
+			for _, f := range folders {
+				counts[f.ID] = f.NumSubfolders
+			}
+			Expect(counts).To(Equal(map[string]int{parent.ID: 2, child1.ID: 1, child2.ID: 0}))
 		})
 	})
 
