@@ -99,12 +99,22 @@ func Init(ctx context.Context) func() {
 		log.Fatal(ctx, "Invalid DB driver", "driver", Driver, err)
 	}
 	schemaEmpty := isSchemaEmpty(ctx, db)
+	var options []goose.OptionsFunc
+	if !schemaEmpty {
+		official, err := adoptOfficialMigrations(ctx, db)
+		if err != nil {
+			log.Fatal(ctx, "Failed to check the database origin", err)
+		}
+		if official {
+			options = append(options, goose.WithAllowMissing())
+		}
+	}
 	hasSchemaChanges := hasPendingMigrations(ctx, db, migrationsFolder)
 	if !schemaEmpty && hasSchemaChanges {
 		log.Info(ctx, "Upgrading DB Schema to latest version")
 	}
 	goose.SetLogger(&logAdapter{ctx: ctx, silent: schemaEmpty})
-	err = goose.UpContext(ctx, db, migrationsFolder)
+	err = goose.UpContext(ctx, db, migrationsFolder, options...)
 	if err != nil {
 		log.Fatal(ctx, "Failed to apply new migrations", err)
 	}

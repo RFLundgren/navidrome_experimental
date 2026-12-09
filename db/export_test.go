@@ -11,4 +11,7 @@ var (
 	OptimizeDBAt         = optimizeAt
 	OptimizeDBIfNeeded   = optimizeIfNeeded
 	RecordAnalyzeFailure = recordAnalyzeFailure
+
+	AdoptOfficialMigrations = adoptOfficialMigrations
+	OfficialMigrations      = officialMigrations
 )
