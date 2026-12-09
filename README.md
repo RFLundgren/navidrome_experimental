@@ -65,12 +65,41 @@ compatibility, same plugin system. This fork just adds:
 All of the above is in both `:stable` and `:develop`. Anything newer is marked *(develop only)* until the next release —
 see [Getting navidrome-experimental](#getting-navidrome-experimental) below for what the two tags mean.
 
-Kept in sync with upstream: `:develop` is currently based on [Navidrome v0.65.0](https://github.com/navidrome/navidrome/releases/tag/v0.65.0)
-and `:stable` on [v0.64.2](https://github.com/navidrome/navidrome/releases/tag/v0.64.2) until the next release,
-merged in directly rather than maintained as a standalone patch set. Syncs happen periodically, not on a fixed
-schedule — check the [releases page](https://github.com/RFLundgren/navidrome_experimental/releases) for this fork's
-own tagged checkpoints (e.g. `v0.64.2-experimental.1`), which pin the exact upstream baseline plus the fork-specific
-fixes each one includes.
+Kept in sync with upstream: both `:stable` and `:develop` are currently based on
+[Navidrome v0.65.0](https://github.com/navidrome/navidrome/releases/tag/v0.65.0) (`:stable` is release
+`v0.65.0-experimental.1`), merged in directly rather than maintained as a standalone patch set. Syncs happen
+periodically, not on a fixed schedule — check the
+[releases page](https://github.com/RFLundgren/navidrome_experimental/releases) for this fork's own tagged checkpoints
+(e.g. `v0.65.0-experimental.1`), which pin the exact upstream baseline plus the fork-specific fixes each one includes.
+
+### What's new in v0.65.0-experimental.1
+
+This release brings the fork up to upstream Navidrome 0.65.0, with every fork feature carried over. The full list is in
+[upstream's release notes](https://github.com/navidrome/navidrome/releases/tag/v0.65.0). The parts you're most likely
+to notice:
+
+- **Security fixes.** Upstream fixed ten reported vulnerabilities in 0.65.0, so this is worth updating to.
+- **API key sign-in for apps.** Each player can have its own revocable key (OpenSubsonic API key authentication),
+  so a client doesn't need your password.
+- **Per-library grouping settings.** Each library can choose how albums and tracks are grouped (Persistent ID),
+  from its edit screen, without re-tagging.
+- **New look and settings.** Three new themes (Solarized Light, Solarized Dark and Cave), a Date Format setting under
+  Personal, a volume control on shared-album pages, and reworked player and library edit screens.
+- **Plugins.** Plugins can now work with large files and HTTP bodies in streams, so memory stays flat.
+- **Folder cards show their contents.** In the Folders view, each folder card now says how many subfolders and songs
+  it holds, e.g. `3 Folders · 12 Songs`.
+
+Behaviour changes to be aware of (these come from upstream):
+
+- **Last.fm is no longer a default metadata agent.** The default `ND_AGENTS` is now `deezer,listenbrainz`. Last.fm
+  scrobbling is not affected. If your API key still has metadata access and you want it, add `lastfm` back to
+  `ND_AGENTS`.
+- **Recently Added now uses the time Navidrome first found an album** instead of the oldest file date. The new
+  `ND_RECENTLYADDEDBY` option (`scan`, `birth` or `modtime`) changes this.
+- **New libraries group albums slightly differently.** The default album Persistent ID no longer includes the release
+  date, so albums mixing M4A/WMA and MP3/FLAC files are no longer split in two. Existing libraries keep their old
+  setting, so their album IDs don't change.
+- **Movement number and count** are read from more tag types, but existing files only get them after a full scan.
 
 ### Getting navidrome-experimental
 
@@ -100,13 +129,13 @@ services:
       - "/path/to/your/music:/music:ro"
 ```
 
-Already running official Navidrome? From **version 0.64.2 or older**, point your existing `docker-compose.yml` at
+Already running official Navidrome? From **version 0.65.0 or older**, point your existing `docker-compose.yml` at
 `ghcr.io/rflundgren/navidrome_experimental:stable`, keep your `/data` volume, and run
-`docker compose pull && docker compose up -d`. You need `v0.64.2-experimental.2` or newer of this fork.
+`docker compose pull && docker compose up -d`. You need `v0.65.0-experimental.1` or newer of this fork for a 0.65.0
+database; `v0.64.2-experimental.2` or newer is enough for 0.64.2 or older.
 
-> **From official Navidrome 0.65.0**, use the `:develop` tag for now (`:stable` is still based on 0.64.2, so it refuses
-> to start on a 0.65.0 database and leaves it as it was). `:stable` will accept 0.65.0 databases from the next release.
-> A database from an official version newer than 0.65.0 is refused the same way.
+> A database from an official version **newer than 0.65.0** is refused (the server won't start and leaves it as it
+> was), until this fork catches up with that version.
 
 Back up your `/data` folder before switching or updating. Database upgrades can't easily be undone.
 
@@ -263,7 +292,8 @@ plus a few it doesn't.
 Hierarchical navigation with working breadcrumbs at every depth, tested past 500+ items per level. Folders get the
 same visual treatment as albums — thumbnails (automatically composited from the first four albums found inside, so
 even a folder full of subfolders looks right), a Grid/List view toggle, and empty sections hidden automatically
-rather than cluttering the view.
+rather than cluttering the view. Each folder card also says what's inside it — its direct subfolders and songs, for
+example `3 Folders · 12 Songs`.
 
 ### 💿 Album folders open as albums
 A folder that holds the songs of a single album opens as that album's page, with the folder trail still above it.
