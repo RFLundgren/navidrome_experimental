@@ -180,7 +180,38 @@ func (r folderRepository) GetAll(opt ...model.QueryOptions) (model.Folders, erro
 	for i := range res {
 		r.populateBreadcrumbs(&res[i].Folder, res[i].LibraryPath, res[i].LibraryName)
 	}
+	if err := r.populateSubfolderCounts(res); err != nil {
+		return nil, err
+	}
 	return res.toModels(), nil
+}
+
+// populateSubfolderCounts sets the number of folders directly inside each folder, using one query for the whole page.
+func (r folderRepository) populateSubfolderCounts(folders dbFolders) error {
+	if len(folders) == 0 {
+		return nil
+	}
+	ids := make([]string, len(folders))
+	for i := range folders {
+		ids[i] = folders[i].ID
+	}
+	var counts []struct {
+		ParentID      string `db:"parent_id"`
+		NumSubfolders int    `db:"num_subfolders"`
+	}
+	query := Select("parent_id", "COUNT(*) AS num_subfolders").From("folder").
+		Where(Eq{"parent_id": ids, "missing": false}).GroupBy("parent_id")
+	if err := r.queryAll(query, &counts); err != nil {
+		return err
+	}
+	byParent := make(map[string]int, len(counts))
+	for _, c := range counts {
+		byParent[c.ParentID] = c.NumSubfolders
+	}
+	for i := range folders {
+		folders[i].NumSubfolders = byParent[folders[i].ID]
+	}
+	return nil
 }
 
 // populateAssociatedArtists annotates the current physical folder when it maps
