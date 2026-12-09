@@ -99,12 +99,12 @@ services:
       - "/path/to/your/music:/music:ro"
 ```
 
-Already running official Navidrome? From **version 0.63.2 or older**, point your existing `docker-compose.yml` at
+Already running official Navidrome? From **version 0.64.2 or older**, point your existing `docker-compose.yml` at
 `ghcr.io/rflundgren/navidrome_experimental:stable`, keep your `/data` volume, and run
-`docker compose pull && docker compose up -d`.
+`docker compose pull && docker compose up -d`. You need `v0.64.2-experimental.2` or newer of this fork.
 
-> **Don't switch from official Navidrome 0.64.0 or newer.** This fork numbers some database upgrade steps
-> differently, and the server will fail to start.
+> **From official Navidrome 0.65.0 or newer, you can't switch yet.** This fork is based on 0.64.2, so the server
+> refuses to start and leaves your database as it was.
 
 Back up your `/data` folder before switching or updating. Database upgrades can't easily be undone.
 
