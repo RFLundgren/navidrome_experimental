@@ -894,22 +894,37 @@
     "podcasts": {
       "title": "Podcast Support",
       "overview": "Subscribe to podcasts by RSS feed or search, then stream episodes on demand or download them to keep permanently — all through the same Subsonic API your music already uses, so downloaded episodes show up as real library tracks.",
-      "howTo": "Open Podcasts from the sidebar (enable it first in Personal settings if it's hidden), search for a show or paste its RSS URL to subscribe, then choose to stream or download each episode. Set a retention rule (max episodes, days, or storage) so older downloads clean themselves up automatically, and add downloaded episodes to playlists just like any other song. Click the checkmark next to an episode to mark it listened (or unlistened) yourself — useful if you downloaded it and played it somewhere else entirely, and it syncs across every device."
+      "howTo": "Open Podcasts from the sidebar (enable it first in Personal settings if it's hidden), search for a show or paste its RSS URL to subscribe, then choose to stream or download each episode. Set a retention rule (max episodes, days, or storage) so older downloads clean themselves up automatically, and add downloaded episodes to playlists just like any other song. Click the checkmark next to an episode to mark it listened (or unlistened) yourself — useful if you downloaded it and played it somewhere else entirely, and it syncs across every device. In apps that report your position, you can resume where you left off, and an episode counts as played once you reach about 90% of it."
     },
     "folders": {
       "title": "Physical Folder Browsing",
       "overview": "Browse, play, and manage your library exactly as it's organized on disk, as an alternative to the metadata-driven Artist/Album views.",
-      "howTo": "Open Folders from the sidebar (enable it first in Personal settings if it's hidden) to navigate your library's actual folder tree, complete with thumbnails, track counts, and size per folder. Right-click a folder for recursive actions — play, queue, download the whole tree as a ZIP, or keep it in sync as a playlist — and use the in-folder search to filter without leaving where you are."
+      "howTo": "Open Folders from the sidebar (enable it first in Personal settings if it's hidden) and click your way down your library's folder tree. A folder holding a single album opens as that album's page, and a folder named after an artist shows their picture and biography. Use a folder's ⋮ menu to play, shuffle or queue everything inside it, or to pin it as a playlist that follows the folder. Download as ZIP is on the toolbar above a folder's songs. An administrator can also let phone apps browse folders, with the ND_SUBSONIC_FOLDERBROWSING setting."
     },
     "tagging": {
       "title": "User-Defined Song Tagging",
-      "overview": "Create your own private labels on songs, completely separate from embedded file metadata — visible only to your account, even on a library shared with other users.",
-      "howTo": "Right-click any song and choose Tags to apply a new or existing tag. Use the \"My Tag\" filter on the Songs list to narrow to everything carrying a tag, and \"Bind by Tag\" to add every matching song to a playlist in one click. Turn on the \"My Tags\" column (via Columns to Display) to see tags at a glance, or use a tag in a smart playlist's criteria (e.g. {\"is\": {\"usertag\": \"workout\"}}) for a playlist that keeps itself updated automatically."
+      "overview": "Label songs however you like, separately from the tags in your files. Your own labels (My Tags) are private to your account. AI Tags are written by the AI Auto-Tagging plugin and shared with everyone allowed to see them.",
+      "howTo": "Open a song's ⋮ menu and choose Tags to add a new or existing label. On the Songs list, use the \"Tag\" filter to find everything carrying a label, and \"Bind by Tag\" to add all of them to a playlist. Turn on the \"My Tags\" or \"AI Tags\" columns (via the columns menu) to see them at a glance, or use one in a smart playlist (e.g. {\"is\": {\"usertag\": \"workout\"}})."
+    },
+    "tagDashboards": {
+      "title": "AI Genres, AI Moods and My Tags Pages",
+      "overview": "Browse your library by tag, the same way you browse by genre.",
+      "howTo": "Open AI Genres, AI Moods or My Tags in the sidebar and click a tag. AI Genre and AI Mood pages show albums (where at least half the songs carry the tag), top songs and recently added; My Tags shows a song list. Shuffle or Create Playlist from any of them. Each page can be hidden in Personal settings."
     },
     "skipSongs": {
       "title": "Skip / Auto-Pass Disliked Songs",
       "overview": "Flag a song you never want to hear again, and the player automatically passes over it during normal playback — no deleting the file or maintaining a separate exclusion playlist.",
-      "howTo": "Right-click a song and choose Skip to flag it. It stays fully visible in the song list (just dimmed) and is still playable with a direct click — the auto-skip only applies when the player naturally advances to it, including songs already sitting in your current queue."
+      "howTo": "Press the ⊘ button on a song's row to flag it. It stays in the list (dimmed) and still plays if you click it — the auto-skip only applies when the player moves on to it by itself, including songs already in your queue."
+    },
+    "lyrics": {
+      "title": "Lyrics Panel",
+      "overview": "Read the whole song's lyrics while it plays.",
+      "howTo": "Press the microphone button in the player. Timed lyrics follow along, and clicking a line jumps to it. Lyrics can come from the file itself, a .lrc or .txt file next to it, or a lyrics plugin."
+    },
+    "qualityBadges": {
+      "title": "Audio Quality Badges",
+      "overview": "See at a glance whether something is CD quality, hi-res or DSD.",
+      "howTo": "Look for the coloured badge on songs and albums: purple is DSD, gold is lossless above 48 kHz, blue is 24-bit lossless, green is CD quality. Lossy files have no colour. An album takes the quality of its lowest track."
     },
     "scrobbleAttribution": {
       "title": "Enhanced Scrobble Attribution",
@@ -925,6 +940,11 @@
       "title": "Genre Merging (Admin)",
       "overview": "Collapse near-duplicate genres coming from inconsistently-tagged files (e.g. \"Hip-Hop\" / \"Hip Hop\" / \"HipHop\") into one genre everywhere — not just in this web UI, but for every Subsonic-compatible player (Cirque included) and smart playlists too, since the merge is applied to the actual scanned data, not just this app's view of it.",
       "howTo": "As an admin, go to Settings > Genre Merges. Create a merge by picking one or more genres and the genre they should count as — type a name that doesn't exist yet to merge into a brand new genre. Click an existing merge in the list to edit which genre it points to, or select rows and delete to unmerge. A merge only takes effect once each affected file's tags are re-read, and a normal quick Scan Now skips files that haven't changed on disk — so for existing library data, run a Full Scan (not Quick Scan) from the Activity page to apply new merges. New or changed files pick up merges automatically on their next normal scan. Merges chain and repoint automatically: if you later merge B into C after already merging A into B, A ends up pointing straight at C."
+    },
+    "featureAccess": {
+      "title": "Feature Access (Admin)",
+      "overview": "Choose which extra features each user can use. Everything is on by default.",
+      "howTo": "Go to Settings > Users, open a user, and untick Folders, AI Tags, My Tags or Podcasts under Fork Feature Access. Administrators always have access to everything."
     }
   },
   "activity": {
