@@ -55,5 +55,5 @@ func episodeStoragePath(ep model.PodcastEpisode, suffix string) string {
 // episodeAbsolutePath is the on-disk location for a (potentially
 // not-yet-downloaded) episode's file, given a storage-relative path.
 func episodeAbsolutePath(relativePath string) string {
-	return filepath.Join(conf.Server.Podcasts.StorageFolder.String(), relativePath)
+	return filepath.Join(conf.Server().Podcasts.StorageFolder.String(), relativePath)
 }

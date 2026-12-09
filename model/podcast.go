@@ -1,9 +1,11 @@
 package model
 
 import (
+	"context"
 	"path/filepath"
 	"time"
 
+	"github.com/deluan/rest"
 	"github.com/navidrome/navidrome/conf"
 	"github.com/navidrome/navidrome/consts"
 )
@@ -90,20 +92,20 @@ type PodcastSubscriptions []PodcastSubscription
 // wiring) - subscribe/unsubscribe are user-scoped operations with their own dedicated native API
 // routes (mirroring /user/{id}/library), not a plain resource collection.
 type PodcastSubscriptionRepository interface {
-	CountAll(options ...QueryOptions) (int64, error)
-	Get(id string) (*PodcastSubscription, error)
-	GetAll(options ...QueryOptions) (PodcastSubscriptions, error)
+	CountAll(ctx context.Context, options ...QueryOptions) (int64, error)
+	Get(ctx context.Context, id string) (*PodcastSubscription, error)
+	GetAll(ctx context.Context, options ...QueryOptions) (PodcastSubscriptions, error)
 	// FindByChannelAndUser returns the given user's subscription to the given channel, or
 	// ErrNotFound if they're not subscribed.
-	FindByChannelAndUser(channelID, userID string) (*PodcastSubscription, error)
+	FindByChannelAndUser(ctx context.Context, channelID, userID string) (*PodcastSubscription, error)
 	// FindByChannel returns every subscription to the given channel, across all users - used by
 	// the per-subscriber download-policy fan-out and retention eviction.
-	FindByChannel(channelID string) (PodcastSubscriptions, error)
-	Put(s *PodcastSubscription) error
+	FindByChannel(ctx context.Context, channelID string) (PodcastSubscriptions, error)
+	Put(ctx context.Context, s *PodcastSubscription) error
 	// Delete removes a single subscription (unsubscribe). Returns the number of subscriptions
 	// remaining for that subscription's channel afterward, so callers can decide whether the
 	// shared channel itself should now be torn down.
-	Delete(id string) (remainingForChannel int64, err error)
+	Delete(ctx context.Context, id string) (remainingForChannel int64, err error)
 }
 
 type PodcastEpisodeDownloadStatus string
@@ -171,58 +173,58 @@ func (e PodcastEpisode) AbsolutePath() string {
 	if e.Path == "" {
 		return ""
 	}
-	return filepath.Join(conf.Server.Podcasts.StorageFolder.String(), e.Path)
+	return filepath.Join(conf.Server().Podcasts.StorageFolder.String(), e.Path)
 }
 
 type PodcastEpisodes []PodcastEpisode
 
 type PodcastChannelRepository interface {
-	ResourceRepository
-	CountAll(options ...QueryOptions) (int64, error)
+	rest.Repository[PodcastChannel]
+	rest.Persistable[PodcastChannel]
+	CountAll(ctx context.Context, options ...QueryOptions) (int64, error)
 	// Delete removes the shared channel and (via cascade) its episodes - callers must have
 	// already confirmed no subscriptions remain (see PodcastSubscriptionRepository.Delete).
-	Delete(id string) error
 	// Get/GetAll/GetWithEpisodes scope to the current user's own subscriptions - admins see
 	// every channel regardless of whether they've personally subscribed (management access),
 	// matching the admin-bypass convention used throughout this fork's permission system.
-	Get(id string) (*PodcastChannel, error)
-	GetAll(options ...QueryOptions) (PodcastChannels, error)
-	GetWithEpisodes(id string) (*PodcastChannel, error)
-	Put(c *PodcastChannel, colsToUpdate ...string) error
-	FindByUrl(url string) (*PodcastChannel, error)
+	Get(ctx context.Context, id string) (*PodcastChannel, error)
+	GetAll(ctx context.Context, options ...QueryOptions) (PodcastChannels, error)
+	GetWithEpisodes(ctx context.Context, id string) (*PodcastChannel, error)
+	Put(ctx context.Context, c *PodcastChannel, colsToUpdate ...string) error
+	FindByUrl(ctx context.Context, url string) (*PodcastChannel, error)
 }
 
 type PodcastEpisodeRepository interface {
-	ResourceRepository
-	CountAll(options ...QueryOptions) (int64, error)
-	Delete(id string) error
-	Get(id string) (*PodcastEpisode, error)
-	GetAll(options ...QueryOptions) (PodcastEpisodes, error)
-	Put(e *PodcastEpisode, colsToUpdate ...string) error
-	FindByGuid(channelID, guid string) (*PodcastEpisode, error)
-	GetNewest(count int) (PodcastEpisodes, error)
+	rest.Repository[PodcastEpisode]
+	rest.Persistable[PodcastEpisode]
+	CountAll(ctx context.Context, options ...QueryOptions) (int64, error)
+	Get(ctx context.Context, id string) (*PodcastEpisode, error)
+	GetAll(ctx context.Context, options ...QueryOptions) (PodcastEpisodes, error)
+	Put(ctx context.Context, e *PodcastEpisode, colsToUpdate ...string) error
+	FindByGuid(ctx context.Context, channelID, guid string) (*PodcastEpisode, error)
+	GetNewest(ctx context.Context, count int) (PodcastEpisodes, error)
 	// IncPlayCount marks the episode as listened to (by the current user),
 	// mirroring MediaFile's play-tracking mechanism via the shared
 	// annotation table. Podcast episodes don't support starring/rating (no
 	// average_rating column), so only this piece of AnnotatedRepository is
 	// exposed.
-	IncPlayCount(itemID string, ts time.Time) error
+	IncPlayCount(ctx context.Context, itemID string, ts time.Time) error
 	// ResetPlayCount clears the current user's play_count/play_date for this
 	// episode, marking it unlistened again - the explicit counterpart to
 	// IncPlayCount, for clients that want to toggle listened state manually
 	// rather than relying on the passive stream.view side-effect.
-	ResetPlayCount(itemID string) error
+	ResetPlayCount(ctx context.Context, itemID string) error
 	// SetDownloaded sets/clears the given user's own "in my downloaded list" flag - does not
 	// touch the shared file on disk. See PodcastEpisode.Downloaded.
-	SetDownloaded(userID string, downloaded bool, ids ...string) error
+	SetDownloaded(ctx context.Context, userID string, downloaded bool, ids ...string) error
 	// AnyUserWantsDownload reports whether any user, anywhere, still has this episode flagged as
 	// downloaded - used to decide whether the shared file on disk can finally be deleted (only
 	// once nobody's personal downloaded list references it anymore).
-	AnyUserWantsDownload(episodeID string) (bool, error)
+	AnyUserWantsDownload(ctx context.Context, episodeID string) (bool, error)
 	// GetDownloadedForUser returns userID's own downloaded episodes for the given channel,
 	// newest-first by publish date - used by per-subscription retention eviction, which runs
 	// against a system/admin context with no single "current user" to scope GetAll's usual
 	// annotation join to.
-	GetDownloadedForUser(userID, channelID string) (PodcastEpisodes, error)
+	GetDownloadedForUser(ctx context.Context, userID, channelID string) (PodcastEpisodes, error)
 	BookmarkableRepository
 }

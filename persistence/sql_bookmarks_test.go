@@ -12,23 +12,23 @@ import (
 
 var _ = Describe("sqlBookmarks", func() {
 	var mr model.MediaFileRepository
+	var ctx context.Context
 
 	BeforeEach(func() {
-		ctx := log.NewContext(context.TODO())
-		ctx = request.WithUser(ctx, model.User{ID: "userid"})
-		mr = NewMediaFileRepository(ctx, GetDBXBuilder())
+		ctx = request.WithUser(log.NewContext(GinkgoT().Context()), model.User{ID: "userid"})
+		mr = NewMediaFileRepository(GetDBXBuilder())
 	})
 
 	Describe("Bookmarks", func() {
 		It("returns an empty collection if there are no bookmarks", func() {
-			Expect(mr.GetBookmarks()).To(BeEmpty())
+			Expect(mr.GetBookmarks(ctx)).To(BeEmpty())
 		})
 
 		It("saves and overrides bookmarks", func() {
 			By("Saving the bookmark")
-			Expect(mr.AddBookmark(songAntenna.ID, "this is a comment", 123)).To(BeNil())
+			Expect(mr.AddBookmark(ctx, songAntenna.ID, "this is a comment", 123)).To(Succeed())
 
-			bms, err := mr.GetBookmarks()
+			bms, err := mr.GetBookmarks(ctx)
 			Expect(err).ToNot(HaveOccurred())
 
 			Expect(bms).To(HaveLen(1))
@@ -42,9 +42,9 @@ var _ = Describe("sqlBookmarks", func() {
 			Expect(updated).To(BeTemporally(">=", created))
 
 			By("Overriding the bookmark")
-			Expect(mr.AddBookmark(songAntenna.ID, "another comment", 333)).To(BeNil())
+			Expect(mr.AddBookmark(ctx, songAntenna.ID, "another comment", 333)).To(Succeed())
 
-			bms, err = mr.GetBookmarks()
+			bms, err = mr.GetBookmarks(ctx)
 			Expect(err).ToNot(HaveOccurred())
 
 			Expect(bms[0].Item.(model.MediaFile).ID).To(Equal(songAntenna.ID))
@@ -54,66 +54,76 @@ var _ = Describe("sqlBookmarks", func() {
 			Expect(bms[0].UpdatedAt).To(BeTemporally(">=", updated))
 
 			By("Saving another bookmark")
-			Expect(mr.AddBookmark(songComeTogether.ID, "one more comment", 444)).To(BeNil())
-			bms, err = mr.GetBookmarks()
+			Expect(mr.AddBookmark(ctx, songComeTogether.ID, "one more comment", 444)).To(Succeed())
+			bms, err = mr.GetBookmarks(ctx)
 			Expect(err).ToNot(HaveOccurred())
 			Expect(bms).To(HaveLen(2))
 
 			By("Delete bookmark")
-			Expect(mr.DeleteBookmark(songAntenna.ID)).To(Succeed())
-			bms, err = mr.GetBookmarks()
+			Expect(mr.DeleteBookmark(ctx, songAntenna.ID)).To(Succeed())
+			bms, err = mr.GetBookmarks(ctx)
 			Expect(err).ToNot(HaveOccurred())
 			Expect(bms).To(HaveLen(1))
 			Expect(bms[0].Item.(model.MediaFile).ID).To(Equal(songComeTogether.ID))
 			Expect(bms[0].Item.(model.MediaFile).Title).To(Equal(songComeTogether.Title))
 
-			Expect(mr.DeleteBookmark(songComeTogether.ID)).To(Succeed())
-			Expect(mr.GetBookmarks()).To(BeEmpty())
+			Expect(mr.DeleteBookmark(ctx, songComeTogether.ID)).To(Succeed())
+			Expect(mr.GetBookmarks(ctx)).To(BeEmpty())
 		})
+	})
+
+	It("reads the bookmark of a user whose id contains a quote", func() {
+		quoteCtx := quoteUserCtx(ctx)
+		Expect(mr.AddBookmark(quoteCtx, songAntenna.ID, "", 42)).To(Succeed())
+		DeferCleanup(func() { _ = mr.DeleteBookmark(quoteCtx, songAntenna.ID) })
+
+		song, err := mr.Get(quoteCtx, songAntenna.ID)
+		Expect(err).ToNot(HaveOccurred())
+		Expect(song.BookmarkPosition).To(Equal(int64(42)))
 	})
 
 	Describe("library access", func() {
 		var otherLib model.Library
 		var restrictedUser model.User
-		var adminCtx context.Context
+		var adminCtx, userCtx context.Context
 		var userMr model.MediaFileRepository
 
 		BeforeEach(func() {
 			adminCtx, otherLib, restrictedUser = restrictedFixture("bmk")
 
-			adminMr := NewMediaFileRepository(adminCtx, GetDBXBuilder())
-			Expect(adminMr.Put(&model.MediaFile{
+			adminMr := NewMediaFileRepository(GetDBXBuilder())
+			Expect(adminMr.Put(adminCtx, &model.MediaFile{
 				ID: "bmk-otherlib-track", LibraryID: otherLib.ID,
 				Path: "hidden/bookmarked.mp3", Title: "Hidden Bookmarked",
 			})).To(Succeed())
-			DeferCleanup(func() { _ = adminMr.Delete("bmk-otherlib-track") })
+			DeferCleanup(func() { _ = adminMr.Delete(adminCtx, "bmk-otherlib-track") })
 
-			userCtx := request.WithUser(log.NewContext(GinkgoT().Context()), restrictedUser)
-			userMr = NewMediaFileRepository(userCtx, GetDBXBuilder())
+			userCtx = request.WithUser(ctx, restrictedUser)
+			userMr = NewMediaFileRepository(GetDBXBuilder())
 		})
 
 		It("does not return bookmarks for tracks outside the user's libraries", func() {
-			Expect(userMr.AddBookmark("bmk-otherlib-track", "sneaky", 1)).To(Succeed())
+			Expect(userMr.AddBookmark(userCtx, "bmk-otherlib-track", "sneaky", 1)).To(Succeed())
 
-			Expect(userMr.GetBookmarks()).To(BeEmpty())
+			Expect(userMr.GetBookmarks(userCtx)).To(BeEmpty())
 		})
 
 		It("still returns the bookmark for an admin", func() {
-			adminMr := NewMediaFileRepository(adminCtx, GetDBXBuilder())
-			Expect(adminMr.AddBookmark("bmk-otherlib-track", "mine", 1)).To(Succeed())
-			DeferCleanup(func() { _ = adminMr.DeleteBookmark("bmk-otherlib-track") })
+			adminMr := NewMediaFileRepository(GetDBXBuilder())
+			Expect(adminMr.AddBookmark(adminCtx, "bmk-otherlib-track", "mine", 1)).To(Succeed())
+			DeferCleanup(func() { _ = adminMr.DeleteBookmark(adminCtx, "bmk-otherlib-track") })
 
-			bms, err := adminMr.GetBookmarks()
+			bms, err := adminMr.GetBookmarks(adminCtx)
 			Expect(err).ToNot(HaveOccurred())
 			Expect(bms).To(HaveLen(1))
 			Expect(bms[0].Item.(model.MediaFile).ID).To(Equal("bmk-otherlib-track"))
 		})
 
 		It("keeps returning bookmarks for tracks inside the user's libraries", func() {
-			Expect(userMr.AddBookmark(songAntenna.ID, "allowed", 5)).To(Succeed())
-			DeferCleanup(func() { _ = userMr.DeleteBookmark(songAntenna.ID) })
+			Expect(userMr.AddBookmark(userCtx, songAntenna.ID, "allowed", 5)).To(Succeed())
+			DeferCleanup(func() { _ = userMr.DeleteBookmark(userCtx, songAntenna.ID) })
 
-			bms, err := userMr.GetBookmarks()
+			bms, err := userMr.GetBookmarks(userCtx)
 			Expect(err).ToNot(HaveOccurred())
 			Expect(bms).To(HaveLen(1))
 			Expect(bms[0].Item.(model.MediaFile).ID).To(Equal(songAntenna.ID))
@@ -128,36 +138,37 @@ var _ = Describe("sqlBookmarks - podcast episodes", func() {
 	var er model.PodcastEpisodeRepository
 	var channel *model.PodcastChannel
 	var episode *model.PodcastEpisode
+	var userCtx context.Context
 
 	BeforeEach(func() {
-		adminCtx := request.WithUser(log.NewContext(context.TODO()), model.User{ID: "admin-id", IsAdmin: true})
-		userCtx := request.WithUser(log.NewContext(context.TODO()), model.User{ID: "userid"})
+		adminCtx := request.WithUser(log.NewContext(GinkgoT().Context()), model.User{ID: "admin-id", IsAdmin: true})
+		userCtx = request.WithUser(log.NewContext(GinkgoT().Context()), model.User{ID: "userid"})
 
 		channel = &model.PodcastChannel{Url: "https://example.com/feed.xml", Title: "Test Feed"}
-		Expect(NewPodcastChannelRepository(adminCtx, GetDBXBuilder()).Put(channel)).To(Succeed())
+		Expect(NewPodcastChannelRepository(GetDBXBuilder()).Put(adminCtx, channel)).To(Succeed())
 
 		episode = &model.PodcastEpisode{ChannelID: channel.ID, Title: "Episode 1", Guid: "guid-1"}
-		Expect(NewPodcastEpisodeRepository(adminCtx, GetDBXBuilder()).Put(episode)).To(Succeed())
+		Expect(NewPodcastEpisodeRepository(GetDBXBuilder()).Put(adminCtx, episode)).To(Succeed())
 
 		sub := &model.PodcastSubscription{ChannelID: channel.ID, UserID: "userid"}
-		Expect(NewPodcastSubscriptionRepository(userCtx, GetDBXBuilder()).Put(sub)).To(Succeed())
+		Expect(NewPodcastSubscriptionRepository(GetDBXBuilder()).Put(userCtx, sub)).To(Succeed())
 
-		er = NewPodcastEpisodeRepository(userCtx, GetDBXBuilder())
+		er = NewPodcastEpisodeRepository(GetDBXBuilder())
 	})
 
 	AfterEach(func() {
-		adminCtx := request.WithUser(log.NewContext(context.TODO()), model.User{ID: "admin-id", IsAdmin: true})
-		_ = NewPodcastChannelRepository(adminCtx, GetDBXBuilder()).Delete(channel.ID)
+		adminCtx := request.WithUser(log.NewContext(GinkgoT().Context()), model.User{ID: "admin-id", IsAdmin: true})
+		_ = NewPodcastChannelRepository(GetDBXBuilder()).Delete(adminCtx, channel.ID)
 	})
 
 	It("returns an empty collection if there are no bookmarks", func() {
-		Expect(er.GetBookmarks()).To(BeEmpty())
+		Expect(er.GetBookmarks(userCtx)).To(BeEmpty())
 	})
 
 	It("saves, lists, and deletes a podcast episode bookmark, typed as a PodcastEpisode", func() {
-		Expect(er.AddBookmark(episode.ID, "resume here", 45000)).To(BeNil())
+		Expect(er.AddBookmark(userCtx, episode.ID, "resume here", 45000)).To(Succeed())
 
-		bms, err := er.GetBookmarks()
+		bms, err := er.GetBookmarks(userCtx)
 		Expect(err).ToNot(HaveOccurred())
 		Expect(bms).To(HaveLen(1))
 		ep := bms[0].Item.(model.PodcastEpisode)
@@ -166,7 +177,7 @@ var _ = Describe("sqlBookmarks - podcast episodes", func() {
 		Expect(bms[0].Comment).To(Equal("resume here"))
 		Expect(bms[0].Position).To(Equal(int64(45000)))
 
-		Expect(er.DeleteBookmark(episode.ID)).To(Succeed())
-		Expect(er.GetBookmarks()).To(BeEmpty())
+		Expect(er.DeleteBookmark(userCtx, episode.ID)).To(Succeed())
+		Expect(er.GetBookmarks(userCtx)).To(BeEmpty())
 	})
 })

@@ -40,7 +40,7 @@ func (api *Router) genreRandomSongs() http.HandlerFunc {
 		opts := parseRandomPlaylistOptions(r)
 
 		ctx := r.Context()
-		candidates, err := api.ds.MediaFile(ctx).GetRandom(model.QueryOptions{
+		candidates, err := api.ds.MediaFile().GetRandom(ctx, model.QueryOptions{
 			Filters: And{genreIDFilter(genreID), Eq{"missing": false}},
 			Max:     opts.count * genrePlaylistOverfetchFactor,
 		})

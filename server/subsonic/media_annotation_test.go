@@ -2,16 +2,19 @@ package subsonic
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"time"
 
 	"github.com/navidrome/navidrome/core/scrobbler"
+	"github.com/navidrome/navidrome/db"
 	"github.com/navidrome/navidrome/model"
 	"github.com/navidrome/navidrome/model/request"
+	"github.com/navidrome/navidrome/persistence"
+	"github.com/navidrome/navidrome/persistence/persistencetest"
 	"github.com/navidrome/navidrome/server/events"
 	"github.com/navidrome/navidrome/server/subsonic/responses"
-	"github.com/navidrome/navidrome/tests"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 )
@@ -23,9 +26,26 @@ var _ = Describe("MediaAnnotationController", func() {
 	var eventBroker *fakeEventBroker
 	var ctx context.Context
 
+	var userCtx context.Context
+
+	// putOwnedPlaylist stores u1's playlist pl-1, which the specs annotate as u1.
+	putOwnedPlaylist := func() {
+		GinkgoHelper()
+		owner := model.User{ID: "u1", UserName: "u1"}
+		putUsers(ctx, ds, owner)
+		userCtx = request.WithUser(ctx, owner)
+		Expect(ds.Playlist().Put(userCtx, &model.Playlist{ID: "pl-1", Name: "My Playlist", OwnerID: "u1"})).To(Succeed())
+	}
+	storedPlaylist := func() *model.Playlist {
+		GinkgoHelper()
+		pls, err := ds.Playlist().Get(userCtx, "pl-1")
+		Expect(err).ToNot(HaveOccurred())
+		return pls
+	}
+
 	BeforeEach(func() {
-		ctx = context.Background()
-		ds = &tests.MockDataStore{}
+		ctx = GinkgoT().Context()
+		ds = persistence.New(db.Db())
 		playTracker = &fakePlayTracker{}
 		eventBroker = &fakeEventBroker{}
 		router = New(ds, nil, nil, nil, nil, nil, nil, eventBroker, nil, playTracker, nil, nil, nil, nil, nil, nil, nil, nil)
@@ -76,16 +96,27 @@ var _ = Describe("MediaAnnotationController", func() {
 
 		Context("with a mix of music and podcast episode ids", func() {
 			var notifier *fakePodcastNotifier
+			var listener model.User
+
+			// podReq builds a request from a regular user subscribed to the episode's channel, the
+			// only podcast episodes a non-admin can see.
+			podReq := func(queryParams ...string) *http.Request {
+				r := newGetRequest(queryParams...)
+				return r.WithContext(request.WithUser(r.Context(), listener))
+			}
 
 			BeforeEach(func() {
 				notifier = &fakePodcastNotifier{}
 				router.podcastNotifier = notifier
-				_ = ds.PodcastChannel(ctx).Put(&model.PodcastChannel{ID: "ch1", Title: "My Channel"})
-				_ = ds.PodcastEpisode(ctx).Put(&model.PodcastEpisode{ID: "ep1", ChannelID: "ch1", Title: "Episode One"})
+				Expect(ds.PodcastChannel().Put(ctx, &model.PodcastChannel{ID: "ch1", Title: "My Channel", Url: "https://example.com/feed.xml"})).To(Succeed())
+				listener = model.User{ID: "listener", UserName: "listener"}
+				putUsers(ctx, ds, listener)
+				Expect(ds.PodcastSubscription().Put(ctx, &model.PodcastSubscription{ID: "sub1", ChannelID: "ch1", UserID: listener.ID})).To(Succeed())
+				Expect(ds.PodcastEpisode().Put(ctx, &model.PodcastEpisode{ID: "ep1", ChannelID: "ch1", Title: "Episode One", Guid: "guid-ep1", EnclosureUrl: "https://example.com/ep1.mp3"})).To(Succeed())
 			})
 
 			It("routes the podcast id to the podcast notifier instead of the music scrobbler", func() {
-				r := newGetRequest("id=12", "id=ep1")
+				r := podReq("id=12", "id=ep1")
 
 				_, err := router.Scrobble(r)
 
@@ -98,19 +129,19 @@ var _ = Describe("MediaAnnotationController", func() {
 			})
 
 			It("does not count an episode again once it has been played", func() {
-				_, err := router.Scrobble(newGetRequest("id=ep1"))
+				_, err := router.Scrobble(podReq("id=ep1"))
 				Expect(err).ToNot(HaveOccurred())
-				_, err = router.Scrobble(newGetRequest("id=ep1"))
+				_, err = router.Scrobble(podReq("id=ep1"))
 				Expect(err).ToNot(HaveOccurred())
 
-				episode, err := ds.PodcastEpisode(ctx).Get("ep1")
+				episode, err := ds.PodcastEpisode().Get(request.WithUser(ctx, listener), "ep1")
 				Expect(err).ToNot(HaveOccurred())
 				Expect(episode.PlayCount).To(Equal(int64(1)))
 				Expect(notifier.Played).To(HaveLen(1))
 			})
 
 			It("submits nothing to the music scrobbler when every id is a podcast episode", func() {
-				r := newGetRequest("id=ep1")
+				r := podReq("id=ep1")
 
 				_, err := router.Scrobble(r)
 
@@ -123,7 +154,7 @@ var _ = Describe("MediaAnnotationController", func() {
 		Context("submission=false", func() {
 			var req *http.Request
 			BeforeEach(func() {
-				_ = ds.MediaFile(ctx).Put(&model.MediaFile{ID: "12"})
+				persistencetest.PutMediaFiles(ctx, ds, model.MediaFile{ID: "12"})
 				ctx = request.WithPlayer(ctx, model.Player{ID: "player-1"})
 				req = newGetRequest("id=12", "submission=false")
 				req = req.WithContext(ctx)
@@ -149,24 +180,32 @@ var _ = Describe("MediaAnnotationController", func() {
 	})
 
 	Describe("UserTags (AI) / MyTags (human) source isolation", func() {
-		var tagRepo *fakeMediaFileTagRepo
+		var tagCtx context.Context
+
+		// tagReq builds a request from the admin who wrote every tag: AI tags are shared admin
+		// data, My Tags belong to whoever wrote them.
+		tagReq := func(queryParams ...string) *http.Request {
+			r := newGetRequest(queryParams...)
+			return r.WithContext(request.WithUser(r.Context(), model.User{ID: "admin-1", UserName: "admin", IsAdmin: true}))
+		}
 
 		BeforeEach(func() {
-			tagRepo = &fakeMediaFileTagRepo{}
-			ds.(*tests.MockDataStore).MockedMediaFileTag = tagRepo
+			admin := model.User{ID: "admin-1", UserName: "admin", IsAdmin: true}
+			putUsers(ctx, ds, admin)
+			tagCtx = request.WithUser(ctx, admin)
 
-			_ = ds.MediaFile(ctx).Put(&model.MediaFile{ID: "ai-song"})
-			_ = ds.MediaFile(ctx).Put(&model.MediaFile{ID: "user-song"})
+			persistencetest.PutMediaFiles(tagCtx, ds, model.MediaFile{ID: "ai-song"}, model.MediaFile{ID: "user-song"})
 
 			// Same tag name ("rock") applied by both sources, on different songs -
 			// exercises that neither family leaks into the other's results.
-			_ = tagRepo.TagSong("ai-song", "rock", model.MediaFileTagSourceAI)
-			_ = tagRepo.TagSong("user-song", "rock", model.MediaFileTagSourceUser)
-			_ = tagRepo.TagSong("user-song", "workout", model.MediaFileTagSourceUser)
+			tagRepo := ds.MediaFileTag()
+			Expect(tagRepo.TagSong(tagCtx, "ai-song", "rock", model.MediaFileTagSourceAI)).To(Succeed())
+			Expect(tagRepo.TagSong(tagCtx, "user-song", "rock", model.MediaFileTagSourceUser)).To(Succeed())
+			Expect(tagRepo.TagSong(tagCtx, "user-song", "workout", model.MediaFileTagSourceUser)).To(Succeed())
 		})
 
 		It("GetAllUserTags only returns AI-sourced tag names", func() {
-			r := newGetRequest()
+			r := tagReq()
 			resp, err := router.GetAllUserTags(r)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -174,7 +213,7 @@ var _ = Describe("MediaAnnotationController", func() {
 		})
 
 		It("GetAllMyTags only returns user-sourced tag names", func() {
-			r := newGetRequest()
+			r := tagReq()
 			resp, err := router.GetAllMyTags(r)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -183,7 +222,7 @@ var _ = Describe("MediaAnnotationController", func() {
 		})
 
 		It("GetSongsByUserTag for a name used in both sources only returns the AI-tagged song", func() {
-			r := newGetRequest("tag=rock")
+			r := tagReq("tag=rock")
 			resp, err := router.GetSongsByUserTag(r)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -192,7 +231,7 @@ var _ = Describe("MediaAnnotationController", func() {
 		})
 
 		It("GetSongsByMyTag for a name used in both sources only returns the user-tagged song", func() {
-			r := newGetRequest("tag=rock")
+			r := tagReq("tag=rock")
 			resp, err := router.GetSongsByMyTag(r)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -202,8 +241,9 @@ var _ = Describe("MediaAnnotationController", func() {
 		})
 
 		It("GetAllMyTags returns a valid empty response, not an error, when there are no user tags", func() {
-			tagRepo.tags = nil
-			r := newGetRequest()
+			Expect(ds.MediaFileTag().UntagSong(tagCtx, "user-song", "rock")).To(Succeed())
+			Expect(ds.MediaFileTag().UntagSong(tagCtx, "user-song", "workout")).To(Succeed())
+			r := tagReq()
 			resp, err := router.GetAllMyTags(r)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -212,7 +252,7 @@ var _ = Describe("MediaAnnotationController", func() {
 		})
 
 		It("GetSongsByMyTag returns a valid empty response, not an error, for an unknown tag", func() {
-			r := newGetRequest("tag=does-not-exist")
+			r := tagReq("tag=does-not-exist")
 			resp, err := router.GetSongsByMyTag(r)
 
 			Expect(err).ToNot(HaveOccurred())
@@ -221,7 +261,7 @@ var _ = Describe("MediaAnnotationController", func() {
 		})
 
 		It("GetSongsByMyTag requires the tag parameter", func() {
-			r := newGetRequest()
+			r := tagReq()
 			_, err := router.GetSongsByMyTag(r)
 
 			Expect(err).To(HaveOccurred())
@@ -313,50 +353,89 @@ var _ = Describe("MediaAnnotationController", func() {
 	})
 
 	Describe("Star/Unstar playlists", func() {
-		var plRepo *tests.MockPlaylistRepo
-
 		BeforeEach(func() {
-			plRepo = tests.CreateMockPlaylistRepo()
-			plRepo.SetData(model.Playlists{{ID: "pl-1", Name: "My Playlist", OwnerID: "u1"}})
-			ds.(*tests.MockDataStore).MockedPlaylist = plRepo
+			putOwnedPlaylist()
 		})
 
 		It("stars a playlist by dispatching to the Playlist repo", func() {
-			r := newGetRequest("id=pl-1")
+			r := newGetRequest("id=pl-1").WithContext(userCtx)
 
 			_, err := router.Star(r)
 
 			Expect(err).ToNot(HaveOccurred())
-			Expect(plRepo.Starred).To(HaveKeyWithValue("pl-1", true))
+			Expect(storedPlaylist().Starred).To(BeTrue())
 		})
 
 		It("unstars a playlist by dispatching to the Playlist repo", func() {
-			r := newGetRequest("id=pl-1")
+			Expect(ds.Playlist().SetStar(userCtx, true, "pl-1")).To(Succeed())
+			r := newGetRequest("id=pl-1").WithContext(userCtx)
 
 			_, err := router.Unstar(r)
 
 			Expect(err).ToNot(HaveOccurred())
-			Expect(plRepo.Starred).To(HaveKeyWithValue("pl-1", false))
+			Expect(storedPlaylist().Starred).To(BeFalse())
 		})
 	})
 
 	Describe("SetRating playlists", func() {
-		var plRepo *tests.MockPlaylistRepo
-
 		BeforeEach(func() {
-			plRepo = tests.CreateMockPlaylistRepo()
-			plRepo.SetData(model.Playlists{{ID: "pl-1", Name: "My Playlist", OwnerID: "u1"}})
-			ds.(*tests.MockDataStore).MockedPlaylist = plRepo
+			putOwnedPlaylist()
 		})
 
 		It("rates a playlist by dispatching to the Playlist repo", func() {
-			r := newGetRequest("id=pl-1", "rating=4")
+			r := newGetRequest("id=pl-1", "rating=4").WithContext(userCtx)
 
 			_, err := router.SetRating(r)
 
 			Expect(err).ToNot(HaveOccurred())
-			Expect(plRepo.Ratings).To(HaveKeyWithValue("pl-1", 4))
+			Expect(storedPlaylist().Rating).To(Equal(4))
 		})
+	})
+
+	Describe("SetRating range validation", func() {
+		BeforeEach(func() {
+			putOwnedPlaylist()
+		})
+
+		DescribeTable("rejects ratings outside the 0-5 range allowed by the Subsonic spec",
+			func(rating string) {
+				_, err := router.SetRating(newGetRequest("id=pl-1", "rating=4").WithContext(userCtx))
+				Expect(err).ToNot(HaveOccurred())
+
+				r := newGetRequest("id=pl-1", "rating="+rating).WithContext(userCtx)
+
+				_, err = router.SetRating(r)
+
+				Expect(err).To(MatchError(errSubsonic))
+				var subErr subError
+				Expect(errors.As(err, &subErr)).To(BeTrue())
+				Expect(subErr.code).To(Equal(responses.ErrorGeneric))
+				Expect(storedPlaylist().Rating).To(Equal(4))
+			},
+			Entry("above maximum", "6"),
+			Entry("well above maximum", "1000"),
+			Entry("negative", "-3"),
+			// These wrap to 0 and 5 when narrowed to a 32-bit int.
+			Entry("2^32 (wraps to 0 on 32-bit)", "4294967296"),
+			Entry("2^32+5 (wraps to 5 on 32-bit)", "4294967301"),
+		)
+
+		DescribeTable("accepts ratings inside the 0-5 range",
+			func(rating int) {
+				if rating == 0 {
+					Expect(ds.Playlist().SetRating(userCtx, 4, "pl-1")).To(Succeed())
+				}
+				r := newGetRequest("id=pl-1", fmt.Sprintf("rating=%d", rating)).WithContext(userCtx)
+
+				_, err := router.SetRating(r)
+
+				Expect(err).ToNot(HaveOccurred())
+				Expect(storedPlaylist().Rating).To(Equal(rating))
+			},
+			Entry("zero clears the rating", 0),
+			Entry("middle of the range", 3),
+			Entry("maximum", 5),
+		)
 	})
 
 	Describe("Star with an unresolvable id", func() {
@@ -437,68 +516,3 @@ func (f *fakeEventBroker) SendBroadcastMessage(_ context.Context, event events.E
 }
 
 var _ events.Broker = (*fakeEventBroker)(nil)
-
-// fakeMediaFileTagRepo is an in-memory model.MediaFileTagRepository double,
-// used to verify the UserTag (AI) / MyTag (human) Subsonic endpoint families
-// never leak into each other's results.
-type fakeMediaFileTagRepo struct {
-	tags []model.MediaFileTag
-}
-
-func (f *fakeMediaFileTagRepo) TagSong(mediaFileID, tagName, source string) error {
-	f.tags = append(f.tags, model.MediaFileTag{MediaFileID: mediaFileID, TagName: tagName, Source: source})
-	return nil
-}
-
-func (f *fakeMediaFileTagRepo) UntagSong(mediaFileID, tagName string) error {
-	filtered := f.tags[:0]
-	for _, t := range f.tags {
-		if t.MediaFileID == mediaFileID && t.TagName == tagName {
-			continue
-		}
-		filtered = append(filtered, t)
-	}
-	f.tags = filtered
-	return nil
-}
-
-func (f *fakeMediaFileTagRepo) TagsForSong(mediaFileID, source string) ([]string, error) {
-	var names []string
-	for _, t := range f.tags {
-		if t.MediaFileID == mediaFileID && (source == "" || t.Source == source) {
-			names = append(names, t.TagName)
-		}
-	}
-	return names, nil
-}
-
-func (f *fakeMediaFileTagRepo) AllTagNames(source string) ([]string, error) {
-	seen := map[string]bool{}
-	var names []string
-	for _, t := range f.tags {
-		if source != "" && t.Source != source {
-			continue
-		}
-		if !seen[t.TagName] {
-			seen[t.TagName] = true
-			names = append(names, t.TagName)
-		}
-	}
-	return names, nil
-}
-
-func (f *fakeMediaFileTagRepo) SongIDsForTag(tagName, source string) ([]string, error) {
-	var ids []string
-	for _, t := range f.tags {
-		if t.TagName == tagName && (source == "" || t.Source == source) {
-			ids = append(ids, t.MediaFileID)
-		}
-	}
-	return ids, nil
-}
-
-func (f *fakeMediaFileTagRepo) TagCounts(_ string) ([]model.TagCount, error) {
-	return nil, nil
-}
-
-var _ model.MediaFileTagRepository = (*fakeMediaFileTagRepo)(nil)

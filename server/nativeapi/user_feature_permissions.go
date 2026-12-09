@@ -11,7 +11,7 @@ import (
 	"github.com/navidrome/navidrome/model"
 )
 
-// User-feature-permission association endpoints (admin only)
+// addUserFeaturePermissionsRoute adds the user-feature-permission association endpoints (admin only).
 func (api *Router) addUserFeaturePermissionsRoute(r chi.Router) {
 	r.Route("/user/{id}/featurePermissions", func(r chi.Router) {
 		r.Use(parseUserIDMiddleware)

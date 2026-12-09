@@ -18,11 +18,11 @@ import (
 // mirroring PlaylistGridSamples.
 const FolderGridSamples = 4
 
-// resolveFolder walks conf.Server.CoverArtPriority the same way a library folder's cover art
+// resolveFolder walks conf.Server().CoverArtPriority the same way a library folder's cover art
 // always has, falling back to a generated 2x2 grid sampled from the folder's own albums (by track
 // order, not randomly - a folder's contents are usually already meaningfully ordered).
 func (r *resolver) resolveFolder(ctx context.Context, folderID string) (resolution, error) {
-	f, err := r.ds.Folder(ctx).Get(folderID)
+	f, err := r.ds.Folder().Get(ctx, folderID)
 	if err != nil {
 		return resolution{}, err
 	}
@@ -39,7 +39,7 @@ func (r *resolver) resolveFolder(ctx context.Context, folderID string) (resoluti
 	slices.SortFunc(imgFiles, compareImageFiles)
 
 	chain := chainState{trace: traceFrom(ctx)}
-	priority := strings.ToLower(conf.Server.CoverArtPriority)
+	priority := strings.ToLower(conf.Server().CoverArtPriority)
 	for pattern := range strings.SplitSeq(priority, ",") {
 		pattern = strings.TrimSpace(pattern)
 		if err := ctx.Err(); err != nil {
@@ -76,7 +76,7 @@ func (r *resolver) resolveFolder(ctx context.Context, folderID string) (resoluti
 
 // resolveFolderEmbedded tries the first non-missing track's own embedded art as the folder's art.
 func (r *resolver) resolveFolderEmbedded(ctx context.Context, lib libraryView, f model.Folder) (resolution, bool) {
-	tracks, err := r.ds.MediaFile(ctx).GetAll(model.QueryOptions{
+	tracks, err := r.ds.MediaFile().GetAll(ctx, model.QueryOptions{
 		Filters: Eq{"folder_id": f.ID, "media_file.missing": false},
 		Max:     1,
 	})
@@ -90,7 +90,7 @@ func (r *resolver) resolveFolderEmbedded(ctx context.Context, lib libraryView, f
 // folder hierarchy) and tiles their own covers into a 2x2 grid, the same fallback a playlist with
 // no cover of its own gets.
 func (r *resolver) resolveFolderGrid(ctx context.Context, f model.Folder) (resolution, error) {
-	tracks, err := r.ds.MediaFile(ctx).GetAll(model.QueryOptions{
+	tracks, err := r.ds.MediaFile().GetAll(ctx, model.QueryOptions{
 		Filters: And{persistence.FolderTreeFilter(f.ID), Eq{"media_file.missing": false}},
 		Max:     100, // enough tracks to find diverse albums
 	})

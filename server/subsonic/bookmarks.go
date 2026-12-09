@@ -18,11 +18,11 @@ func (api *Router) GetBookmarks(r *http.Request) (*responses.Subsonic, error) {
 	ctx := r.Context()
 	user, _ := request.UserFrom(ctx)
 
-	songBookmarks, err := api.ds.MediaFile(ctx).GetBookmarks()
+	songBookmarks, err := api.ds.MediaFile().GetBookmarks(ctx)
 	if err != nil {
 		return nil, err
 	}
-	episodeBookmarks, err := api.ds.PodcastEpisode(ctx).GetBookmarks()
+	episodeBookmarks, err := api.ds.PodcastEpisode().GetBookmarks(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -71,7 +71,7 @@ func (api *Router) CreateBookmark(r *http.Request) (*responses.Subsonic, error) 
 	if err != nil {
 		return nil, err
 	}
-	if err := repo.AddBookmark(id, comment, position); err != nil {
+	if err := repo.AddBookmark(ctx, id, comment, position); err != nil {
 		return nil, err
 	}
 
@@ -95,7 +95,7 @@ func (api *Router) DeleteBookmark(r *http.Request) (*responses.Subsonic, error) 
 	if err != nil {
 		return nil, err
 	}
-	if err := repo.DeleteBookmark(id); err != nil {
+	if err := repo.DeleteBookmark(ctx, id); err != nil {
 		return nil, err
 	}
 	return newResponse(), nil
@@ -107,11 +107,11 @@ func (api *Router) DeleteBookmark(r *http.Request) (*responses.Subsonic, error) 
 // through. IDs carry no embedded type marker (see model/get_entity.go), so this tries each
 // bookmarkable type's Get in turn.
 func (api *Router) resolveBookmarkable(ctx context.Context, id string) (any, model.BookmarkableRepository, error) {
-	if mf, err := api.ds.MediaFile(ctx).Get(id); err == nil {
-		return *mf, api.ds.MediaFile(ctx), nil
+	if mf, err := api.ds.MediaFile().Get(ctx, id); err == nil {
+		return *mf, api.ds.MediaFile(), nil
 	}
-	if ep, err := api.ds.PodcastEpisode(ctx).Get(id); err == nil {
-		return *ep, api.ds.PodcastEpisode(ctx), nil
+	if ep, err := api.ds.PodcastEpisode().Get(ctx, id); err == nil {
+		return *ep, api.ds.PodcastEpisode(), nil
 	}
 	return nil, nil, model.ErrNotFound
 }
@@ -119,9 +119,9 @@ func (api *Router) resolveBookmarkable(ctx context.Context, id string) (any, mod
 func (api *Router) GetPlayQueue(r *http.Request) (*responses.Subsonic, error) {
 	user, _ := request.UserFrom(r.Context())
 
-	repo := api.ds.PlayQueue(r.Context())
-	pq, err := repo.RetrieveWithMediaFiles(user.ID)
-	if err != nil && !errors.Is(err, model.ErrNotFound) {
+	repo := api.ds.PlayQueue()
+	pq, err := repo.RetrieveWithMediaFiles(r.Context(), user.ID)
+	if err != nil && !errors.Is(err, model.ErrNotFound) && !errors.Is(err, model.ErrIncompleteQueue) {
 		return nil, err
 	}
 	if pq == nil || len(pq.Items) == 0 {
@@ -179,8 +179,8 @@ func (api *Router) SavePlayQueue(r *http.Request) (*responses.Subsonic, error) {
 		UpdatedAt: time.Time{},
 	}
 
-	repo := api.ds.PlayQueue(r.Context())
-	err := repo.Store(pq)
+	repo := api.ds.PlayQueue()
+	err := repo.Store(r.Context(), pq)
 	if err != nil {
 		return nil, err
 	}
@@ -190,9 +190,9 @@ func (api *Router) SavePlayQueue(r *http.Request) (*responses.Subsonic, error) {
 func (api *Router) GetPlayQueueByIndex(r *http.Request) (*responses.Subsonic, error) {
 	user, _ := request.UserFrom(r.Context())
 
-	repo := api.ds.PlayQueue(r.Context())
-	pq, err := repo.RetrieveWithMediaFiles(user.ID)
-	if err != nil && !errors.Is(err, model.ErrNotFound) {
+	repo := api.ds.PlayQueue()
+	pq, err := repo.RetrieveWithMediaFiles(r.Context(), user.ID)
+	if err != nil && !errors.Is(err, model.ErrNotFound) && !errors.Is(err, model.ErrIncompleteQueue) {
 		return nil, err
 	}
 	if pq == nil || len(pq.Items) == 0 {
@@ -254,8 +254,8 @@ func (api *Router) SavePlayQueueByIndex(r *http.Request) (*responses.Subsonic, e
 		UpdatedAt: time.Time{},
 	}
 
-	repo := api.ds.PlayQueue(r.Context())
-	err = repo.Store(pq)
+	repo := api.ds.PlayQueue()
+	err = repo.Store(r.Context(), pq)
 	if err != nil {
 		return nil, err
 	}

@@ -65,7 +65,8 @@ compatibility, same plugin system. This fork just adds:
 All of the above is in both `:stable` and `:develop`. Anything newer is marked *(develop only)* until the next release —
 see [Getting navidrome-experimental](#getting-navidrome-experimental) below for what the two tags mean.
 
-Kept in sync with upstream: currently based on [Navidrome v0.64.2](https://github.com/navidrome/navidrome/releases/tag/v0.64.2),
+Kept in sync with upstream: `:develop` is currently based on [Navidrome v0.65.0](https://github.com/navidrome/navidrome/releases/tag/v0.65.0)
+and `:stable` on [v0.64.2](https://github.com/navidrome/navidrome/releases/tag/v0.64.2) until the next release,
 merged in directly rather than maintained as a standalone patch set. Syncs happen periodically, not on a fixed
 schedule — check the [releases page](https://github.com/RFLundgren/navidrome_experimental/releases) for this fork's
 own tagged checkpoints (e.g. `v0.64.2-experimental.1`), which pin the exact upstream baseline plus the fork-specific
@@ -103,8 +104,9 @@ Already running official Navidrome? From **version 0.64.2 or older**, point your
 `ghcr.io/rflundgren/navidrome_experimental:stable`, keep your `/data` volume, and run
 `docker compose pull && docker compose up -d`. You need `v0.64.2-experimental.2` or newer of this fork.
 
-> **From official Navidrome 0.65.0 or newer, you can't switch yet.** This fork is based on 0.64.2, so the server
-> refuses to start and leaves your database as it was.
+> **From official Navidrome 0.65.0**, use the `:develop` tag for now (`:stable` is still based on 0.64.2, so it refuses
+> to start on a 0.65.0 database and leaves it as it was). `:stable` will accept 0.65.0 databases from the next release.
+> A database from an official version newer than 0.65.0 is refused the same way.
 
 Back up your `/data` folder before switching or updating. Database upgrades can't easily be undone.
 
