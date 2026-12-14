@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"math/rand/v2"
 	"net/http"
 	"slices"
 	"time"
@@ -18,6 +17,7 @@ import (
 	"github.com/navidrome/navidrome/model/request"
 	"github.com/navidrome/navidrome/server/events"
 	"github.com/navidrome/navidrome/server/subsonic/responses"
+	"github.com/navidrome/navidrome/utils/random"
 	"github.com/navidrome/navidrome/utils/req"
 	"github.com/navidrome/navidrome/utils/slice"
 )
@@ -335,7 +335,10 @@ func (api *Router) GetSongsByUserTag(r *http.Request) (*responses.Subsonic, erro
 		total := int32(len(ids))
 		result.TotalCount = &total
 		if p.BoolOr("random", false) {
-			rand.Shuffle(len(ids), func(i, j int) { ids[i], ids[j] = ids[j], ids[i] }) //nolint:gosec // sampling songs, not a secret
+			for i := len(ids) - 1; i > 0; i-- {
+				j := int(random.Int64N(i + 1))
+				ids[i], ids[j] = ids[j], ids[i]
+			}
 		} else {
 			slices.Sort(ids)
 		}
