@@ -204,6 +204,7 @@
         "rating": "Rating",
         "genre": "Genre",
         "role": "Role",
+        "starred_at": "Favorited",
         "missing": "Missing"
       },
       "roles": {
@@ -392,6 +393,7 @@
         "all": "Download all episodes"
       },
       "search": "Search",
+      "refreshError": "Last refresh failed",
       "searchPlaceholder": "Search for a podcast by name",
       "noSearchResults": "No podcasts found",
       "subscribe": "Subscribe",

@@ -10,6 +10,7 @@ import { all, fork } from 'redux-saga/effects'
 import { adminReducer, adminSaga, USER_LOGOUT } from 'react-admin'
 import throttle from 'lodash.throttle'
 import { loadState, saveState } from './persistState'
+import { migrateListView } from '../reducers/listView'
 
 const createAdminStore = ({
   authProvider,
@@ -40,7 +41,7 @@ const createAdminStore = ({
       })) ||
     compose
 
-  const persistedState = loadState()
+  const persistedState = migrateListView(loadState())
   if (persistedState?.player?.savedPlayIndex) {
     persistedState.player.playIndex = persistedState.player.savedPlayIndex
   }
@@ -64,7 +65,7 @@ const createAdminStore = ({
           savedPlayIndex,
           mode,
         }))(state.player),
-        albumView: state.albumView,
+        listView: state.listView,
         folderView: state.folderView,
         settings: state.settings,
       })

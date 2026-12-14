@@ -1,4 +1,4 @@
-import { cloneElement, useRef } from 'react'
+import { useRef } from 'react'
 import { useSelector } from 'react-redux'
 import { Redirect, useLocation } from 'react-router-dom'
 import {
@@ -24,7 +24,8 @@ import {
   Title,
   useAlbumsPerPage,
   useResourceRefresh,
-  useScrollRestoration,
+  ScrollRestorer,
+  useIsGridView,
   useSetToggleableFields,
 } from '../common'
 import AlbumListActions from './AlbumListActions'
@@ -41,13 +42,6 @@ import AlbumInfo from './AlbumInfo'
 import ExpandInfoDialog from '../dialogs/ExpandInfoDialog'
 import { humanize } from 'inflection'
 import { makeStyles } from '@material-ui/core/styles'
-
-// Waits for rows: restoring into an unrendered list leaves the page too short to hold the offset.
-const ScrollRestorer = ({ children, ...rest }) => {
-  const { loaded, total } = useListContext()
-  useScrollRestoration(loaded && total > 0)
-  return cloneElement(children, rest)
-}
 
 const useStyles = makeStyles({
   chip: {
@@ -202,7 +196,7 @@ const randomStartingSeed = Math.random().toString()
 const AlbumList = (props) => {
   const { width } = props
   const shownSeed = useRef(null)
-  const albumView = useSelector((state) => state.albumView)
+  const grid = useIsGridView('album')
   const [perPage, perPageOptions] = useAlbumsPerPage(width)
   const location = useLocation()
   const version = useVersion()
@@ -271,7 +265,7 @@ const AlbumList = (props) => {
         title={<AlbumListTitle albumListType={albumListType} />}
       >
         <ScrollRestorer>
-          {albumView.grid ? (
+          {grid ? (
             <AlbumGridView
               albumListType={albumListType}
               seed={seed}
