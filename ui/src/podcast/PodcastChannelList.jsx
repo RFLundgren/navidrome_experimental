@@ -13,9 +13,27 @@ import {
   useRefresh,
   useTranslate,
 } from 'react-admin'
-import { Avatar, Box, makeStyles, Typography } from '@material-ui/core'
+import {
+  Avatar,
+  Box,
+  makeStyles,
+  Typography,
+  useMediaQuery,
+  withWidth,
+} from '@material-ui/core'
 import MicIcon from '@material-ui/icons/Mic'
-import { List, Title } from '../common'
+import {
+  GridSortMenu,
+  List,
+  ListViewToggler,
+  ScrollRestorer,
+  Title,
+  ToggleFieldsMenu,
+  useIsGridView,
+  PerPageWithin,
+  useViewPaging,
+} from '../common'
+import PodcastGridView from './PodcastGridView'
 import subsonic from '../subsonic'
 import config from '../config'
 import TopFeedsSuggestions from './TopFeedsSuggestions'
@@ -42,6 +60,12 @@ const PodcastChannelFilter = (props) => (
   </Filter>
 )
 
+const sortOptions = [
+  { field: 'title', order: 'ASC' },
+  { field: 'status', order: 'ASC' },
+  { field: 'lastCheckedAt', order: 'DESC' },
+].map((o) => ({ ...o, label: `resources.podcastChannel.fields.${o.field}` }))
+
 const PodcastChannelListActions = ({
   className,
   filters,
@@ -52,11 +76,23 @@ const PodcastChannelListActions = ({
   ...rest
 }) => {
   const translate = useTranslate()
+  const isNotSmall = useMediaQuery((theme) => theme.breakpoints.up('sm'))
+  const grid = useIsGridView('podcastChannel')
   return (
     <TopToolbar className={className} {...sanitizeListRestProps(rest)}>
       <CreateButton basePath="/podcastChannel">
         {translate('ra.action.create')}
       </CreateButton>
+      {grid && <GridSortMenu options={sortOptions} />}
+      {isNotSmall ? (
+        <ToggleFieldsMenu
+          resource="podcastChannel"
+          topbarComponent={ListViewToggler}
+          hideColumns={grid}
+        />
+      ) : (
+        <ListViewToggler resource="podcastChannel" showTitle={false} />
+      )}
     </TopToolbar>
   )
 }
@@ -102,9 +138,14 @@ const EmptyPodcastList = ({ basePath }) => {
   )
 }
 
-const PodcastChannelList = ({ permissions, ...props }) => {
+const PodcastChannelList = ({ permissions, width, ...props }) => {
   const translate = useTranslate()
   const isAdmin = permissions === 'admin'
+  const { grid, listProps, allowed, fallback } = useViewPaging(
+    'podcastChannel',
+    width,
+    25,
+  )
 
   return (
     <List
@@ -113,31 +154,42 @@ const PodcastChannelList = ({ permissions, ...props }) => {
       title={<Title title={translate('menu.podcasts')} />}
       sort={{ field: 'title', order: 'ASC' }}
       hasCreate
+      bulkActionButtons={grid ? false : undefined}
       actions={<PodcastChannelListActions />}
       filters={<PodcastChannelFilter />}
       empty={<EmptyPodcastList />}
-      perPage={25}
+      {...listProps}
     >
-      <Datagrid rowClick="show">
-        <CoverArtField source="id" sortable={false} />
-        <TextField source="title" />
-        <TextField source="status" />
-        <FunctionField
-          source="downloadPolicy"
-          sortable={false}
-          render={(record) =>
-            record.subscription
-              ? translate(
-                  `resources.podcastChannel.downloadPolicy.${record.subscription.downloadPolicy}`,
-                )
-              : null
-          }
-        />
-        <DateField source="lastCheckedAt" showTime />
-        {isAdmin && <EditButton />}
-      </Datagrid>
+      <PerPageWithin allowed={allowed} fallback={fallback}>
+        {grid ? (
+          <ScrollRestorer>
+            <PodcastGridView isAdmin={isAdmin} />
+          </ScrollRestorer>
+        ) : (
+          <Datagrid rowClick="show">
+            <CoverArtField source="id" sortable={false} />
+            <TextField source="title" />
+            <TextField source="status" />
+            <FunctionField
+              source="downloadPolicy"
+              sortable={false}
+              render={(record) =>
+                record.subscription
+                  ? translate(
+                      `resources.podcastChannel.downloadPolicy.${record.subscription.downloadPolicy}`,
+                    )
+                  : null
+              }
+            />
+            <DateField source="lastCheckedAt" showTime />
+            {isAdmin && <EditButton />}
+          </Datagrid>
+        )}
+      </PerPageWithin>
     </List>
   )
 }
 
-export default PodcastChannelList
+const PodcastChannelListWithWidth = withWidth()(PodcastChannelList)
+
+export default PodcastChannelListWithWidth

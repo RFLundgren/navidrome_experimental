@@ -17,16 +17,18 @@ const getPerPageOptions = (width) => {
   return options.map((v) => v * 6)
 }
 
-export const useAlbumsPerPage = (width) => {
+export const useGridPerPage = (resource, width) => {
   const options = getPerPageOptions(width)
   const sessionPerPage = useSelector(
-    (state) => state?.admin.resources?.album?.list?.params?.perPage,
+    (state) => state?.admin.resources?.[resource]?.list?.params?.perPage,
   )
   // Use the session value only when it's valid for the current width, so a
   // size picked at a wider breakpoint can't leave an out-of-range selector.
   const perPage = options.includes(sessionPerPage)
     ? sessionPerPage
-    : getStoredPerPage('album', options, getPerPage(width))
+    : getStoredPerPage(resource, options, getPerPage(width))
 
   return [perPage, options]
 }
+
+export const useAlbumsPerPage = (width) => useGridPerPage('album', width)
