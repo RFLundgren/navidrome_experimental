@@ -305,6 +305,8 @@ type pluginsOptions struct {
 	AutoReload      bool
 	LogLevel        string
 	MaxTaskDuration time.Duration
+	// HTTPMaxResponseSize caps the body of a response to a plugin's HTTP request, e.g. "32MiB"
+	HTTPMaxResponseSize string
 }
 
 type extAuthOptions struct {
@@ -467,6 +469,7 @@ func Load(noConfigDump bool) {
 			consts.RecentlyAddedByScan, consts.RecentlyAddedByBirth, consts.RecentlyAddedByModTime),
 		validateByteSize("MaxImageUploadSize", s.MaxImageUploadSize),
 		validateByteSize("MaxImageSize", s.MaxImageSize),
+		validateByteSize("Plugins.HTTPMaxResponseSize", s.Plugins.HTTPMaxResponseSize),
 		validateURL("ExtAuth.LogoutURL", s.ExtAuth.LogoutURL),
 	)
 	if err != nil {
@@ -1162,6 +1165,7 @@ func setViperDefaults() {
 	viper.SetDefault("plugins.autoreload", false)
 	viper.SetDefault("plugins.loglevel", "")
 	viper.SetDefault("plugins.maxtaskduration", time.Hour)
+	viper.SetDefault("plugins.httpmaxresponsesize", consts.DefaultPluginHTTPMaxResponseSize)
 
 	// DevFlags. These are used to enable/disable debugging and incomplete features
 	viper.SetDefault("devlogsourceline", false)

@@ -116,8 +116,12 @@ func (r *mediaFileTagRepository) SongIDsForTag(ctx context.Context, tagName, sou
 		return []string{}, nil
 	}
 	cond := bySourceIfSet(And{aggregateOwnerCond(source, loggedUser(ctx).ID), Eq{"tag_name": tagName}}, source)
-	sel := r.newSelect(ctx).Columns("media_file_id").
+	// Only songs the caller can load, each once even when several admins tagged it, so that
+	// counting and paging the result matches what it fetches.
+	sel := r.newSelect(ctx).Distinct().Columns("media_file_id").
+		Join("media_file mf ON mf.id = media_file_tag.media_file_id").
 		Where(cond)
+	sel = r.applyLibraryFilter(ctx, sel, "mf")
 	var res []string
 	err := r.queryAllSlice(ctx, sel, &res)
 	return res, err

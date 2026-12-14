@@ -408,6 +408,12 @@ a person's My Tags can never make AI Auto-Tagging's "already classified this tra
 write/remove `source=user`, and its `GET` endpoints accept an optional `?source=ai` or `?source=user` query
 parameter to narrow results (omit it to get both, which is what the smart-playlist criteria and list filter do).
 
+A popular tag can match thousands of songs, so `getSongsByUserTag.view` can also return part of them: `count` limits
+the number of songs, `offset` skips songs for paging (in a stable order), and `random=true` returns a random sample.
+When any of these is given, the response includes `totalCount`, the number of songs with the tag. Without them it
+returns every match, as before. A plugin's HTTP response is capped by `Plugins.HTTPMaxResponseSize` (default 32MiB),
+and a larger one fails with an error rather than being cut off.
+
 For a Subsonic client (Cirque, for example) that wants to read a person's own My Tags specifically — not the
 native REST API, and not mixed in with AI Tags — two read-only endpoints mirror the AI-only family exactly, but
 scoped to `source=user`: `getAllMyTags.view` (every My Tag name in use) and `getSongsByMyTag.view` (every song

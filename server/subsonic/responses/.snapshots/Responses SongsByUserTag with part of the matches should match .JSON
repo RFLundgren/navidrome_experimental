@@ -1,0 +1,17 @@
+{
+  "status": "ok",
+  "version": "1.16.1",
+  "type": "navidrome",
+  "serverVersion": "v0.55.0",
+  "openSubsonic": true,
+  "songsByUserTag": {
+    "song": [
+      {
+        "id": "1",
+        "isDir": false,
+        "title": "title"
+      }
+    ],
+    "totalCount": 250
+  }
+}
