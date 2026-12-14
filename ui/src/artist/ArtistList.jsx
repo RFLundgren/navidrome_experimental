@@ -28,10 +28,16 @@ import {
   RatingField,
   useSelectedFields,
   useResourceRefresh,
+  ScrollRestorer,
+  useViewPaging,
+  usePerPageWithin,
+  getStoredPerPage,
+  defaultRowsPerPageOptions,
 } from '../common'
 import config from '../config'
 import ArtistListActions from './ArtistListActions'
 import ArtistSimpleList from './ArtistSimpleList'
+import ArtistGridView from './ArtistGridView'
 import { DraggableTypes } from '../consts'
 import en from '../i18n/en.json'
 import { formatBytes } from '../utils/index.js'
@@ -126,7 +132,17 @@ const ArtistDatagrid = (props) => (
   <Datagrid {...props} body={<ArtistDatagridBody />} />
 )
 
-const ArtistListView = ({ hasShow, hasEdit, hasList, width, ...rest }) => {
+const ArtistListView = ({
+  hasShow,
+  hasEdit,
+  hasList,
+  width,
+  grid,
+  allowedPerPage,
+  fallbackPerPage,
+  ...rest
+}) => {
+  usePerPageWithin(allowedPerPage, fallbackPerPage)
   const { filterValues } = rest
   const classes = useStyles()
   const handleArtistLink = useGetHandleArtistClick(width)
@@ -165,6 +181,14 @@ const ArtistListView = ({ hasShow, hasEdit, hasList, width, ...rest }) => {
     resource: 'artist',
     columns: toggleableFields,
   })
+
+  if (grid) {
+    return (
+      <ScrollRestorer>
+        <ArtistGridView width={width} />
+      </ScrollRestorer>
+    )
+  }
 
   return isXsmall ? (
     <ArtistSimpleList
@@ -206,6 +230,12 @@ const ArtistListView = ({ hasShow, hasEdit, hasList, width, ...rest }) => {
 }
 
 const ArtistList = (props) => {
+  const { width } = props
+  const { grid, listProps, allowed, fallback } = useViewPaging(
+    'artist',
+    width,
+    getStoredPerPage('artist', defaultRowsPerPageOptions),
+  )
   return (
     <>
       <List
@@ -216,8 +246,14 @@ const ArtistList = (props) => {
         filters={<ArtistFilter />}
         filterDefaultValues={{ role: 'albumartist' }}
         actions={<ArtistListActions />}
+        {...listProps}
       >
-        <ArtistListView {...props} />
+        <ArtistListView
+          {...props}
+          grid={grid}
+          allowedPerPage={allowed}
+          fallbackPerPage={fallback}
+        />
       </List>
     </>
   )

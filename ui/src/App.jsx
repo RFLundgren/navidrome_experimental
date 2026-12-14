@@ -36,7 +36,7 @@ import {
   listenBrainzTokenDialogReducer,
   saveQueueDialogReducer,
   playerReducer,
-  albumViewReducer,
+  listViewReducer,
   folderViewReducer,
   activityReducer,
   settingsReducer,
@@ -75,7 +75,7 @@ const adminStore = createAdminStore({
   customReducers: {
     library: libraryReducer,
     player: playerReducer,
-    albumView: albumViewReducer,
+    listView: listViewReducer,
     folderView: folderViewReducer,
     theme: themeReducer,
     addToPlaylistDialog: addToPlaylistDialogReducer,

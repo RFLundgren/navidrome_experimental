@@ -1,7 +1,26 @@
 import React, { cloneElement } from 'react'
 import { sanitizeListRestProps, TopToolbar } from 'react-admin'
 import { useMediaQuery } from '@material-ui/core'
-import { ToggleFieldsMenu } from '../common'
+import {
+  GridSortMenu,
+  ListViewToggler,
+  ToggleFieldsMenu,
+  useIsGridView,
+} from '../common'
+import config from '../config'
+
+const sortOptions = () =>
+  [
+    { field: 'name', order: 'ASC' },
+    { field: 'albumCount', order: 'DESC' },
+    { field: 'songCount', order: 'DESC' },
+    { field: 'size', order: 'DESC' },
+    { field: 'playCount', order: 'DESC' },
+    config.enableStarRating && { field: 'rating', order: 'DESC' },
+    config.enableFavourites && { field: 'starred_at', order: 'DESC' },
+  ]
+    .filter(Boolean)
+    .map((o) => ({ ...o, label: `resources.artist.fields.${o.field}` }))
 
 const ArtistListActions = ({
   className,
@@ -13,6 +32,7 @@ const ArtistListActions = ({
   ...rest
 }) => {
   const isNotSmall = useMediaQuery((theme) => theme.breakpoints.up('sm'))
+  const grid = useIsGridView('artist')
 
   return (
     <TopToolbar className={className} {...sanitizeListRestProps(rest)}>
@@ -24,7 +44,14 @@ const ArtistListActions = ({
           filterValues,
           context: 'button',
         })}
-      {isNotSmall && <ToggleFieldsMenu resource="artist" />}
+      {grid && <GridSortMenu options={sortOptions()} />}
+      {/* In the menu on phones too: beside the filter and sort buttons the
+          two layout buttons do not fit. */}
+      <ToggleFieldsMenu
+        resource="artist"
+        topbarComponent={ListViewToggler}
+        hideColumns={grid || !isNotSmall}
+      />
     </TopToolbar>
   )
 }
