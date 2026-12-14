@@ -15,6 +15,7 @@ import (
 	"github.com/navidrome/navidrome/persistence/persistencetest"
 	"github.com/navidrome/navidrome/server/events"
 	"github.com/navidrome/navidrome/server/subsonic/responses"
+	"github.com/navidrome/navidrome/utils/slice"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 )
@@ -265,6 +266,117 @@ var _ = Describe("MediaAnnotationController", func() {
 			_, err := router.GetSongsByMyTag(r)
 
 			Expect(err).To(HaveOccurred())
+		})
+	})
+
+	Describe("GetSongsByUserTag paging", func() {
+		var adminCtx context.Context
+
+		BeforeEach(func() {
+			admin := model.User{ID: "admin-1", UserName: "admin", IsAdmin: true}
+			putUsers(ctx, ds, admin)
+			adminCtx = request.WithUser(ctx, admin)
+
+			// Stored out of ID order, so a sorted page cannot pass by accident.
+			for _, id := range []string{"s3", "s1", "s5", "s2", "s4"} {
+				persistencetest.PutMediaFiles(adminCtx, ds, model.MediaFile{ID: id})
+				Expect(ds.MediaFileTag().TagSong(adminCtx, id, "mood:calm", model.MediaFileTagSourceAI)).To(Succeed())
+			}
+		})
+
+		get := func(params ...string) *responses.SongsByTag {
+			GinkgoHelper()
+			r := newGetRequest(append([]string{"tag=mood:calm"}, params...)...)
+			resp, err := router.GetSongsByUserTag(r.WithContext(request.WithUser(r.Context(), model.User{ID: "admin-1", IsAdmin: true})))
+			Expect(err).ToNot(HaveOccurred())
+			return resp.SongsByUserTag
+		}
+		ids := func(songs *responses.SongsByTag) []string {
+			return slice.Map(songs.Songs, func(c responses.Child) string { return c.Id })
+		}
+
+		It("returns every match, without totalCount, when no paging parameter is given", func() {
+			res := get()
+
+			Expect(ids(res)).To(ConsistOf("s1", "s2", "s3", "s4", "s5"))
+			Expect(res.TotalCount).To(BeNil())
+		})
+
+		It("limits the number of songs with count", func() {
+			res := get("count=2")
+
+			Expect(ids(res)).To(Equal([]string{"s1", "s2"}))
+			Expect(res.TotalCount).To(HaveValue(BeEquivalentTo(5)))
+		})
+
+		It("skips songs with offset", func() {
+			res := get("offset=3")
+
+			Expect(ids(res)).To(Equal([]string{"s4", "s5"}))
+			Expect(res.TotalCount).To(HaveValue(BeEquivalentTo(5)))
+		})
+
+		It("pages through every match once", func() {
+			var all []string
+			for offset := 0; offset < 5; offset += 2 {
+				all = append(all, ids(get("count=2", fmt.Sprintf("offset=%d", offset)))...)
+			}
+
+			Expect(all).To(Equal([]string{"s1", "s2", "s3", "s4", "s5"}))
+		})
+
+		It("returns a random sample of the matches", func() {
+			res := get("count=3", "random=true")
+
+			Expect(res.Songs).To(HaveLen(3))
+			Expect(res.TotalCount).To(HaveValue(BeEquivalentTo(5)))
+			Expect([]string{"s1", "s2", "s3", "s4", "s5"}).To(ContainElements(ids(res)))
+			Expect(ids(res)).To(HaveExactElements(Not(BeEmpty()), Not(BeEmpty()), Not(BeEmpty())))
+		})
+
+		It("samples different songs on different calls", func() {
+			seen := map[string]bool{}
+			for range 100 {
+				seen[ids(get("count=1", "random=true"))[0]] = true
+			}
+
+			Expect(len(seen)).To(BeNumerically(">", 1))
+		})
+
+		It("returns no songs, but the total, for an offset past the end", func() {
+			res := get("offset=10", "count=2")
+
+			Expect(res.Songs).To(BeEmpty())
+			Expect(res.TotalCount).To(HaveValue(BeEquivalentTo(5)))
+		})
+
+		It("returns no songs, but the total, for count=0", func() {
+			res := get("count=0")
+
+			Expect(res.Songs).To(BeEmpty())
+			Expect(res.TotalCount).To(HaveValue(BeEquivalentTo(5)))
+		})
+
+		It("counts a song once when two admins gave it the tag", func() {
+			other := model.User{ID: "admin-2", UserName: "admin2", IsAdmin: true}
+			putUsers(ctx, ds, other)
+			Expect(ds.MediaFileTag().TagSong(request.WithUser(ctx, other), "s1", "mood:calm", model.MediaFileTagSourceAI)).To(Succeed())
+
+			Expect(get("count=10").TotalCount).To(HaveValue(BeEquivalentTo(5)))
+		})
+
+		It("does not count a tagged song that no longer exists", func() {
+			Expect(ds.MediaFileTag().TagSong(adminCtx, "gone", "mood:calm", model.MediaFileTagSourceAI)).To(Succeed())
+
+			Expect(get("count=10").TotalCount).To(HaveValue(BeEquivalentTo(5)))
+		})
+
+		It("loads more songs than fit in one query", func() {
+			DeferCleanup(func(size int) { songIDBatchSize = size }, songIDBatchSize)
+			songIDBatchSize = 2
+
+			Expect(ids(get())).To(ConsistOf("s1", "s2", "s3", "s4", "s5"))
+			Expect(ids(get("count=5"))).To(Equal([]string{"s1", "s2", "s3", "s4", "s5"}))
 		})
 	})
 

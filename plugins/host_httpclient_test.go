@@ -11,6 +11,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/navidrome/navidrome/conf"
 	"github.com/navidrome/navidrome/plugins/host"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -518,19 +519,41 @@ var _ = Describe("httpServiceImpl", func() {
 			})
 		})
 
-		It("should truncate response body at the size limit", func() {
-			// Serve a body larger than the limit
-			oversizedBody := strings.Repeat("x", httpClientMaxResponseBodyLen+1024)
+		send := func(bodyLen int) (*host.HTTPResponse, error) {
 			ts = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				_, _ = w.Write([]byte(oversizedBody))
+				_, _ = w.Write([]byte(strings.Repeat("x", bodyLen)))
 			}))
-			resp, err := svc.Send(ctx, host.HTTPRequest{
-				Method:    "GET",
-				URL:       ts.URL,
-				TimeoutMs: 5000,
-			})
+			return svc.Send(ctx, host.HTTPRequest{Method: "GET", URL: ts.URL, TimeoutMs: 5000})
+		}
+
+		It("returns a body of exactly the size limit", func() {
+			svc.maxResponseBytes = 1024
+
+			resp, err := send(1024)
+
 			Expect(err).ToNot(HaveOccurred())
-			Expect(resp.Body).To(HaveLen(httpClientMaxResponseBodyLen))
+			Expect(resp.Body).To(HaveLen(1024))
+		})
+
+		It("fails instead of truncating a body over the size limit", func() {
+			svc.maxResponseBytes = 1024
+
+			resp, err := send(1025)
+
+			Expect(err).To(MatchError("response exceeded 1024 bytes"))
+			Expect(resp).To(BeNil())
+		})
+
+		It("allows 32 MiB by default", func() {
+			Expect(svc.maxResponseBytes).To(BeEquivalentTo(32 * 1024 * 1024))
+		})
+
+		It("takes the limit from Plugins.HTTPMaxResponseSize", func() {
+			conf.Update(func(c *conf.Options) { c.Plugins.HTTPMaxResponseSize = "1KiB" })
+
+			configured := newHTTPService("test-plugin", nil)
+
+			Expect(configured.maxResponseBytes).To(BeEquivalentTo(1024))
 		})
 	})
 

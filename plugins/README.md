@@ -428,7 +428,7 @@ Make HTTP requests to external services, with timeouts, redirect control, and pr
 | `http_send`    | `method, url, headers, body, timeoutMs, noFollowRedirects`                     | `statusCode, headers, body`                               |
 | `http_execute` | same, with multi-value `headers` and `body` as a [stream](#streams) (optional) | `statusCode, headers` (multi-value), `body` (as a stream) |
 
-**Limits:** Requests time out after 10 seconds by default (override per request with `timeoutMs`). Redirects are followed up to 5 times, re-checking the allowed hosts on every hop. Response bodies are capped at 10MB.
+**Limits:** Requests time out after 10 seconds by default (override per request with `timeoutMs`). Redirects are followed up to 5 times, re-checking the allowed hosts on every hop. Response bodies are capped by the server option `Plugins.HTTPMaxResponseSize` (default 32MiB); a larger response fails with `response exceeded N bytes` rather than being cut off.
 
 **Streaming:** `http_execute` makes the same checks as `http_send`, but its bodies are [streams](#streams), so large downloads and uploads keep memory flat:
 
@@ -1166,6 +1166,7 @@ AutoReload = true             # Auto-reload on file changes (dev mode)
 LogLevel = "debug"            # Plugin-specific log level
 CacheSize = "200MB"           # Compilation cache size limit
 MaxTaskDuration = "1h"        # Upper limit for a plugin task's maxTaskDuration
+HTTPMaxResponseSize = "32MiB" # Largest response body a plugin's HTTP request may return
 ```
 
 ### Plugin Configuration

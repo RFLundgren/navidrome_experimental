@@ -120,6 +120,14 @@ var _ = Describe("MediaFileTagRepository", func() {
 			Expect(ids).To(ContainElement(songDayInALife.ID))
 			Expect(ids).ToNot(ContainElement(songComeTogether.ID))
 		})
+
+		It("leaves out songs in libraries the user cannot see", func() {
+			outsider := request.WithUser(log.NewContext(GinkgoT().Context()), model.User{ID: "no-libraries"})
+
+			ids, err := repo.SongIDsForTag(outsider, "genre:jazz", model.MediaFileTagSourceAI)
+			Expect(err).ToNot(HaveOccurred())
+			Expect(ids).To(BeEmpty())
+		})
 	})
 
 	Describe("TagCounts", func() {

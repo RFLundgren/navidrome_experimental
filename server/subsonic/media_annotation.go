@@ -1,11 +1,14 @@
 package subsonic
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"math"
+	"math/rand/v2"
 	"net/http"
+	"slices"
 	"time"
 
 	. "github.com/Masterminds/squirrel"
@@ -304,9 +307,13 @@ func (api *Router) GetAllUserTags(r *http.Request) (*responses.Subsonic, error) 
 	return res, nil
 }
 
-// GetSongsByUserTag returns every song the caller has tagged (via AI Auto-
+// GetSongsByUserTag returns the songs the caller has tagged (via AI Auto-
 // Tagging) with the given tag name, with full metadata - avoids requiring a
 // separate getSong.view call per matching track.
+//
+// Without further parameters it returns every match. count, offset and random
+// ask for part of them, and add totalCount, the number of matches, to the response:
+// random=true samples the matches, otherwise they are paged in ID order.
 func (api *Router) GetSongsByUserTag(r *http.Request) (*responses.Subsonic, error) {
 	p := req.Params(r)
 	tag, err := p.String("tag")
@@ -321,20 +328,61 @@ func (api *Router) GetSongsByUserTag(r *http.Request) (*responses.Subsonic, erro
 		return nil, err
 	}
 
+	result := &responses.SongsByTag{}
+	query := r.URL.Query()
+	partial := query.Has("count") || query.Has("offset") || query.Has("random")
+	if partial {
+		total := int32(len(ids))
+		result.TotalCount = &total
+		if p.BoolOr("random", false) {
+			rand.Shuffle(len(ids), func(i, j int) { ids[i], ids[j] = ids[j], ids[i] }) //nolint:gosec // sampling songs, not a secret
+		} else {
+			slices.Sort(ids)
+		}
+		ids = ids[min(max(p.IntOr("offset", 0), 0), len(ids)):]
+		if count := p.IntOr("count", -1); count >= 0 {
+			ids = ids[:min(count, len(ids))]
+		}
+	}
+
 	res := newResponse()
+	res.SongsByUserTag = result
 	if len(ids) == 0 {
-		res.SongsByUserTag = &responses.Songs{}
 		return res, nil
 	}
 
-	mfs, err := api.ds.MediaFile().GetAll(ctx, model.QueryOptions{Filters: Eq{"media_file.id": ids}})
+	mfs, err := api.songsByID(ctx, ids)
 	if err != nil {
 		log.Error(r, err)
 		return nil, err
 	}
+	if partial {
+		// The database returns songs in its own order; put them back in the requested one.
+		position := make(map[string]int, len(ids))
+		for i, id := range ids {
+			position[id] = i
+		}
+		slices.SortFunc(mfs, func(a, b model.MediaFile) int { return cmp.Compare(position[a.ID], position[b.ID]) })
+	}
 
-	res.SongsByUserTag = &responses.Songs{Songs: slice.MapWithArg(mfs, ctx, childFromMediaFile)}
+	result.Songs = slice.MapWithArg(mfs, ctx, childFromMediaFile)
 	return res, nil
+}
+
+// songIDBatchSize keeps each IN (...) list below SQLite's limit of 32766 bound variables.
+var songIDBatchSize = 30_000
+
+// songsByID loads the songs with the given IDs, in as many queries as SQLite needs.
+func (api *Router) songsByID(ctx context.Context, ids []string) (model.MediaFiles, error) {
+	var mfs model.MediaFiles
+	for batch := range slices.Chunk(ids, songIDBatchSize) {
+		found, err := api.ds.MediaFile().GetAll(ctx, model.QueryOptions{Filters: Eq{"media_file.id": batch}})
+		if err != nil {
+			return nil, err
+		}
+		mfs = append(mfs, found...)
+	}
+	return mfs, nil
 }
 
 // GetAllMyTags returns every distinct tag name the caller has hand-applied
