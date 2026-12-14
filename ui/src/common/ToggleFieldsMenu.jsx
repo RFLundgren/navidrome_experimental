@@ -82,7 +82,7 @@ export const ToggleFieldsMenu = ({
           paper: classes.menu,
         }}
       >
-        {TopBarComponent && <TopBarComponent />}
+        {TopBarComponent && <TopBarComponent resource={resource} />}
         {!hideColumns && toggleableColumns ? (
           <div>
             <Typography className={classes.title}>

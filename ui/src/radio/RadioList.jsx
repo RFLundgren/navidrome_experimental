@@ -1,4 +1,4 @@
-import { Avatar, makeStyles, useMediaQuery } from '@material-ui/core'
+import { Avatar, makeStyles, useMediaQuery, withWidth } from '@material-ui/core'
 import React, { cloneElement } from 'react'
 import {
   CreateButton,
@@ -18,11 +18,17 @@ import {
   List,
   defaultRowsPerPageOptions,
   getStoredPerPage,
+  GridSortMenu,
+  ListViewToggler,
   ToggleFieldsMenu,
+  useIsGridView,
+  PerPageWithin,
   useSelectedFields,
+  useViewPaging,
 } from '../common'
 import { Artwork } from '../common/Artwork'
 import { StreamField } from './StreamField'
+import RadioGridView from './RadioGridView'
 import { setTrack } from '../actions'
 import { songFromRadio } from './helper'
 import { RADIO_PLACEHOLDER_IMAGE } from '../consts'
@@ -47,6 +53,14 @@ const RadioFilter = (props) => (
   </Filter>
 )
 
+const sortOptions = [
+  { field: 'name', order: 'ASC' },
+  { field: 'homePageUrl', order: 'ASC' },
+  { field: 'streamUrl', order: 'ASC' },
+  { field: 'updatedAt', order: 'DESC' },
+  { field: 'createdAt', order: 'DESC' },
+].map((o) => ({ ...o, label: `resources.radio.fields.${o.field}` }))
+
 const RadioListActions = ({
   className,
   filters,
@@ -59,6 +73,7 @@ const RadioListActions = ({
 }) => {
   const isNotSmall = useMediaQuery((theme) => theme.breakpoints.up('sm'))
   const translate = useTranslate()
+  const grid = useIsGridView('radio')
 
   return (
     <TopToolbar className={className} {...sanitizeListRestProps(rest)}>
@@ -75,7 +90,16 @@ const RadioListActions = ({
           filterValues,
           context: 'button',
         })}
-      {isNotSmall && <ToggleFieldsMenu resource="radio" />}
+      {grid && <GridSortMenu options={sortOptions} />}
+      {isNotSmall ? (
+        <ToggleFieldsMenu
+          resource="radio"
+          topbarComponent={ListViewToggler}
+          hideColumns={grid}
+        />
+      ) : (
+        <ListViewToggler resource="radio" showTitle={false} />
+      )}
     </TopToolbar>
   )
 }
@@ -112,7 +136,7 @@ const CoverArtField = ({ record }) => {
 }
 CoverArtField.defaultProps = { label: '' }
 
-const RadioList = ({ permissions, ...props }) => {
+const RadioList = ({ permissions, width, ...props }) => {
   const classes = useStyles()
   const isXsmall = useMediaQuery((theme) => theme.breakpoints.down('xs'))
   const dispatch = useDispatch()
@@ -140,6 +164,12 @@ const RadioList = ({ permissions, ...props }) => {
     defaultOff: ['streamUrl', 'createdAt'],
   })
 
+  const { grid, listProps, allowed, fallback } = useViewPaging(
+    'radio',
+    width,
+    getStoredPerPage('radio', defaultRowsPerPageOptions, isXsmall ? 25 : 10),
+  )
+
   const handleRowClick = async (id, basePath, record) => {
     dispatch(setTrack(await songFromRadio(record)))
   }
@@ -149,41 +179,43 @@ const RadioList = ({ permissions, ...props }) => {
       {...props}
       exporter={false}
       sort={{ field: 'name', order: 'ASC' }}
-      bulkActionButtons={isAdmin ? undefined : false}
+      bulkActionButtons={isAdmin && !grid ? undefined : false}
       hasCreate={isAdmin}
       actions={<RadioListActions isAdmin={isAdmin} />}
       filters={<RadioFilter />}
-      perPage={getStoredPerPage(
-        'radio',
-        defaultRowsPerPageOptions,
-        isXsmall ? 25 : 10,
-      )}
+      {...listProps}
     >
-      {isXsmall ? (
-        <SimpleList
-          leftAvatar={(r) => <CoverArtField record={r} />}
-          leftIcon={(r) => (
-            <StreamField
-              record={r}
-              source={'streamUrl'}
-              hideUrl
-              onClick={(e) => {
-                e.preventDefault()
-                e.stopPropagation()
-              }}
-            />
-          )}
-          primaryText={(r) => r.name}
-          secondaryText={(r) => r.homePageUrl}
-        />
-      ) : (
-        <Datagrid rowClick={handleRowClick} classes={{ row: classes.row }}>
-          {columns}
-          {isAdmin && <EditButton />}
-        </Datagrid>
-      )}
+      <PerPageWithin allowed={allowed} fallback={fallback}>
+        {grid ? (
+          <RadioGridView isAdmin={isAdmin} />
+        ) : isXsmall ? (
+          <SimpleList
+            leftAvatar={(r) => <CoverArtField record={r} />}
+            leftIcon={(r) => (
+              <StreamField
+                record={r}
+                source={'streamUrl'}
+                hideUrl
+                onClick={(e) => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                }}
+              />
+            )}
+            primaryText={(r) => r.name}
+            secondaryText={(r) => r.homePageUrl}
+          />
+        ) : (
+          <Datagrid rowClick={handleRowClick} classes={{ row: classes.row }}>
+            {columns}
+            {isAdmin && <EditButton />}
+          </Datagrid>
+        )}
+      </PerPageWithin>
     </List>
   )
 }
 
-export default RadioList
+const RadioListWithWidth = withWidth()(RadioList)
+
+export default RadioListWithWidth
