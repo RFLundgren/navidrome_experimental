@@ -410,7 +410,10 @@ func loadPluginAgents(ctx context.Context, runInit bool) (mgr *plugins.Manager, 
 // needsImageAgents asks exactly what ExternalLookupsPerItem asks, so the gate cannot disagree with
 // the estimate it guards. Playlists count: their generated grid resolves album art through agents.
 func needsImageAgents(kinds []model.Kind) bool {
-	return slices.ContainsFunc(kinds, artwork.MayFetchExternal)
+	return slices.ContainsFunc(kinds, func(kind model.Kind) bool {
+		// Podcast channels fetch from their feed, not from an agent.
+		return kind != model.KindPodcastChannelArtwork && artwork.MayFetchExternal(kind)
+	})
 }
 
 // configuredAgents names the agents in priority order; one absent from it can never supply an image.

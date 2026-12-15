@@ -86,6 +86,8 @@ var artworkOwnerTables = map[model.Kind]string{
 	model.KindPlaylistArtwork:  "playlist",
 	model.KindRadioArtwork:     "radio",
 	model.KindMediaFileArtwork: "media_file",
+
+	model.KindPodcastChannelArtwork: "podcast_channel",
 }
 
 // purgeDangling deletes rows in r's table whose owning entity is gone, one statement per kind.
