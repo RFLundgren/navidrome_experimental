@@ -14,63 +14,100 @@ music collection from any browser or mobile device. It's like your personal Spot
 ## About This Fork
 
 Navidrome is already the best self-hosted alternative to Spotify for your music library. **navidrome-experimental**
-takes that same server and gives it a second life as a podcast platform too — full RSS subscriptions, streaming,
-downloads, and retention, through the exact same Subsonic API you already use for your songs. No separate podcast
-app, no separate sync, no separate account. It also adds physical folder browsing, for anyone who's spent years
-organizing music by hand and doesn't want that structure hidden behind a metadata-only view.
+is the same server with a lot added on top: podcasts, physical folder browsing, AI-assisted tagging and playlists,
+genre tools, audio quality badges, a lyrics panel, radio logos and more. Everything is built on the same Subsonic API
+your apps already use, so there is no second server, no separate sync and no separate account.
 
-Everything else works exactly like upstream Navidrome — same installation, same configuration, same Subsonic
-compatibility, same plugin system. This fork just adds:
+Everything else works exactly like upstream Navidrome: same installation, same configuration, same Subsonic
+compatibility, same plugin system. This fork only adds to it.
 
-- 🎙️ **[Podcast support](PODCAST_PLAN.md)** — full RSS subscriptions, streamed or downloaded,
-  through the real Subsonic API. Any user can subscribe, on a shared feed fetched once no matter how many
-  subscribers it has. See [below](#podcast-support-experimental) for the full feature list.
-- 📁 **[Physical folder browsing](navidrome-folder-roadmap.md)** — navigate, play, and manage your library exactly as
-  it's laid out on disk. See [below](#physical-folder-browsing-experimental) for the full feature list.
-- 📡 **Enhanced scrobble attribution** — richer client/source/playback-mode context on every
-  scrobble, available to plugins too. See [below](#enhanced-scrobble-attribution-pulse-integration) for details.
-- 🎙️📡 **Podcast play attribution** — podcast episode plays now dispatch to plugins too, with a
-  validated `nd_source` device-type field for precise client identification. See
-  [below](#enhanced-scrobble-attribution-pulse-integration) for details.
-- 🎤 **Lyrics panel in the web player** — the whole song's lyrics, following along as it plays.
-  See [below](#lyrics-panel-experimental) for details.
-- 🎚️ **Audio quality badges** — colour-coded resolution on tracks and albums, so you can tell CD
-  quality from hi-res and DSD at a glance. See [below](#audio-quality-badges-experimental) for details.
-- ⏯️ **Podcast resume position & real completion detection** — episode playback position is now
-  tracked through the standard Subsonic bookmark mechanism, and an episode is only marked "played" once you've
-  actually finished it, not the instant you hit play. See [below](#podcast-support-experimental) for details.
-- 🏷️ **User-defined song tagging** — free-form personal labels (**My Tags**) plus shared,
-  admin-written classification tags (**AI Tags**), with tag-based filtering, bulk playlist add, smart-playlist
-  criteria support, and a plugin-facing API powering an AI auto-tagging + auto-playlist ecosystem. See
-  [below](#user-defined-song-tagging-experimental) for details.
-- 🏷️ **AI Genre / AI Mood / My Tags dashboards** — three chip-grid browsing pages built from your
-  tags, each independently toggleable from Settings → Personal. See
-  [below](#ai-genre--ai-mood--my-tags-dashboards-experimental) for details.
-- 🔘 **On-demand plugin actions** — a "Test Connection"-style button any plugin can add to its own
-  config page, for things that need a one-off run rather than a schedule (e.g. validating an AI provider's API key
-  before a real scan). See [below](#on-demand-plugin-actions-experimental) for details.
-- ⏭️ **Skip / auto-pass disliked songs** — flag a song as skipped and the player automatically
-  passes over it during playback, without deleting it. See
-  [below](#skip--auto-pass-disliked-songs-experimental) for details.
-- 🎼 **Genre exploration** — a real sidebar entry for browsing by genre, with a colored dashboard,
-  albums, top songs, and one-click deduplicated playlist creation. See
-  [below](#genre-exploration-experimental) for details.
-- 🔗 **Genre merging** — collapse near-duplicate genres from inconsistent tagging into one, applied
-  at scan time so every Subsonic client and smart playlist sees the merge too, not just this web UI. See
-  [below](#genre-merging-experimental) for details.
-- 🔐 **Admin-controlled feature access** — an admin can revoke any individual user's access to
-  Folders, AI Tags, My Tags, or Podcasts, per user, without affecting anyone else. See
-  [below](#admin-controlled-feature-access-experimental) for details.
+### Stable or develop?
 
-All of the above is in both `:stable` and `:develop`. Anything newer is marked *(develop only)* until the next release —
-see [Getting navidrome-experimental](#getting-navidrome-experimental) below for what the two tags mean.
+Two image tags are published. Pick one:
+
+| | `:stable` | `:develop` |
+|---|---|---|
+| What it is | The newest [tagged release](https://github.com/RFLundgren/navidrome_experimental/releases), currently `v0.65.0-experimental.1` | The tip of `master`, built after every merged change |
+| Updated | Only when a new release is cut | Within minutes of a merge |
+| Based on | [Navidrome v0.65.0](https://github.com/navidrome/navidrome/releases/tag/v0.65.0) | [Navidrome v0.65.0](https://github.com/navidrome/navidrome/releases/tag/v0.65.0) |
+| Fork features | Everything in the table below marked **stable** | Everything in the table below, including features marked **develop** |
+| Best for | Most people | Anyone who wants new features and fixes first, and doesn't mind the odd rough edge |
+
+Both tags have the same upstream base. `:develop` is simply `:stable` plus the changes merged since the last release.
+Back up your `/data` folder before switching, and especially before moving from `:develop` back to `:stable`:
+`:develop` may have upgraded your database in ways an older release doesn't know about.
+
+**In `:develop` but not yet in `:stable`:**
+
+- **Grid and list views for Artists, Radio and Podcasts**, like the Albums page already has.
+  See [below](#grid-and-list-views-experimental).
+- **Radio station logos.** Stations without an uploaded image get their logo looked up for you, and podcast channels
+  without an uploaded image get their cover from the feed again. See [below](#radio-station-logos-experimental).
+- **Large tags fetched in parts.** `getSongsByUserTag.view` can now return a random sample or a page of a big tag,
+  and plugin responses are no longer silently cut off. This is what lets
+  [AI Mood Playlists](#companion-plugins-and-apps) 0.3.0 work on libraries with tens of thousands of tagged songs.
+  See [below](#-a-plugin-facing-api-with-source-built-in).
+- README and in-app *Fork Features* help updated for 0.65.0.
+
+### Everything this fork adds over Navidrome
+
+| Area | What you get | Release |
+|---|---|---|
+| 🎙️ **Podcasts** | Search or browse top charts, subscribe from an RSS feed, stream or download, per-subscription retention, listened tracking, resume position, real "played" detection. [Details](#podcast-support-experimental) | stable |
+| 🎙️ **Podcast covers from the feed** | A channel with no uploaded image gets the cover the feed itself provides. [Details](#radio-station-logos-experimental) | **develop** |
+| 📁 **Physical folder browsing** | Browse the library as it sits on disk, play, shuffle, add to playlist or download a whole folder tree, pin a folder as a self-updating playlist, "Show in Folder", folder browsing for Subsonic apps. [Details](#physical-folder-browsing-experimental) | stable |
+| 🏷️ **My Tags** | Free-form personal labels on any song, private to your account, with a tag filter, bulk add to playlist and smart-playlist criteria. [Details](#user-defined-song-tagging-experimental) | stable |
+| 🤖 **AI Tags** | Shared, plugin-written genre/mood/language tags, shown in their own column and usable for filtering and smart playlists. [Details](#user-defined-song-tagging-experimental) | stable |
+| 🏷️ **AI Genre, AI Mood and My Tags dashboards** | Chip-grid pages built from your tags, each with albums, top songs, recently added, Shuffle and Create Playlist. [Details](#ai-genre--ai-mood--my-tags-dashboards-experimental) | stable |
+| 🎼 **Genre exploration** | A real sidebar entry with a coloured dashboard, a page per genre, shuffle, and one-click playlists without duplicates or skipped songs. [Details](#genre-exploration-experimental) | stable |
+| 🔗 **Genre merging** | Collapse "Hip-Hop", "Hip Hop" and "HipHop" into one genre, applied at scan time so every Subsonic app sees it. [Details](#genre-merging-experimental) | stable |
+| 🎚️ **Audio quality badges** | Colour-coded resolution (CD, 24-bit, hi-res, DSD) on tracks and albums, and a `qualityTier` field for Subsonic apps. [Details](#audio-quality-badges-experimental) | stable |
+| 🎤 **Lyrics panel** | The whole song's lyrics in the web player, scrolling along with timed lyrics. [Details](#lyrics-panel-experimental) | stable |
+| ⏭️ **Skip disliked songs** | Flag a song once and the player passes over it everywhere, without deleting it. [Details](#skip--auto-pass-disliked-songs-experimental) | stable |
+| 🔲 **Grid and list views** | Artists, Radio and Podcasts get the same grid/list switch as Albums. [Details](#grid-and-list-views-experimental) | **develop** |
+| 📻 **Radio station logos** | Missing logos looked up from the Radio Browser directory or the station's home page, with a "Refresh image" button. [Details](#radio-station-logos-experimental) | **develop** |
+| 🔐 **Admin-controlled feature access** | An admin can switch Folders, AI Tags, My Tags or Podcasts off for any single user. [Details](#admin-controlled-feature-access-experimental) | stable |
+| 📡 **Scrobble attribution** | Which client, source, origin and playback mode every play came from, passed to plugins too. [Details](#enhanced-scrobble-attribution-pulse-integration) | stable |
+| 🎙️📡 **Podcast plays to plugins** | A `PodcastScrobbler` plugin capability, and `scrobble.view` reporting for podcast episodes. [Details](#enhanced-scrobble-attribution-pulse-integration) | stable |
+| 🔘 **On-demand plugin actions** | A plugin can add buttons such as "Test Model" or "Rebuild Now" to its own config page. [Details](#on-demand-plugin-actions-experimental) | stable |
+| 🔌 **Tag API for plugins** | `setUserTag`, `getUserTags`, `getAllUserTags`, `getSongsByUserTag`, `removeUserTag`, plus read-only My Tag endpoints for apps. [Details](#-a-plugin-facing-api-with-source-built-in) | stable |
+| 🔌 **Paged tag reads** | `count`, `offset`, `random` and `totalCount` on `getSongsByUserTag`, and plugin HTTP responses that fail loudly instead of being cut short. [Details](#-a-plugin-facing-api-with-source-built-in) | **develop** |
+| 🛡️ **Safer podcast feeds** | Feed, episode and cover addresses can only reach public internet hosts, unless you allow your own network. [Details](#podcast-support-experimental) | stable |
+| ⬆️ **Upgrade from official Navidrome** | Keep your `/data` volume and switch the image; databases from official 0.65.0 or older are upgraded in place. [Details](#getting-navidrome-experimental) | stable |
+
+Several of these were first asked for upstream, in
+[navidrome/navidrome discussions](https://github.com/navidrome/navidrome/discussions/4823) such as
+[#4823](https://github.com/navidrome/navidrome/discussions/4823),
+[#3899](https://github.com/navidrome/navidrome/discussions/3899),
+[#2631](https://github.com/navidrome/navidrome/discussions/2631),
+[#4249](https://github.com/navidrome/navidrome/discussions/4249) and
+[#4656](https://github.com/navidrome/navidrome/discussions/4656).
+
+### Companion plugins and apps
+
+Most of the AI features are plugins that live in their own repositories. Plugins are installed the normal Navidrome
+way: download the `.ndp` file from the plugin's releases page, put it in your plugins folder (or upload it on the
+Plugins page), then enable it and fill in its settings.
+
+| Project | What it does | Needs this fork? | Latest |
+|---|---|---|---|
+| [**AI Auto-Tagging**](https://github.com/RFLundgren/AI-auto-tagging-plugin) | Classifies every track by genre, mood and language with an AI provider (Anthropic, OpenAI or Gemini) and writes the results as AI Tags. A track is only ever classified once. Has an editable vocabulary, a **Test Model** button, and bulk remove and force re-tag actions. | **Yes** | v0.2.0 |
+| [**AI Mood Playlists**](https://github.com/RFLundgren/AI-Mood-Playlists-Plugin) | Builds and keeps up to date one playlist per AI genre or mood tag, plus your own combination playlists. Caps tracks per artist, has a **Rebuild Now** action, and samples very large tags instead of downloading them whole. | **Yes**, plus AI Auto-Tagging | v0.3.0 |
+| [**AI Daily Mixes**](https://github.com/RFLundgren/AI_Daily_Mixes_Plugin) | Spotify-style mixes saved as ordinary playlists: Daily Mix 1-4, Discover, On Repeat, Forgotten Favourites, Time Capsule and one mix per mood. Built from your play history and optionally ListenBrainz or Last.fm. | Only for the mood mixes | see repo |
+| [**Pulse**](https://github.com/RFLundgren/pulse) | Weekly, monthly and yearly listening recaps, like a Spotify Wrapped: top artists, tracks, genres, moods, streaks, sessions and podcast listening. Uses the play attribution this fork adds. | **Yes** | v1.1.0 |
+| [**navidrome-mood-plugin**](https://github.com/RFLundgren/navidrome-mood-plugin) | Listens to the audio itself (Essentia and TensorFlow) to build 13 mood playlists. A fork of the original mood plugin, and an alternative to the AI-tag approach above. | No | v0.10.1 |
+| [**Cirque**](https://github.com/RFLundgren/Cirque_Release) | A native Android player for Navidrome (phone, tablet, Android Auto and Android TV) with bit-perfect USB DAC playback. It is where Pulse recaps are shown, and it understands this fork's tags and play attribution. Closed source, APK on the releases repo. | No | 0.1.205 |
+| [**Kikusan**](https://github.com/RFLundgren/kikusan) | Search and download music from YouTube Music and other sources, with lyrics, then hand it to Navidrome. A maintained fork of an archived project. | No | see repo |
+
+The AI plugins work together: **AI Auto-Tagging** writes the tags, **AI Mood Playlists** and **AI Daily Mixes** turn them
+into playlists, and the **AI Genre / AI Mood** dashboards in this fork let you browse them.
 
 Kept in sync with upstream: both `:stable` and `:develop` are currently based on
-[Navidrome v0.65.0](https://github.com/navidrome/navidrome/releases/tag/v0.65.0) (`:stable` is release
-`v0.65.0-experimental.1`), merged in directly rather than maintained as a standalone patch set. Syncs happen
-periodically, not on a fixed schedule — check the
-[releases page](https://github.com/RFLundgren/navidrome_experimental/releases) for this fork's own tagged checkpoints
-(e.g. `v0.65.0-experimental.1`), which pin the exact upstream baseline plus the fork-specific fixes each one includes.
+[Navidrome v0.65.0](https://github.com/navidrome/navidrome/releases/tag/v0.65.0), merged in directly rather than
+maintained as a standalone patch set. Syncs happen periodically, not on a fixed schedule. This fork's own tagged
+checkpoints (for example `v0.65.0-experimental.1`) are on the
+[releases page](https://github.com/RFLundgren/navidrome_experimental/releases), each pinning an exact upstream baseline
+plus the fork-specific fixes it includes.
 
 ### What's new in v0.65.0-experimental.1
 
@@ -471,7 +508,25 @@ Settings → Personal. All four default to visible — existing users see no cha
     <img width="800" src=".github/screenshots/ss-personal-view-toggles.png" alt="Personal settings, showing the Show Genre View, Show AI Genre View, Show AI Mood View, and Show My Tags View toggles">
 </p>
 
+## Grid and List Views (Experimental)
+
+*Develop only: not in `:stable` yet.*
+
+Artists, Radio and Podcasts get the same grid/list switch Albums already had. Your choice is remembered per page, per
+browser.
+
+- **Artists:** a grid of artist images with the name and album count for the selected role, plus love and menu
+  buttons and drag and drop. Grid is the default.
+- **Radio:** click a station tile to play it. Stations without an uploaded image show the generic icon, or their
+  looked-up logo (see [Radio Station Logos](#radio-station-logos-experimental)). Admins get an edit button. List is
+  the default.
+- **Podcasts:** click a channel to open it. Tiles show the download policy, or "Last refresh failed". List is the
+  default.
+- A sort menu replaces the column headers in grid view. Bulk delete is only available in list view.
+
 ## Radio Station Logos (Experimental)
+
+*Develop only: not in `:stable` yet.*
 
 A radio station with no uploaded image gets its logo looked up in the background: first in the
 [Radio Browser](https://www.radio-browser.info) directory (by stream address, then by name), then on the station's
@@ -481,6 +536,10 @@ station's edit page. ICO and SVG icons are skipped.
 This sends the station's stream address and name to Radio Browser. Set `EnableExternalServices` to `false`
 (`ND_ENABLEEXTERNALSERVICES=false`) to turn off these and all other online lookups. Addresses containing a password
 are not sent, and nothing is fetched from private networks.
+
+Podcast channels work the same way: one with no uploaded image gets the cover the feed itself provides. The same
+**Refresh image** button is on the radio edit page, and earlier "no image found" results are cleared when you upgrade,
+so existing stations and channels are tried again.
 
 ## On-Demand Plugin Actions (Experimental)
 
