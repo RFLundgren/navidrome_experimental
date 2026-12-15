@@ -19,6 +19,7 @@ import (
 // so bulk enqueues give the most external-dependent kind a queue headstart.
 var ReprocessKinds = []model.Kind{
 	model.KindArtistArtwork, model.KindAlbumArtwork, model.KindPlaylistArtwork, model.KindRadioArtwork,
+	model.KindPodcastChannelArtwork,
 }
 
 // KeepsState reports whether a kind is recorded in item_artwork and the artwork queue. Disc
@@ -131,6 +132,12 @@ func ItemName(ctx context.Context, ds model.DataStore, kind model.Kind, id strin
 			return "", err
 		}
 		return rd.Name, nil
+	case model.KindPodcastChannelArtwork:
+		channel, err := ds.PodcastChannel().Get(ctx, id)
+		if err != nil {
+			return "", err
+		}
+		return channel.Title, nil
 	case model.KindMediaFileArtwork:
 		mf, err := ds.MediaFile().Get(ctx, id)
 		if err != nil {

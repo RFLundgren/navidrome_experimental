@@ -2,13 +2,17 @@ import subsonic from '../subsonic'
 import config from '../config'
 import { RADIO_PLACEHOLDER_IMAGE } from '../consts'
 
+// Whether there is a station image to show: an uploaded one, or a logo the server found.
+export const hasRadioImage = (radio) =>
+  !!(radio.uploadedImage || (radio.imageHash && !radio.imageAbsent))
+
 export async function songFromRadio(radio) {
   if (!radio) {
     return undefined
   }
 
   let cover = RADIO_PLACEHOLDER_IMAGE
-  if (radio.uploadedImage) {
+  if (hasRadioImage(radio)) {
     cover = subsonic.getCoverArtUrl(radio, config.uiCoverArtSize, true)
   } else {
     // Try favicon as fallback

@@ -136,6 +136,8 @@ func MayFetchExternal(kind model.Kind) bool {
 		return conf.Server().EnableM3UExternalAlbumArt || chainFetchesExternal(conf.Server().CoverArtPriority)
 	case model.KindPodcastChannelArtwork:
 		return true
+	case model.KindRadioArtwork:
+		return conf.Server().EnableExternalServices
 	default:
 		return false
 	}
@@ -173,7 +175,7 @@ func ExternalLookupsPerItem(kind model.Kind, agents ImageAgentCount) int64 {
 			n += PlaylistGridSamples * int64(max(agents.Album, 1))
 		}
 		return n
-	case model.KindPodcastChannelArtwork:
+	case model.KindPodcastChannelArtwork, model.KindRadioArtwork:
 		return 1
 	}
 	return 0
@@ -436,16 +438,6 @@ func (r *resolver) resolvePlaylist(ctx context.Context, playlistID string) (reso
 		return resolution{extErr: extErr}, nil //nolint:nilerr // encode failure is a soft "no image", not a resolution error
 	}
 	return resolution{reader: grid, source: "generated", extErr: extErr}, nil
-}
-
-// resolveRadio serves only an uploaded image; there is no fallback.
-func (r *resolver) resolveRadio(ctx context.Context, radioID string) (resolution, error) {
-	radio, err := r.ds.Radio().Get(ctx, radioID)
-	if err != nil {
-		return resolution{}, err
-	}
-	res, _ := resolveLocalFile(radio.UploadedImagePath(), "upload")
-	return res, nil
 }
 
 // resolveMediaFile resolves a track's own embedded art only, so disabled or missing cover art

@@ -74,9 +74,9 @@ func (api *Router) GetInternetRadios(r *http.Request) (*responses.Subsonic, erro
 		if strings.Contains(conf.Server().Subsonic.LegacyClients, player.Client) {
 			continue
 		}
-		// Add coverArt if not legacy client; only radios have an uploaded image as their sole art source
+		// Add coverArt if not legacy client, for radios with an uploaded or a fetched image
 		var coverArt string
-		if g.UploadedImage != "" {
+		if g.UploadedImage != "" || g.ImageHash != "" {
 			coverArt = coverArtOrEmpty(g.CoverArtID(), g.ImageAbsent)
 		}
 		res[i].OpenSubsonicRadio = &responses.OpenSubsonicRadio{
