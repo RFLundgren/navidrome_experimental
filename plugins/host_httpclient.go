@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"math"
 	"net"
 	"net/http"
 	"net/url"
@@ -15,6 +16,9 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/dustin/go-humanize"
+	"github.com/navidrome/navidrome/conf"
+	"github.com/navidrome/navidrome/consts"
 	"github.com/navidrome/navidrome/log"
 	"github.com/navidrome/navidrome/plugins/host"
 	"github.com/navidrome/navidrome/plugins/streams"
@@ -23,9 +27,8 @@ import (
 )
 
 const (
-	httpClientDefaultTimeout     = 10 * time.Second
-	httpClientMaxRedirects       = 5
-	httpClientMaxResponseBodyLen = 10 * 1024 * 1024 // 10 MB
+	httpClientDefaultTimeout = 10 * time.Second
+	httpClientMaxRedirects   = 5
 )
 
 // contextKey is used for per-request redirect control via context.
@@ -40,6 +43,8 @@ type httpServiceImpl struct {
 	requiredHosts []string
 	client        *http.Client
 	transport     *http.Transport
+	// maxResponseBytes is the largest response body Send hands to the plugin.
+	maxResponseBytes int64
 }
 
 // newHTTPService creates a new HTTPService for a plugin.
@@ -49,8 +54,9 @@ func newHTTPService(pluginName string, permission *HTTPPermission) *httpServiceI
 		requiredHosts = permission.RequiredHosts
 	}
 	svc := &httpServiceImpl{
-		pluginName:    pluginName,
-		requiredHosts: requiredHosts,
+		pluginName:       pluginName,
+		requiredHosts:    requiredHosts,
+		maxResponseBytes: maxPluginResponseBytes(),
 	}
 	svc.transport = http.DefaultTransport.(*http.Transport).Clone()
 	svc.transport.DialContext = (&net.Dialer{
@@ -76,6 +82,16 @@ func newHTTPService(pluginName string, permission *HTTPPermission) *httpServiceI
 		return nil
 	}
 	return svc
+}
+
+// maxPluginResponseBytes is the configured Plugins.HTTPMaxResponseSize, or its default when unset.
+func maxPluginResponseBytes() int64 {
+	size, err := humanize.ParseBytes(conf.Server().Plugins.HTTPMaxResponseSize)
+	if err != nil || size == 0 {
+		size, _ = humanize.ParseBytes(consts.DefaultPluginHTTPMaxResponseSize)
+	}
+	// Leave room for the extra byte that reveals an oversized body.
+	return int64(min(size, math.MaxInt64-1))
 }
 
 // Close releases the plugin's pooled connections when the plugin is unloaded.
@@ -115,10 +131,16 @@ func (s *httpServiceImpl) Send(ctx context.Context, request host.HTTPRequest) (*
 
 	log.Trace(ctx, "HTTP request", "plugin", s.pluginName, "method", httpReq.Method, "url", request.URL, "status", resp.StatusCode)
 
-	// Read response body (with size limit to prevent memory exhaustion)
-	respBody, err := io.ReadAll(io.LimitReader(resp.Body, httpClientMaxResponseBodyLen))
+	// Read response body (with size limit to prevent memory exhaustion). A cut-off body would look
+	// like a corrupt response to the plugin, so one over the limit is an error.
+	respBody, err := io.ReadAll(io.LimitReader(resp.Body, s.maxResponseBytes+1))
 	if err != nil {
 		return nil, fmt.Errorf("reading response body: %w", err)
+	}
+	if int64(len(respBody)) > s.maxResponseBytes {
+		log.Warn(ctx, "HTTP response too large for plugin", "plugin", s.pluginName, "url", request.URL,
+			"maxBytes", s.maxResponseBytes)
+		return nil, fmt.Errorf("response exceeded %d bytes", s.maxResponseBytes)
 	}
 
 	return &host.HTTPResponse{
