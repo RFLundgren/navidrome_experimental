@@ -725,6 +725,34 @@ var _ = Describe("Responses", func() {
 		})
 	})
 
+	Describe("SongsByUserTag", func() {
+		BeforeEach(func() {
+			response.SongsByUserTag = &SongsByTag{Songs: []Child{{Id: "1", Title: "title", IsDir: false}}}
+		})
+
+		Context("with every match", func() {
+			It("should match .XML", func() {
+				Expect(xml.MarshalIndent(response, "", "  ")).To(MatchSnapshot())
+			})
+			It("should match .JSON", func() {
+				Expect(json.MarshalIndent(response, "", "  ")).To(MatchSnapshot())
+			})
+		})
+
+		Context("with part of the matches", func() {
+			BeforeEach(func() {
+				total := int32(250)
+				response.SongsByUserTag.TotalCount = &total
+			})
+			It("should match .XML", func() {
+				Expect(xml.MarshalIndent(response, "", "  ")).To(MatchSnapshot())
+			})
+			It("should match .JSON", func() {
+				Expect(json.MarshalIndent(response, "", "  ")).To(MatchSnapshot())
+			})
+		})
+	})
+
 	Describe("SimilarSongs2", func() {
 		BeforeEach(func() {
 			response.SimilarSongs2 = &SimilarSongs2{}

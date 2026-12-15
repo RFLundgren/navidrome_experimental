@@ -69,8 +69,8 @@ type Subsonic struct {
 	TokenInfo              *TokenInfo              `xml:"tokenInfo,omitempty"               json:"tokenInfo,omitempty"`
 
 	// Fork-specific: user tagging (media_file_tag)
-	UserTags       *UserTags `xml:"userTags,omitempty"                          json:"userTags,omitempty"`
-	SongsByUserTag *Songs    `xml:"songsByUserTag,omitempty"                    json:"songsByUserTag,omitempty"`
+	UserTags       *UserTags   `xml:"userTags,omitempty"                          json:"userTags,omitempty"`
+	SongsByUserTag *SongsByTag `xml:"songsByUserTag,omitempty"                  json:"songsByUserTag,omitempty"`
 
 	// Fork-specific: My Tags (media_file_tag, source=user - a human's own hand-added tags)
 	MyTags       *UserTags `xml:"myTags,omitempty"                            json:"myTags,omitempty"`
@@ -212,6 +212,12 @@ type OpenSubsonicChild struct {
 
 type Songs struct {
 	Songs []Child `xml:"song"                              json:"song,omitempty"`
+}
+
+type SongsByTag struct {
+	Songs []Child `xml:"song"                              json:"song,omitempty"`
+	// TotalCount is the number of songs with the tag, set only when the request asked for part of them.
+	TotalCount *int32 `xml:"totalCount,attr,omitempty"    json:"totalCount,omitempty"`
 }
 
 type Directory struct {
