@@ -49,6 +49,8 @@ func TestArtwork(t *testing.T) {
 	log.SetLevel(log.LevelFatal)
 	persistencetest.Init(t)
 	RegisterFailHandler(Fail)
+	// No test may reach the public directory: the guarded client refuses this address.
+	radioBrowserURL = "http://127.0.0.1:1"
 	RunSpecs(t, "Artwork Suite")
 }
 

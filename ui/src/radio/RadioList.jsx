@@ -30,7 +30,7 @@ import { Artwork } from '../common/Artwork'
 import { StreamField } from './StreamField'
 import RadioGridView from './RadioGridView'
 import { setTrack } from '../actions'
-import { songFromRadio } from './helper'
+import { hasRadioImage, songFromRadio } from './helper'
 import { RADIO_PLACEHOLDER_IMAGE } from '../consts'
 import { useDispatch } from 'react-redux'
 
@@ -113,8 +113,7 @@ const useCoverStyles = makeStyles({
 const CoverArtField = ({ record }) => {
   const classes = useCoverStyles()
   if (!record) return null
-  // Radios resolve art only from an uploaded image; otherwise show the generic radio icon.
-  if (record.uploadedImage) {
+  if (hasRadioImage(record)) {
     return (
       <Artwork
         record={record}

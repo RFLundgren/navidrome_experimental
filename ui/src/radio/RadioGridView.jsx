@@ -10,7 +10,7 @@ import { CardGrid, CardTitle, useCardStyles } from '../common'
 import { Artwork } from '../common/Artwork'
 import { setTrack } from '../actions'
 import { RADIO_PLACEHOLDER_IMAGE } from '../consts'
-import { songFromRadio } from './helper'
+import { hasRadioImage, songFromRadio } from './helper'
 
 // Station logos are often tiny, so they sit inside a plain tile rather than filling it.
 const useStyles = makeStyles((theme) => ({
@@ -51,7 +51,7 @@ const RadioCard = ({ record, isAdmin, basePath }) => {
       >
         <div className={classes.coverBox}>
           <div className={`${classes.cover} ${tileClasses.tile}`}>
-            {record.uploadedImage ? (
+            {hasRadioImage(record) ? (
               <Artwork
                 record={record}
                 fit="contain"
