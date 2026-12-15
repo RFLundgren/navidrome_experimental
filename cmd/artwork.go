@@ -411,8 +411,9 @@ func loadPluginAgents(ctx context.Context, runInit bool) (mgr *plugins.Manager, 
 // the estimate it guards. Playlists count: their generated grid resolves album art through agents.
 func needsImageAgents(kinds []model.Kind) bool {
 	return slices.ContainsFunc(kinds, func(kind model.Kind) bool {
-		// Podcast channels fetch from their feed, not from an agent.
-		return kind != model.KindPodcastChannelArtwork && artwork.MayFetchExternal(kind)
+		// Podcast channels and radios look their images up themselves, not through agents.
+		return kind != model.KindPodcastChannelArtwork && kind != model.KindRadioArtwork &&
+			artwork.MayFetchExternal(kind)
 	})
 }
 

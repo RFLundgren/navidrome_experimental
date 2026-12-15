@@ -369,7 +369,8 @@
         "createdAt": "Created at"
       },
       "actions": {
-        "playNow": "Play Now"
+        "playNow": "Play Now",
+        "refreshImage": "Refresh image"
       }
     },
     "podcastChannel": {

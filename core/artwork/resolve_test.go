@@ -696,8 +696,14 @@ var _ = Describe("MayFetchExternal", func() {
 			c.ArtistArtPriority = "external"
 			c.EnableM3UExternalAlbumArt = true
 		})
-		Expect(MayFetchExternal(model.KindRadioArtwork)).To(BeFalse())
 		Expect(MayFetchExternal(model.KindMediaFileArtwork)).To(BeFalse())
+	})
+
+	It("follows EnableExternalServices for radios", func() {
+		conf.Update(func(c *conf.Options) { c.EnableExternalServices = true })
+		Expect(MayFetchExternal(model.KindRadioArtwork)).To(BeTrue())
+		conf.Update(func(c *conf.Options) { c.EnableExternalServices = false })
+		Expect(MayFetchExternal(model.KindRadioArtwork)).To(BeFalse())
 	})
 })
 
@@ -748,6 +754,7 @@ var _ = Describe("ExternalLookupsPerItem", func() {
 		conf.Update(func(c *conf.Options) {
 			c.CoverArtPriority = "cover.*"
 			c.ArtistArtPriority = "artist.*"
+			c.EnableExternalServices = false
 		})
 		Expect(ExternalLookupsPerItem(model.KindArtistArtwork, count)).To(BeZero())
 		Expect(ExternalLookupsPerItem(model.KindAlbumArtwork, count)).To(BeZero())

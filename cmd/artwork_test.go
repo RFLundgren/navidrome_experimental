@@ -764,7 +764,7 @@ var _ = Describe("reprocessArtwork", func() {
 			nil, imageAgents, false, capture, &out)).To(Succeed())
 
 		Expect(total).To(Equal(int64(3)))
-		Expect(external).To(Equal(int64(2)), "radio artwork never reaches an external agent")
+		Expect(external).To(Equal(int64(3)), "two album agents, and one lookup for the radio's logo")
 	})
 
 	It("rejects an unknown source and names the ones in use", func() {

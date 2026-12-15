@@ -4,7 +4,7 @@ import { M3U_MIME_TYPE, REST_URL } from '../consts'
 
 const dataProvider = jsonServerProvider(REST_URL, httpClient)
 
-const REFRESH_KIND = { album: 'al', artist: 'ar' }
+const REFRESH_KIND = { album: 'al', artist: 'ar', radio: 'ra' }
 
 const isAdmin = () => {
   const role = localStorage.getItem('role')

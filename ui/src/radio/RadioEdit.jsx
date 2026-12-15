@@ -14,6 +14,8 @@ import {
   ReadOnlyDateField,
   useImageLoadingState,
 } from '../common'
+import { RefreshMetadataButton } from '../common/RefreshMetadataButton'
+import { hasRadioImage } from './helper'
 import subsonic from '../subsonic'
 import config from '../config'
 import { RADIO_PLACEHOLDER_IMAGE } from '../consts'
@@ -56,6 +58,7 @@ const RadioEdit = (props) => {
     <Edit title={<RadioTitle />} {...props}>
       <SimpleForm variant="outlined" {...props}>
         <RadioCoverArt />
+        <RadioImageRefresh />
         <TextInput source="name" validate={[required()]} />
         <TextInput
           type="url"
@@ -76,6 +79,15 @@ const RadioEdit = (props) => {
   )
 }
 
+// Looks the station's logo up again, for when it is missing or the wrong one.
+const RadioImageRefresh = ({ record }) => (
+  <RefreshMetadataButton
+    resource="radio"
+    record={record}
+    label="resources.radio.actions.refreshImage"
+  />
+)
+
 const RadioCoverArt = ({ record }) => {
   const classes = useStyles()
   const { imageLoading, handleImageLoad, handleImageError } =
@@ -85,7 +97,7 @@ const RadioCoverArt = ({ record }) => {
 
   return (
     <div className={classes.coverParent}>
-      {record.uploadedImage ? (
+      {hasRadioImage(record) ? (
         <CardMedia
           component="img"
           src={subsonic.getCoverArtUrl(record, config.uiCoverArtSize, true)}

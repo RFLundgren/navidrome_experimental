@@ -19,6 +19,7 @@ export const RefreshMetadataButton = ({
   record,
   className,
   size,
+  label: labelKey = 'resources.album.actions.refresh',
 }) => {
   const translate = useTranslate()
   const { permissions } = usePermissions()
@@ -32,7 +33,7 @@ export const RefreshMetadataButton = ({
 
   if (permissions !== 'admin' || !record?.id) return null
 
-  const label = translate('resources.album.actions.refresh')
+  const label = translate(labelKey)
   return (
     <Tooltip title={label}>
       <span className={classes.wrapper}>
@@ -51,7 +52,8 @@ export const RefreshMetadataButton = ({
 }
 
 RefreshMetadataButton.propTypes = {
-  resource: PropTypes.oneOf(['album', 'artist']).isRequired,
+  resource: PropTypes.oneOf(['album', 'artist', 'radio']).isRequired,
+  label: PropTypes.string,
   record: PropTypes.object,
   className: PropTypes.string,
   size: PropTypes.oneOf(['small', 'medium']),
