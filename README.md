@@ -1,3 +1,7 @@
+<p align="center">
+    <img src=".github/screenshots/ss-banner.png" alt="navidrome-experimental: Navidrome, plus podcasts, folders, AI playlists and more">
+</p>
+
 <a href="https://www.navidrome.org"><img src="resources/logo-192x192.png" alt="Navidrome logo" title="navidrome" align="right" height="60px" /></a>
 
 # Navidrome Music Server &nbsp;[![Tweet](https://img.shields.io/twitter/url/http/shields.io.svg?style=social)](https://twitter.com/intent/tweet?text=Tired%20of%20paying%20for%20music%20subscriptions%2C%20and%20not%20finding%20what%20you%20really%20like%3F%20Roll%20your%20own%20streaming%20service%21&url=https://navidrome.org&via=navidrome)
@@ -101,6 +105,24 @@ Plugins page), then enable it and fill in its settings.
 
 The AI plugins work together: **AI Auto-Tagging** writes the tags, **AI Mood Playlists** and **AI Daily Mixes** turn them
 into playlists, and the **AI Genre / AI Mood** dashboards in this fork let you browse them.
+
+**What they produce.** AI Mood Playlists fills your playlist list with one playlist per genre or mood:
+
+<p align="left">
+    <img width="800" src=".github/screenshots/ss-mood-playlists.png" alt="The Playlists page listing generated playlists such as Custom Ambient, Custom Blues and Custom Celtic, with the fork's sidebar entries (AI Genres, AI Moods, My Tags, Radios, Podcasts) on the left">
+</p>
+
+AI Daily Mixes adds Daily Mix 1-4, Discover and On Repeat:
+
+<p align="left">
+    <img width="700" src=".github/screenshots/ss-daily-mixes.png" alt="Playlists named Mix · Daily Mix 1 to 4, Mix · Discover and Mix · On Repeat, each with a cover mosaic">
+</p>
+
+Pulse turns your listening into a recap, shown here in Cirque on Windows:
+
+<p align="left">
+    <img width="700" src=".github/screenshots/ss-pulse-recap.png" alt="A weekly Pulse recap with listening time, plays, artists, albums, streak, sessions, top artists and top tracks">
+</p>
 
 Kept in sync with upstream: both `:stable` and `:develop` are currently based on
 [Navidrome v0.65.0](https://github.com/navidrome/navidrome/releases/tag/v0.65.0), merged in directly rather than
@@ -484,6 +506,10 @@ being visible as a column in the Songs list. AI Genre and AI Mood split AI Auto-
 by its `genre:`/`mood:` prefix into two separate chip grids; My Tags shows whatever personal tags exist, with no
 such split since personal tags aren't categorized.
 
+<p align="left">
+    <img width="800" src=".github/screenshots/ss-ai-moods-dashboard.png" alt="AI Moods dashboard, a grid of coloured tiles for aggressive, chill, dark, dreamy, energetic and more, each with song and album counts">
+</p>
+
 ### 🎯 Albums, Top Songs and Recently Added
 AI Genre and AI Mood pages are laid out like Genre's own page: albums first, then **Top Songs**, then **Recently
 Added**. Tags belong to songs rather than albums, so an album is only listed when **at least half of its songs**
@@ -524,6 +550,14 @@ browser.
   default.
 - A sort menu replaces the column headers in grid view. Bulk delete is only available in list view.
 
+<p align="left">
+    <img width="800" src=".github/screenshots/ss-artists-grid.png" alt="Artists in grid view, showing artist photos with album counts">
+</p>
+
+<p align="left">
+    <img width="800" src=".github/screenshots/ss-podcasts-grid.png" alt="Podcasts in grid view, showing each channel's cover from its feed and its download policy">
+</p>
+
 ## Radio Station Logos (Experimental)
 
 *Develop only: not in `:stable` yet.*
@@ -540,6 +574,10 @@ are not sent, and nothing is fetched from private networks.
 Podcast channels work the same way: one with no uploaded image gets the cover the feed itself provides. The same
 **Refresh image** button is on the radio edit page, and earlier "no image found" results are cleared when you upgrade,
 so existing stations and channels are tried again.
+
+<p align="left">
+    <img width="540" src=".github/screenshots/ss-radio-grid.png" alt="Radio stations in grid view: 2GB and 2SM with logos found automatically, and Sky News Australia with the generic icon because no logo was found">
+</p>
 
 ## On-Demand Plugin Actions (Experimental)
 
@@ -565,6 +603,10 @@ to its own config page — it sends one small request to your configured AI prov
 touching your library or writing any tags, so you can confirm your settings actually work before kicking off a
 real scan across potentially thousands of tracks (and real provider cost). See that plugin's README for what the
 button does and what the result messages mean.
+
+<p align="left">
+    <img width="700" src=".github/screenshots/ss-ai-autotag-actions.png" alt="The AI Auto-Tagging config page Actions section: a Test Model button with a green OK result, plus Classify Now and Remove All AI Tags">
+</p>
 
 ### 🔌 For plugin developers
 Implementing an action requires the plugin to export the new action capability's `nd_on_action` function
@@ -730,6 +772,10 @@ Existing libraries are filled in during the upgrade, without a rescan.
 The badge describes the file, not what reaches your speakers, and can't detect an upsampled rip. Subsonic clients
 get the same classification as a `qualityTier` field (`dsd`, `hires`, `24bit`, `cd`) on songs and albums.
 
+<p align="left">
+    <img width="800" src=".github/screenshots/ss-quality-badges.png" alt="An artist page where every album cover carries a colour-coded quality badge, green for 16/44.1 and blue for 24/44.1">
+</p>
+
 ## Lyrics Panel (Experimental)
 
 The microphone button in the web player opens a panel with the current song's lyrics. Timed lyrics scroll along
@@ -738,6 +784,10 @@ with the current line highlighted, and clicking a line jumps there. Lyrics witho
 The panel shows the same lyrics other Subsonic clients get: embedded in the file, in a sidecar file such as
 `song.lrc` or `song.txt`, or from a lyrics plugin, in the order set by `ND_LYRICSPRIORITY`. It replaces the
 player's previous one-line display, which only showed timed lyrics embedded in the file.
+
+<p align="left">
+    <img width="800" src=".github/screenshots/ss-lyrics-panel.png" alt="An album page with the lyrics panel open on the right, the current line in bold, and a Quality column showing FLAC 16/44.1 on every track">
+</p>
 
 ## Translations
 
@@ -762,9 +812,18 @@ Here are some useful direct links:
 
 ## Screenshots
 
+A few more views of this fork. For the standard Navidrome screens, see the
+[upstream screenshots](https://github.com/navidrome/navidrome#screenshots).
+
 <p align="left">
-    <img height="550" src="https://raw.githubusercontent.com/navidrome/navidrome/master/.github/screenshots/ss-mobile-login.png">
-    <img height="550" src="https://raw.githubusercontent.com/navidrome/navidrome/master/.github/screenshots/ss-mobile-player.png">
-    <img height="550" src="https://raw.githubusercontent.com/navidrome/navidrome/master/.github/screenshots/ss-mobile-album-view.png">
-    <img width="550" src="https://raw.githubusercontent.com/navidrome/navidrome/master/.github/screenshots/ss-desktop-player.png">
+    <img width="49%" src=".github/screenshots/ss-quality-badges.png" alt="Quality badges on an artist page">
+    <img width="49%" src=".github/screenshots/ss-lyrics-panel.png" alt="Lyrics panel beside an album">
+</p>
+<p align="left">
+    <img width="49%" src=".github/screenshots/ss-podcasts-grid.png" alt="Podcasts grid view">
+    <img width="49%" src=".github/screenshots/ss-ai-moods-dashboard.png" alt="AI Moods dashboard">
+</p>
+<p align="left">
+    <img width="49%" src=".github/screenshots/ss-mood-playlists.png" alt="Generated mood and genre playlists">
+    <img width="49%" src=".github/screenshots/ss-pulse-recap.png" alt="Pulse weekly recap">
 </p>
