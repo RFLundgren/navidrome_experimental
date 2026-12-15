@@ -8,8 +8,8 @@ import (
 	. "github.com/onsi/gomega"
 )
 
-// Radio art is uploaded-image-only, with no fallback. Uploads are real files on disk, so they
-// serve back byte-for-byte; a radio with no upload settles absent.
+// Uploads are real files on disk, so they serve back byte-for-byte. The harness disables external
+// services, so a radio with no upload settles absent; the lookups are covered in radio_test.go.
 var _ = Describe("Radio artwork resolution", func() {
 	BeforeEach(func() {
 		setupResolutionHarness()

@@ -15,7 +15,8 @@ vi.mock('react-admin', async (importOriginal) => ({
     data: { r1: { id: 'r1', name: 'Triple J', streamUrl: 'http://x/s' } },
   }),
 }))
-vi.mock('./helper', () => ({
+vi.mock('./helper', async (importOriginal) => ({
+  ...(await importOriginal()),
   songFromRadio: async (radio) => ({ ...radio, isRadio: true }),
 }))
 // The card titles measure themselves, which jsdom cannot do.

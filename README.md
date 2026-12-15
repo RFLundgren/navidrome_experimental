@@ -471,6 +471,17 @@ Settings → Personal. All four default to visible — existing users see no cha
     <img width="800" src=".github/screenshots/ss-personal-view-toggles.png" alt="Personal settings, showing the Show Genre View, Show AI Genre View, Show AI Mood View, and Show My Tags View toggles">
 </p>
 
+## Radio Station Logos (Experimental)
+
+A radio station with no uploaded image gets its logo looked up in the background: first in the
+[Radio Browser](https://www.radio-browser.info) directory (by stream address, then by name), then on the station's
+home page. An uploaded image always wins. If a logo is missing or wrong, an admin can press **Refresh image** on the
+station's edit page. ICO and SVG icons are skipped.
+
+This sends the station's stream address and name to Radio Browser. Set `EnableExternalServices` to `false`
+(`ND_ENABLEEXTERNALSERVICES=false`) to turn off these and all other online lookups. Addresses containing a password
+are not sent, and nothing is fetched from private networks.
+
 ## On-Demand Plugin Actions (Experimental)
 
 Navidrome's plugin config page previously had only one way to interact with a plugin: edit its config fields and

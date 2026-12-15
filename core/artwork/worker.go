@@ -85,11 +85,14 @@ func newDrainPools() []*drainPool {
 
 // Kind is a proxy for cost: an album that reaches an external agent still costs a local slot.
 var (
-	externalDrainKinds = []string{model.KindArtistArtwork.Prefix()}
-	localDrainKinds    = []string{
+	externalDrainKinds = []string{
+		model.KindArtistArtwork.Prefix(),
+		model.KindPodcastChannelArtwork.Prefix(),
+		model.KindRadioArtwork.Prefix(),
+	}
+	localDrainKinds = []string{
 		model.KindAlbumArtwork.Prefix(),
 		model.KindPlaylistArtwork.Prefix(),
-		model.KindRadioArtwork.Prefix(),
 		model.KindMediaFileArtwork.Prefix(),
 	}
 )
@@ -217,6 +220,8 @@ var artworkKindToResource = map[model.Kind]string{
 	model.KindPlaylistArtwork:  "playlist",
 	model.KindRadioArtwork:     "radio",
 	model.KindMediaFileArtwork: "song",
+
+	model.KindPodcastChannelArtwork: "podcastChannel",
 }
 
 // broadcastRefresh emits one coalesced RefreshResource for the batch, so UIs re-fetch the
