@@ -193,7 +193,7 @@ func (s *playlists) classifyTrackRefs(ctx context.Context, ids []string) []model
 		return nil
 	}
 	episodesByID := map[string]model.PodcastEpisode{}
-	episodes, err := s.ds.PodcastEpisode().GetAll(ctx, model.QueryOptions{Filters: squirrel.Eq{"id": ids}})
+	episodes, err := s.ds.PodcastEpisode().GetAll(ctx, model.QueryOptions{Filters: squirrel.Eq{"podcast_episode.id": ids}})
 	if err != nil {
 		log.Warn(ctx, "Error checking for podcast episodes among playlist track ids", err)
 	} else {

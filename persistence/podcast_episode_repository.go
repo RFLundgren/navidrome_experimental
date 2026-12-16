@@ -21,9 +21,13 @@ func NewPodcastEpisodeRepository(db dbx.Builder) model.PodcastEpisodeRepository 
 	r.db = db
 	r.tableName = "podcast_episode"
 	r.registerModel(&model.PodcastEpisode{}, map[string]filterFunc{
+		// Every column a REST filter can name is qualified with the table: episode queries are joined
+		// with podcast_subscription (channel_id, id, created_at...) and annotation/bookmark, so a bare
+		// name is "ambiguous column name" for non-admin users.
+		"id":              qualifiedEqFilter("podcast_episode.id"),
 		"title":           containsFilter("podcast_episode.title"),
-		"channel_id":      eqFilter,
-		"download_status": eqFilter,
+		"channel_id":      qualifiedEqFilter("podcast_episode.channel_id"),
+		"download_status": qualifiedEqFilter("podcast_episode.download_status"),
 	})
 	return r
 }

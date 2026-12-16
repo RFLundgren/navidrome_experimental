@@ -63,8 +63,11 @@ func NewPodcastChannelRepository(db dbx.Builder) model.PodcastChannelRepository 
 	r.db = db
 	r.tableName = "podcast_channel"
 	r.registerModel(&model.PodcastChannel{}, map[string]filterFunc{
+		// selectChannel always joins podcast_subscription, which has its own id/created_at/updated_at,
+		// so filters must name the table or SQLite reports "ambiguous column name".
+		"id":     qualifiedEqFilter("podcast_channel.id"),
 		"title":  containsFilter("podcast_channel.title"),
-		"status": eqFilter,
+		"status": qualifiedEqFilter("podcast_channel.status"),
 	})
 	return r
 }
@@ -160,7 +163,7 @@ func (r *podcastChannelRepository) GetWithEpisodes(ctx context.Context, id strin
 	}
 	episodeRepo := NewPodcastEpisodeRepository(r.db)
 	episodes, err := episodeRepo.GetAll(ctx, model.QueryOptions{
-		Filters: Eq{"channel_id": id},
+		Filters: Eq{"podcast_episode.channel_id": id},
 		Sort:    "publish_date",
 		Order:   "desc",
 	})
