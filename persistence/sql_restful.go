@@ -96,6 +96,14 @@ func eqFilter(field string, value any) Sqlizer {
 	return Eq{field: value}
 }
 
+// qualifiedEqFilter is eqFilter pinned to a fully qualified column ("table.column"), for repositories
+// whose queries join other tables that have a column of the same name.
+func qualifiedEqFilter(column string) filterFunc {
+	return func(_ string, value any) Sqlizer {
+		return Eq{column: value}
+	}
+}
+
 func startsWithFilter(field string) func(string, any) Sqlizer {
 	return func(_ string, value any) Sqlizer {
 		return Like{field: fmt.Sprintf("%s%%", value)}
