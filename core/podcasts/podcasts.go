@@ -134,7 +134,7 @@ func (p *podcasts) Subscribe(ctx context.Context, url string) (*model.PodcastCha
 		// Existing channel, new subscriber, backfill policy: download the full existing episode
 		// backlog for them. Deliberately not done for policy New - "new" means "starting from
 		// now on," not "backfill everything that already exists" - only All backfills.
-		existingEpisodes, err := p.ds.PodcastEpisode().GetAll(adminContext(ctx), model.QueryOptions{Filters: Eq{"channel_id": channel.ID}})
+		existingEpisodes, err := p.ds.PodcastEpisode().GetAll(adminContext(ctx), model.QueryOptions{Filters: Eq{"podcast_episode.channel_id": channel.ID}})
 		if err != nil {
 			log.Warn(ctx, "Error listing episodes for new subscriber's backfill", "channelId", channel.ID, err)
 		} else {
@@ -185,7 +185,7 @@ func (p *podcasts) Unsubscribe(ctx context.Context, channelID string) error {
 // called automatically by Unsubscribe rather than exposed as its own API surface. ctx must
 // already carry admin/system privileges (see adminContext).
 func (p *podcasts) deleteOrphanedChannel(ctx context.Context, id string) error {
-	episodes, err := p.ds.PodcastEpisode().GetAll(ctx, model.QueryOptions{Filters: Eq{"channel_id": id}})
+	episodes, err := p.ds.PodcastEpisode().GetAll(ctx, model.QueryOptions{Filters: Eq{"podcast_episode.channel_id": id}})
 	if err != nil {
 		log.Warn(ctx, "Error listing episodes for orphaned podcast channel", "id", id, err)
 	}
