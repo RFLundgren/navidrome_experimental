@@ -170,7 +170,7 @@ func fetchTopFeeds(ctx context.Context, country string) ([]FeedSearchResult, err
 // hang rather than fail fast. It gives up early if the caller's own context is done.
 func getJSONWithRetry(ctx context.Context, u string, target any) error {
 	var err error
-	for attempt := 0; attempt < directoryAttempts; attempt++ {
+	for range directoryAttempts {
 		attemptCtx, cancel := context.WithTimeout(ctx, directoryAttemptTimeout)
 		err = getJSON(attemptCtx, u, target)
 		cancel()

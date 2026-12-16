@@ -67,7 +67,7 @@ func TestTopFeedsRetriesAHungChartRequest(t *testing.T) {
 func TestTopFeedsServesFromCache(t *testing.T) {
 	calls := fakeApple(t, func(_ int32, w http.ResponseWriter, r *http.Request) { okChart(w, r) })
 
-	for i := 0; i < 3; i++ {
+	for range 3 {
 		if _, err := topFeeds(t.Context(), "BE "); err != nil {
 			t.Fatal(err)
 		}
