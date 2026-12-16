@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // FeedSearchResult is a normalized podcast search hit, independent of the
@@ -28,6 +29,17 @@ const (
 )
 
 var countryCodePattern = regexp.MustCompile(`^[a-zA-Z]{2}$`)
+
+// Apple's chart endpoint occasionally hangs and then fails with a 504 after ~30s. These are vars
+// (not consts) so tests can point at a local server and shrink the timings.
+var (
+	chartUrlFormat = "https://rss.marketingtools.apple.com/api/v2/%s/podcasts/top/%d/podcasts.json"
+	lookupBaseUrl  = "https://itunes.apple.com/lookup"
+
+	// directoryAttemptTimeout bounds each try so a hung upstream is abandoned early enough to retry.
+	directoryAttemptTimeout = 8 * time.Second
+	directoryAttempts       = 2
+)
 
 // itunesLookupResponse holds the iTunes Search/Lookup API response shapes. Field names confirmed against
 // live requests to https://itunes.apple.com/search and .../lookup.
@@ -86,13 +98,21 @@ func searchFeeds(ctx context.Context, query string) ([]FeedSearchResult, error) 
 // alpha-2 country code (e.g. "us", "au", "gb"), sourced from Apple's public
 // Marketing Tools API and resolved to real RSS feed URLs via a bulk iTunes
 // Lookup call. Falls back to the US chart for an invalid/unknown country.
+//
+// Charts change slowly, so each country's result is cached (see topChartCache), and the last good
+// chart is served if Apple is unreachable.
 func topFeeds(ctx context.Context, country string) ([]FeedSearchResult, error) {
 	country = strings.ToLower(strings.TrimSpace(country))
 	if !countryCodePattern.MatchString(country) {
 		country = defaultTopCountry
 	}
+	return topChartCache.get(country, func() ([]FeedSearchResult, error) {
+		return fetchTopFeeds(ctx, country)
+	})
+}
 
-	chartUrl := fmt.Sprintf("https://rss.marketingtools.apple.com/api/v2/%s/podcasts/top/%d/podcasts.json", country, topFeedsLimit)
+func fetchTopFeeds(ctx context.Context, country string) ([]FeedSearchResult, error) {
+	chartUrl := fmt.Sprintf(chartUrlFormat, country, topFeedsLimit)
 	var chart struct {
 		Feed struct {
 			Results []struct {
@@ -100,7 +120,7 @@ func topFeeds(ctx context.Context, country string) ([]FeedSearchResult, error) {
 			} `json:"results"`
 		} `json:"feed"`
 	}
-	if err := getJSON(ctx, chartUrl, &chart); err != nil {
+	if err := getJSONWithRetry(ctx, chartUrl, &chart); err != nil {
 		return nil, fmt.Errorf("fetching top podcasts chart: %w", err)
 	}
 	if len(chart.Feed.Results) == 0 {
@@ -114,12 +134,12 @@ func topFeeds(ctx context.Context, country string) ([]FeedSearchResult, error) {
 		order[r.ID] = i
 	}
 
-	lookupUrl := "https://itunes.apple.com/lookup?" + url.Values{
+	lookupUrl := lookupBaseUrl + "?" + url.Values{
 		"id":     {strings.Join(ids, ",")},
 		"entity": {"podcast"},
 	}.Encode()
 	var lookup itunesLookupResponse
-	if err := getJSON(ctx, lookupUrl, &lookup); err != nil {
+	if err := getJSONWithRetry(ctx, lookupUrl, &lookup); err != nil {
 		return nil, fmt.Errorf("resolving top podcasts feed URLs: %w", err)
 	}
 
@@ -144,6 +164,21 @@ func topFeeds(ctx context.Context, country string) ([]FeedSearchResult, error) {
 		}
 	}
 	return ordered, nil
+}
+
+// getJSONWithRetry is getJSON with a per-attempt timeout and a retry, for upstreams that sometimes
+// hang rather than fail fast. It gives up early if the caller's own context is done.
+func getJSONWithRetry(ctx context.Context, u string, target any) error {
+	var err error
+	for attempt := 0; attempt < directoryAttempts; attempt++ {
+		attemptCtx, cancel := context.WithTimeout(ctx, directoryAttemptTimeout)
+		err = getJSON(attemptCtx, u, target)
+		cancel()
+		if err == nil || ctx.Err() != nil {
+			return err
+		}
+	}
+	return err
 }
 
 func getJSON(ctx context.Context, u string, target any) error {
