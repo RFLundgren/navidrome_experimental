@@ -349,6 +349,8 @@ type Playlist struct {
 type OpenSubsonicPlaylist struct {
 	Readonly   bool       `xml:"readonly,attr,omitempty"   json:"readonly"`
 	ValidUntil *time.Time `xml:"validUntil,attr,omitempty" json:"validUntil,omitempty"`
+	// Group is the owner's playlist group (fork extension "playlistGroups"). Omitted when the playlist is not in one.
+	Group string `xml:"group,attr,omitempty" json:"group,omitempty"`
 }
 
 type Playlists struct {

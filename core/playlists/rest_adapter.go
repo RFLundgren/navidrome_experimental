@@ -2,6 +2,7 @@ package playlists
 
 import (
 	"context"
+	"errors"
 	"reflect"
 	"strings"
 
@@ -64,7 +65,12 @@ func (s *playlists) savePlaylist(ctx context.Context, pls *model.Playlist) (stri
 	pls.UploadedImage = ""    // Managed by image upload endpoint
 	pls.ExternalImageURL = "" // Managed by M3U import / plugins only
 	pls.EvaluatedAt = nil     // Server-managed
-	err := s.ds.Playlist().Put(ctx, pls)
+	group, err := s.canonicalGroup(ctx, s.ds, usr.ID, pls.GroupName)
+	if err != nil {
+		return "", groupValidationError(err)
+	}
+	pls.GroupName = group
+	err = s.ds.Playlist().Put(ctx, pls)
 	if err != nil {
 		return "", err
 	}
@@ -95,6 +101,18 @@ func (s *playlists) updatePlaylistEntity(ctx context.Context, id string, entity 
 		return rest.ErrPermissionDenied
 	}
 
+	groupChanged := false
+	if sent("group") {
+		group, err := s.canonicalGroup(ctx, s.ds, current.OwnerID, entity.GroupName)
+		if err != nil {
+			return groupValidationError(err)
+		}
+		if group != current.GroupName {
+			current.GroupName = group
+			groupChanged = true
+		}
+	}
+
 	nameChanged := sent("name") && entity.Name != current.Name
 	commentChanged := sent("comment") && entity.Comment != current.Comment
 	rulesChanged := sent("rules") && !rulesEqual(current.Rules, entity.Rules)
@@ -103,7 +121,15 @@ func (s *playlists) updatePlaylistEntity(ctx context.Context, id string, entity 
 		return s.applyContentUpdate(ctx, current, entity, sent,
 			nameChanged, commentChanged, ownerChanged, rulesChanged)
 	}
-	return s.applyFlagsOnly(ctx, current, entity, sent)
+	return s.applyFlagsOnly(ctx, current, entity, sent, groupChanged)
+}
+
+// groupValidationError turns a bad group name into a 400 for the REST API.
+func groupValidationError(err error) error {
+	if errors.Is(err, model.ErrPlaylistGroupTooLong) || errors.Is(err, model.ErrPlaylistGroupInvalidChar) {
+		return &rest.ValidationError{Errors: map[string]string{"group": err.Error()}}
+	}
+	return err
 }
 
 // applyContentUpdate handles updates that change at least one of name/comment/
@@ -143,9 +169,12 @@ func (s *playlists) applyContentUpdate(ctx context.Context, current, entity *mod
 // applyFlagsOnly handles updates that only toggle sync/public — skips
 // updatedAt so cover art URLs stay stable.
 func (s *playlists) applyFlagsOnly(ctx context.Context, current, entity *model.Playlist,
-	sent func(string) bool,
+	sent func(string) bool, groupChanged bool,
 ) error {
 	var updateCols []string
+	if groupChanged {
+		updateCols = append(updateCols, "group_name")
+	}
 	if sent("sync") && current.Path != "" && current.Sync != entity.Sync {
 		current.Sync = entity.Sync
 		updateCols = append(updateCols, "sync")

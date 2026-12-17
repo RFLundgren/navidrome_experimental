@@ -380,6 +380,105 @@ var _ = Describe("UpdatePlaylist", func() {
 	})
 })
 
+var _ = Describe("playlist groups", func() {
+	var router *Router
+	var fp *fakePlaylists
+
+	BeforeEach(func() {
+		fp = &fakePlaylists{}
+		router = New(struct{ model.DataStore }{}, nil, nil, nil, nil, nil, nil, nil, fp, nil, nil, nil, nil, nil, nil, nil, nil, nil)
+	})
+
+	Describe("createPlaylist", func() {
+		It("puts the new playlist in the group it was created with", func() {
+			_, err := router.CreatePlaylist(newGetRequest("name=Mix", "group=AI+Moods"))
+			Expect(err).ToNot(HaveOccurred())
+			Expect(fp.setGroupCalls).To(Equal([]string{"new-id=AI Moods"}))
+		})
+
+		It("does not touch groups when no group is sent", func() {
+			_, err := router.CreatePlaylist(newGetRequest("name=Mix"))
+			Expect(err).ToNot(HaveOccurred())
+			Expect(fp.setGroupCalls).To(BeEmpty())
+		})
+
+		It("rejects an invalid group before creating anything", func() {
+			_, err := router.CreatePlaylist(newGetRequest("name=Mix", "group=AI/Moods"))
+			Expect(err).To(MatchError(model.ErrPlaylistGroupInvalidChar))
+			Expect(fp.createCalled).To(BeFalse())
+		})
+
+		It("ignores the group when the feature is turned off", func() {
+			conf.Update(func(c *conf.Options) { c.Subsonic.PlaylistGroups = false })
+			_, err := router.CreatePlaylist(newGetRequest("name=Mix", "group=AI+Moods"))
+			Expect(err).ToNot(HaveOccurred())
+			Expect(fp.setGroupCalls).To(BeEmpty())
+		})
+	})
+
+	Describe("updatePlaylist", func() {
+		It("moves the playlist when a group is sent", func() {
+			_, err := router.UpdatePlaylist(newGetRequest("playlistId=123", "group=Radio"))
+			Expect(err).ToNot(HaveOccurred())
+			Expect(fp.setGroupCalls).To(Equal([]string{"123=Radio"}))
+		})
+
+		It("clears the group when it is sent empty", func() {
+			_, err := router.UpdatePlaylist(newGetRequest("playlistId=123", "group="))
+			Expect(err).ToNot(HaveOccurred())
+			Expect(fp.setGroupCalls).To(Equal([]string{"123="}))
+		})
+
+		It("leaves the group alone on an ordinary edit", func() {
+			_, err := router.UpdatePlaylist(newGetRequest("playlistId=123", "name=Renamed"))
+			Expect(err).ToNot(HaveOccurred())
+			Expect(fp.setGroupCalls).To(BeEmpty())
+		})
+
+		It("rejects an invalid group without changing the playlist", func() {
+			_, err := router.UpdatePlaylist(newGetRequest("playlistId=123", "name=Renamed", "group=a/b"))
+			Expect(err).To(MatchError(model.ErrPlaylistGroupInvalidChar))
+			Expect(fp.lastPlaylistID).To(BeEmpty())
+		})
+
+		It("reports an authorization failure for a playlist the user cannot change", func() {
+			fp.setGroupErr = model.ErrNotAuthorized
+			_, err := router.UpdatePlaylist(newGetRequest("playlistId=123", "group=Radio"))
+			var subErr subError
+			Expect(errors.As(err, &subErr)).To(BeTrue())
+			Expect(subErr.code).To(Equal(responses.ErrorAuthorizationFail))
+		})
+	})
+
+	Describe("buildPlaylist", func() {
+		It("returns the group, and leaves it out when there is none", func() {
+			ctx := GinkgoT().Context()
+			grouped := router.buildPlaylist(ctx, model.Playlist{ID: "1", Name: "G", GroupName: "AI Moods"})
+			Expect(grouped.OpenSubsonicPlaylist).ToNot(BeNil())
+			Expect(grouped.OpenSubsonicPlaylist.Group).To(Equal("AI Moods"))
+
+			plain := router.buildPlaylist(ctx, model.Playlist{ID: "2", Name: "P"})
+			Expect(plain.OpenSubsonicPlaylist.Group).To(BeEmpty())
+			body, err := json.Marshal(plain)
+			Expect(err).ToNot(HaveOccurred())
+			Expect(string(body)).ToNot(ContainSubstring("group"))
+		})
+
+		It("does not send the group when the feature is turned off", func() {
+			conf.Update(func(c *conf.Options) { c.Subsonic.PlaylistGroups = false })
+			pls := router.buildPlaylist(GinkgoT().Context(), model.Playlist{ID: "1", Name: "G", GroupName: "AI Moods"})
+			Expect(pls.OpenSubsonicPlaylist.Group).To(BeEmpty())
+		})
+
+		It("does not send the group to legacy clients", func() {
+			conf.Update(func(c *conf.Options) { c.Subsonic.LegacyClients = "oldclient" })
+			ctx := request.WithPlayer(GinkgoT().Context(), model.Player{Client: "oldclient"})
+			pls := router.buildPlaylist(ctx, model.Playlist{ID: "1", Name: "G", GroupName: "AI Moods"})
+			Expect(pls.OpenSubsonicPlaylist).To(BeNil())
+		})
+	})
+})
+
 var _ = Describe("playlist track limit", func() {
 	var router *Router
 	var fp *fakePlaylists
@@ -431,6 +530,13 @@ type fakePlaylists struct {
 	lastPublic     *bool
 	lastAdd        []string
 	lastRemove     []int
+	setGroupCalls  []string
+	setGroupErr    error
+}
+
+func (f *fakePlaylists) SetGroup(_ context.Context, playlistID string, group string) error {
+	f.setGroupCalls = append(f.setGroupCalls, playlistID+"="+group)
+	return f.setGroupErr
 }
 
 func (f *fakePlaylists) Create(_ context.Context, _ string, _ string, ids []string) (string, error) {
