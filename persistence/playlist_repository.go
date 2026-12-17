@@ -64,10 +64,14 @@ func NewPlaylistRepository(db dbx.Builder) model.PlaylistRepository {
 		"smart":              smartPlaylistFilter,
 		"starred":            annotationBoolFilter("starred"),
 		"physical_folder_id": eqFilter,
+		"group":              playlistGroupFilter,
 	})
+	// ?group= (empty) selects the playlists that are not in a group
+	r.allowEmptyFilterValue("group")
 	r.setSortMappings(map[string]string{
 		"name":       naturalSort("playlist.name"),
 		"owner_name": naturalSort("owner_name"),
+		"group":      "(playlist.group_name collate nocase)",
 	})
 	return r
 }
@@ -77,6 +81,12 @@ func playlistFilter(_ string, value any) Sqlizer {
 		substringFilter("playlist.name", value),
 		substringFilter("playlist.comment", value),
 	}
+}
+
+// playlistGroupFilter matches a group name ignoring case. It names the table because the query joins user,
+// which shares column names with playlist.
+func playlistGroupFilter(_ string, value any) Sqlizer {
+	return Expr("playlist.group_name = ? COLLATE NOCASE", value)
 }
 
 func smartPlaylistFilter(string, any) Sqlizer {

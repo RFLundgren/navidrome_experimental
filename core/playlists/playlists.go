@@ -52,6 +52,8 @@ type Playlists interface {
 	Create(ctx context.Context, playlistId string, name string, ids []string) (string, error)
 	Delete(ctx context.Context, id string) error
 	Update(ctx context.Context, playlistID string, name *string, comment *string, public *bool, idsToAdd []string, idxToRemove []int) error
+	// SetGroup moves a playlist to a group ("" removes it from its group).
+	SetGroup(ctx context.Context, playlistID string, group string) error
 
 	// Track management
 	AddTracks(ctx context.Context, playlistID string, ids []string) (int, error)
@@ -288,6 +290,47 @@ func (s *playlists) Update(ctx context.Context, playlistID string,
 		// Reuse the playlist from checkWritable (no tracks loaded, so Put only refreshes counters)
 		return s.updateMetadata(ctx, tx, pls, name, comment, public)
 	})
+}
+
+// SetGroup moves a playlist into the named group, or out of any group when the name is empty. It does
+// not touch updatedAt, so cover-art URLs stay stable.
+func (s *playlists) SetGroup(ctx context.Context, playlistID string, group string) error {
+	pls, err := s.checkWritable(ctx, playlistID)
+	if err != nil {
+		return err
+	}
+	name, err := s.canonicalGroup(ctx, s.ds, pls.OwnerID, group)
+	if err != nil {
+		return err
+	}
+	if name == pls.GroupName {
+		return nil
+	}
+	pls.GroupName = name
+	return s.ds.Playlist().Put(ctx, pls, "group_name")
+}
+
+// canonicalGroup normalizes a group name and, when the owner already has a group with the same name
+// ignoring case, returns that group's spelling, so "ai moods" and "AI Moods" never become two groups.
+func (s *playlists) canonicalGroup(ctx context.Context, ds model.DataStore, ownerID, name string) (string, error) {
+	group, err := model.NormalizePlaylistGroup(name)
+	if err != nil || group == "" {
+		return group, err
+	}
+	existing, err := ds.Playlist().GetAll(ctx, model.QueryOptions{
+		Max: 1,
+		Filters: squirrel.And{
+			squirrel.Eq{"playlist.owner_id": ownerID},
+			squirrel.Expr("playlist.group_name = ? COLLATE NOCASE", group),
+		},
+	})
+	if err != nil {
+		return "", err
+	}
+	if len(existing) > 0 {
+		return existing[0].GroupName, nil
+	}
+	return group, nil
 }
 
 // --- Permission helpers ---

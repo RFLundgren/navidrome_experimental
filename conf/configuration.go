@@ -209,6 +209,7 @@ type subsonicOptions struct {
 	FolderBrowsing        bool
 	LegacyClients         string
 	MinimalClients        string
+	PlaylistGroups        bool
 }
 
 type TagConf struct {
@@ -1125,6 +1126,7 @@ func setViperDefaults() {
 	viper.SetDefault("subsonic.artistparticipations", false)
 	viper.SetDefault("subsonic.defaultreportrealpath", false)
 	viper.SetDefault("subsonic.enableaveragerating", true)
+	viper.SetDefault("subsonic.playlistgroups", true)
 	viper.SetDefault("subsonic.folderbrowsing", false)
 	viper.SetDefault("subsonic.legacyclients", "DSub")
 	viper.SetDefault("subsonic.minimalclients", "SubMusic")

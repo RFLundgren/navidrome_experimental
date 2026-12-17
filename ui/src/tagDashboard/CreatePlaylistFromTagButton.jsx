@@ -16,6 +16,7 @@ import { httpClient } from '../dataProvider'
 import { REST_URL } from '../consts'
 import { openAddToPlaylist } from '../actions'
 import { DialogTitle } from '../dialogs/DialogTitle'
+import { DEFAULT_GROUPS } from '../common/playlistGroups'
 
 const DEFAULT_TRACK_COUNT = 50
 
@@ -60,7 +61,12 @@ export const CreatePlaylistFromTagButton = ({
           notify('resources.genre.createPlaylist.empty', { type: 'warning' })
           return
         }
-        dispatch(openAddToPlaylist({ selectedIds: ids }))
+        dispatch(
+          openAddToPlaylist({
+            selectedIds: ids,
+            defaultGroup: DEFAULT_GROUPS.tag,
+          }),
+        )
       })
       .catch(() => notify('ra.page.error', { type: 'warning' }))
       .finally(() => {

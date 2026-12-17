@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import {
   useDataProvider,
@@ -13,6 +13,7 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  Box,
   makeStyles,
 } from '@material-ui/core'
 import {
@@ -22,11 +23,16 @@ import {
 } from '../actions'
 import { SelectPlaylistInput } from './SelectPlaylistInput'
 import DuplicateSongDialog from './DuplicateSongDialog'
+import { GroupInput } from '../common/GroupInput'
+import { groupError, normalizeGroup } from '../common/playlistGroups'
 
 const useStyles = makeStyles({
   dialogPaper: {
-    height: '26em',
-    maxHeight: '26em',
+    minHeight: '26em',
+    maxHeight: '90vh',
+  },
+  groupBox: {
+    padding: '0.5em 1.5em 0',
   },
   dialogContent: {
     height: '17.5em',
@@ -38,20 +44,32 @@ const useStyles = makeStyles({
 
 export const AddToPlaylistDialog = () => {
   const classes = useStyles()
-  const { open, selectedIds, onSuccess, duplicateSong, duplicateIds } =
-    useSelector((state) => state.addToPlaylistDialog)
+  const {
+    open,
+    selectedIds,
+    onSuccess,
+    duplicateSong,
+    duplicateIds,
+    defaultGroup,
+  } = useSelector((state) => state.addToPlaylistDialog)
   const dispatch = useDispatch()
   const translate = useTranslate()
   const notify = useNotify()
   const refresh = useRefresh()
   const [value, setValue] = useState({})
   const [check, setCheck] = useState(false)
+  const [group, setGroup] = useState('')
+  // The group only matters for playlists this dialog creates
+  const willCreate = Array.isArray(value) && value.some((p) => !p.id)
+  useEffect(() => {
+    if (open) setGroup(defaultGroup || '')
+  }, [open, defaultGroup])
   const dataProvider = useDataProvider()
   const directDataProvider = useDirectDataProvider()
   const createAndAddToPlaylist = (playlistObject) => {
     dataProvider
       .create('playlist', {
-        data: { name: playlistObject.name },
+        data: { name: playlistObject.name, group: normalizeGroup(group) },
       })
       .then((res) => {
         addToPlaylist(res.data.id)
@@ -171,6 +189,11 @@ export const AddToPlaylistDialog = () => {
         <DialogContent className={classes.dialogContent}>
           <SelectPlaylistInput onChange={handleChange} />
         </DialogContent>
+        {willCreate && (
+          <Box className={classes.groupBox}>
+            <GroupInput value={group} onChange={setGroup} />
+          </Box>
+        )}
         <DialogActions>
           <Button onClick={handleClickClose} color="primary">
             {translate('ra.action.cancel')}
@@ -178,7 +201,7 @@ export const AddToPlaylistDialog = () => {
           <Button
             onClick={handleSubmit}
             color="primary"
-            disabled={!check}
+            disabled={!check || (willCreate && Boolean(groupError(group)))}
             data-testid="playlist-add"
           >
             {translate('ra.action.add')}

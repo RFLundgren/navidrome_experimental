@@ -11,6 +11,7 @@ import {
   useRedirect,
 } from 'react-admin'
 import { Title } from '../common'
+import { GroupFormInput } from '../common/GroupInput'
 
 const PlaylistCreate = (props) => {
   const { basePath } = props
@@ -33,6 +34,7 @@ const PlaylistCreate = (props) => {
     <Create title={<Title subTitle={title} />} {...props} onSuccess={onSuccess}>
       <SimpleForm redirect="list" variant={'outlined'}>
         <TextInput source="name" validate={required()} />
+        <GroupFormInput source="group" />
         <TextInput multiline source="comment" />
         <BooleanInput source="public" initialValue={true} />
       </SimpleForm>

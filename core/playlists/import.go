@@ -240,6 +240,7 @@ func (s *playlists) updatePlaylist(ctx context.Context, newPls *model.Playlist, 
 		newPls.OwnerID = pls.OwnerID
 		newPls.Public = pls.Public
 		newPls.UploadedImage = pls.UploadedImage // Preserve manual upload
+		newPls.GroupName = pls.GroupName         // Preserve the owner's group
 		newPls.EvaluatedAt = nil                 // force re-evaluation on next read
 		if newPls.IsSmartPlaylist() {
 			// Tracks aren't materialized at parse time; carry the stored counters so callers see real values
