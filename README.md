@@ -43,6 +43,8 @@ Back up your `/data` folder before switching, and especially before moving from 
 
 **In `:develop` but not yet in `:stable`:**
 
+- **Playlist Groups.** Put playlists into named groups (AI Moods, Queues, Road trips...) and browse them as
+  collapsible folders in the sidebar. See [below](#playlist-groups-experimental).
 - **Grid and list views for Artists, Radio and Podcasts**, like the Albums page already has.
   See [below](#grid-and-list-views-experimental).
 - **Radio station logos.** Stations without an uploaded image get their logo looked up for you, and podcast channels
@@ -68,6 +70,7 @@ Back up your `/data` folder before switching, and especially before moving from 
 | 🎚️ **Audio quality badges** | Colour-coded resolution (CD, 24-bit, hi-res, DSD) on tracks and albums, and a `qualityTier` field for Subsonic apps. [Details](#audio-quality-badges-experimental) | stable |
 | 🎤 **Lyrics panel** | The whole song's lyrics in the web player, scrolling along with timed lyrics. [Details](#lyrics-panel-experimental) | stable |
 | ⏭️ **Skip disliked songs** | Flag a song once and the player passes over it everywhere, without deleting it. [Details](#skip--auto-pass-disliked-songs-experimental) | stable |
+| 🗂️ **Playlist Groups** | Put playlists into named groups and browse them as collapsible sidebar folders. Other Subsonic apps still see ordinary playlists. [Details](#playlist-groups-experimental) | **develop** |
 | 🔲 **Grid and list views** | Artists, Radio and Podcasts get the same grid/list switch as Albums. [Details](#grid-and-list-views-experimental) | **develop** |
 | 📻 **Radio station logos** | Missing logos looked up from the Radio Browser directory or the station's home page, with a "Refresh image" button. [Details](#radio-station-logos-experimental) | **develop** |
 | 🔐 **Admin-controlled feature access** | An admin can switch Folders, AI Tags, My Tags or Podcasts off for any single user. [Details](#admin-controlled-feature-access-experimental) | stable |
@@ -533,6 +536,28 @@ Settings → Personal. All four default to visible — existing users see no cha
 <p align="left">
     <img width="800" src=".github/screenshots/ss-personal-view-toggles.png" alt="Personal settings, showing the Show Genre View, Show AI Genre View, Show AI Mood View, and Show My Tags View toggles">
 </p>
+
+## Playlist Groups (Experimental)
+
+*Develop only: not in `:stable` yet.*
+
+With a lot of playlists, the list gets hard to navigate. Each playlist can now belong to one **group**, a plain name
+you choose, such as `AI Moods`, `Daily Mixes` or `Road trips`.
+
+- **Sidebar:** your playlists show as collapsible group folders, with ungrouped playlists listed below them.
+- **Playlists page:** a sortable **Group** column, a group filter, and a **Move to group** bulk action.
+- **Creating a playlist:** the Save Queue, Add to Playlist, Genre and Tag dialogs have a group box with your existing
+  groups as suggestions. Playlists made from a queue, a genre or a tag start in `Queues`, `Genres` or `Tags`, and you
+  can change or clear that before saving.
+- **Edit a playlist** to change its group, or clear it.
+- Groups belong to the playlist's owner. Other people who can see a shared playlist see it under *Shared with me*, not in
+  your group. Names are trimmed, matched ignoring case, can be up to 100 characters, and cannot contain `/` (kept free
+  for nested groups later). Moving a playlist to a group does not change its "updated" date.
+
+**Other Subsonic apps.** They see normal, flat playlists and are not affected. Apps that want groups can read an extra
+`group` attribute on `getPlaylists` and `getPlaylist`, and send an optional `group` parameter to `createPlaylist` and
+`updatePlaylist` (an empty value clears it). The server advertises the `playlistGroups` OpenSubsonic extension. Set
+`Subsonic.PlaylistGroups` to `false` (`ND_SUBSONIC_PLAYLISTGROUPS=false`) to hide the attribute and ignore the parameter.
 
 ## Grid and List Views (Experimental)
 

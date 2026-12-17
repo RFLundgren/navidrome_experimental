@@ -24,7 +24,7 @@ const useStyles = makeStyles(
     sidebarIsClosed: {
       '& a': {
         transition: 'padding-left 195ms cubic-bezier(0.4, 0, 0.6, 1) 0ms',
-        paddingLeft: theme.spacing(2),
+        paddingLeft: theme.spacing(4),
       },
     },
     actionIcon: {
@@ -32,6 +32,15 @@ const useStyles = makeStyles(
     },
     menuHeader: {
       width: '100%',
+    },
+    nestedHeader: {
+      paddingLeft: theme.spacing(4),
+    },
+    // the doubled class wins over the parent menu's own `& a` padding
+    nestedItems: {
+      '&& a': {
+        paddingLeft: theme.spacing(6),
+      },
     },
     headerText: {
       flexGrow: 1,
@@ -53,6 +62,8 @@ const SubMenu = ({
   sidebarIsOpen,
   isOpen,
   name,
+  label,
+  nested,
   icon,
   children,
   dense,
@@ -87,7 +98,7 @@ const SubMenu = ({
       <MenuItem
         dense={dense}
         button
-        className={classes.menuHeader}
+        className={`${classes.menuHeader} ${nested ? classes.nestedHeader : ''}`}
         onClick={handleToggle}
       >
         <ListItemIcon className={classes.icon}>
@@ -98,7 +109,7 @@ const SubMenu = ({
           color="textSecondary"
           className={classes.headerText}
         >
-          {translate(name)}
+          {label ?? translate(name)}
         </Typography>
         {onSecondaryAction && sidebarIsOpen && (
           <IconButton
@@ -131,7 +142,7 @@ const SubMenu = ({
       {sidebarIsOpen || isOpen ? (
         header
       ) : (
-        <Tooltip title={translate(name)} placement="right">
+        <Tooltip title={label ?? translate(name)} placement="right">
           {header}
         </Tooltip>
       )}
@@ -141,7 +152,9 @@ const SubMenu = ({
           component="div"
           disablePadding
           className={
-            sidebarIsOpen ? classes.sidebarIsOpen : classes.sidebarIsClosed
+            sidebarIsOpen
+              ? `${classes.sidebarIsOpen} ${nested ? classes.nestedItems : ''}`
+              : classes.sidebarIsClosed
           }
         >
           {children}

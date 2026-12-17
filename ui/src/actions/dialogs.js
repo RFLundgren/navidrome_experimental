@@ -32,10 +32,16 @@ export const closeShareMenu = () => ({
   type: SHARE_MENU_CLOSE,
 })
 
-export const openAddToPlaylist = ({ selectedIds, onSuccess }) => ({
+// defaultGroup is the group suggested for any playlist created from the dialog
+export const openAddToPlaylist = ({
+  selectedIds,
+  onSuccess,
+  defaultGroup,
+}) => ({
   type: ADD_TO_PLAYLIST_OPEN,
   selectedIds,
   onSuccess,
+  defaultGroup,
 })
 
 export const closeAddToPlaylist = () => ({

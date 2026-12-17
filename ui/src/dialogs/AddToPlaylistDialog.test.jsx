@@ -29,7 +29,7 @@ const mockIndexedData = {
 }
 const selectedIds = ['song-1', 'song-2']
 
-const createTestUtils = (mockDataProvider) =>
+const createTestUtils = (mockDataProvider, dialogState = {}) =>
   render(
     <DataProviderContext.Provider value={mockDataProvider}>
       <TestContext
@@ -38,6 +38,7 @@ const createTestUtils = (mockDataProvider) =>
             open: true,
             duplicateSong: false,
             selectedIds: selectedIds,
+            ...dialogState,
           },
           admin: {
             ui: { optimistic: false },
@@ -146,7 +147,7 @@ describe('AddToPlaylistDialog', () => {
     fireEvent.click(screen.getByTestId('playlist-add'))
     await waitFor(() => {
       expect(mockDataProvider.create).toHaveBeenNthCalledWith(1, 'playlist', {
-        data: { name: 'sample' },
+        data: { name: 'sample', group: '' },
       })
     })
     expect(mockDataProvider.create).toHaveBeenNthCalledWith(
@@ -157,6 +158,36 @@ describe('AddToPlaylistDialog', () => {
         filter: { playlist_id: 'created-id1' },
       },
     )
+  })
+
+  it('files a new playlist under the default group, which the user can change', async () => {
+    const mockDataProvider = {
+      getList: vi
+        .fn()
+        .mockResolvedValue({ data: mockData, total: mockData.length }),
+      getOne: vi.fn().mockResolvedValue({ data: { id: 'song-3' }, total: 1 }),
+      create: vi.fn().mockResolvedValue({
+        data: { id: 'created-id1', name: 'created-name' },
+      }),
+    }
+
+    createTestUtils(mockDataProvider, { defaultGroup: 'Genres' })
+
+    // No group field until a new playlist is queued
+    expect(screen.getAllByRole('textbox')).toHaveLength(1)
+    const nameBox = screen.getByRole('textbox')
+    fireEvent.change(nameBox, { target: { value: 'Rock mix' } })
+    fireEvent.keyDown(nameBox, { key: 'Enter' })
+
+    const groupBox = await screen.findByDisplayValue('Genres')
+    fireEvent.change(groupBox, { target: { value: 'Rock' } })
+    fireEvent.click(screen.getByTestId('playlist-add'))
+
+    await waitFor(() => {
+      expect(mockDataProvider.create).toHaveBeenNthCalledWith(1, 'playlist', {
+        data: { name: 'Rock mix', group: 'Rock' },
+      })
+    })
   })
 
   it('adds distinct songs to multiple new playlists', async () => {

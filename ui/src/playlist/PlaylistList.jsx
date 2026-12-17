@@ -33,6 +33,8 @@ import FavoriteIcon from '@material-ui/icons/Favorite'
 import config from '../config'
 import PlaylistListActions from './PlaylistListActions'
 import ChangePublicStatusButton from './ChangePublicStatusButton'
+import MoveToGroupButton from './MoveToGroupButton'
+import { useOwnGroups } from '../common/useOwnGroups'
 
 const useStyles = makeStyles((theme) => ({
   button: {
@@ -50,13 +52,25 @@ const useStyles = makeStyles((theme) => ({
       overflowWrap: 'anywhere',
     },
   },
+  group: {
+    whiteSpace: 'nowrap',
+  },
 }))
 
 const PlaylistFilter = (props) => {
   const { permissions } = usePermissions()
+  const groups = useOwnGroups()
   return (
     <Filter {...props} variant={'outlined'}>
       <SearchInput source="q" alwaysOn />
+      {groups.length > 0 && (
+        <SelectInput
+          source="group"
+          label={'resources.playlist.fields.group'}
+          choices={groups.map((g) => ({ id: g, name: g }))}
+          alwaysOn
+        />
+      )}
       {permissions === 'admin' && (
         <ReferenceInput
           source="owner_id"
@@ -133,6 +147,7 @@ const PlaylistListBulkActions = (props) => {
         {...props}
         className={classes.button}
       />
+      <MoveToGroupButton {...props} className={classes.button} />
       <BulkDeleteButton {...props} className={classes.button} />
     </>
   )
@@ -153,6 +168,9 @@ const PlaylistList = (props) => {
 
   const toggleableFields = useMemo(
     () => ({
+      group: !isXsmall && (
+        <TextField source="group" sortBy="group" className={classes.group} />
+      ),
       ownerName: isDesktop && <TextField source="ownerName" />,
       songCount: !isXsmall && <NumberField source="songCount" />,
       duration: <DurationField source="duration" />,
@@ -166,7 +184,7 @@ const PlaylistList = (props) => {
       ),
       starred: config.enableFavourites && <PlaylistLove />,
     }),
-    [isDesktop, isXsmall],
+    [isDesktop, isXsmall, classes.group],
   )
 
   const columns = useSelectedFields({
