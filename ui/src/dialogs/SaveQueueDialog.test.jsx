@@ -50,6 +50,7 @@ describe('SaveQueueDialog', () => {
 
   it('creates playlist and saves queue', async () => {
     const mockDataProvider = {
+      getList: vi.fn().mockResolvedValue({ data: [], total: 0 }),
       create: vi
         .fn()
         .mockResolvedValueOnce({ data: { id: 'created-id' } })
@@ -58,14 +59,14 @@ describe('SaveQueueDialog', () => {
 
     createTestUtils(mockDataProvider)
 
-    fireEvent.change(screen.getByRole('textbox'), {
+    fireEvent.change(screen.getAllByRole('textbox')[0], {
       target: { value: 'my playlist' },
     })
     fireEvent.click(screen.getByTestId('save-queue-save'))
 
     await waitFor(() => {
       expect(mockDataProvider.create).toHaveBeenNthCalledWith(1, 'playlist', {
-        data: { name: 'my playlist' },
+        data: { name: 'my playlist', group: 'Queues' },
       })
     })
     await waitFor(() => {
@@ -83,8 +84,43 @@ describe('SaveQueueDialog', () => {
     })
   })
 
+  it('saves with the group the user typed, tidied up', async () => {
+    const mockDataProvider = {
+      getList: vi.fn().mockResolvedValue({ data: [], total: 0 }),
+      create: vi.fn().mockResolvedValue({ data: { id: 'created-id' } }),
+    }
+    createTestUtils(mockDataProvider)
+
+    const [nameBox, groupBox] = screen.getAllByRole('textbox')
+    fireEvent.change(nameBox, { target: { value: 'my playlist' } })
+    fireEvent.change(groupBox, { target: { value: '  Road   trip ' } })
+    fireEvent.click(screen.getByTestId('save-queue-save'))
+
+    await waitFor(() => {
+      expect(mockDataProvider.create).toHaveBeenNthCalledWith(1, 'playlist', {
+        data: { name: 'my playlist', group: 'Road trip' },
+      })
+    })
+  })
+
+  it('blocks saving when the group contains a slash', () => {
+    const mockDataProvider = {
+      getList: vi.fn().mockResolvedValue({ data: [], total: 0 }),
+      create: vi.fn(),
+    }
+    createTestUtils(mockDataProvider)
+
+    const [nameBox, groupBox] = screen.getAllByRole('textbox')
+    fireEvent.change(nameBox, { target: { value: 'my playlist' } })
+    fireEvent.change(groupBox, { target: { value: 'a/b' } })
+    expect(screen.getByTestId('save-queue-save')).toBeDisabled()
+  })
+
   it('disables save button when name is empty', () => {
-    const mockDataProvider = { create: vi.fn() }
+    const mockDataProvider = {
+      getList: vi.fn().mockResolvedValue({ data: [], total: 0 }),
+      create: vi.fn(),
+    }
     createTestUtils(mockDataProvider)
     expect(screen.getByTestId('save-queue-save')).toBeDisabled()
   })

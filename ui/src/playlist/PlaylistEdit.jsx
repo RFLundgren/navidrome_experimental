@@ -11,6 +11,7 @@ import {
   SelectInput,
 } from 'react-admin'
 import { isWritable, ReadOnlyTextField, Title } from '../common'
+import { GroupFormInput } from '../common/GroupInput'
 
 const SyncFragment = ({ formData, variant, ...rest }) => {
   if (!formData.path) return null
@@ -34,6 +35,7 @@ const PlaylistEditForm = (props) => {
   return (
     <SimpleForm redirect="list" variant={'outlined'} {...props}>
       <TextInput source="name" validate={required()} />
+      <GroupFormInput source="group" disabled={!isWritable(record.ownerId)} />
       <TextInput
         multiline
         minRows={3}

@@ -2,13 +2,16 @@ package model
 
 import (
 	"context"
+	"errors"
 	"iter"
 	"maps"
 	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/deluan/rest"
 	"github.com/navidrome/navidrome/conf"
@@ -39,10 +42,35 @@ type Playlist struct {
 	UpdatedAt        time.Time      `structs:"updated_at" json:"updatedAt"`
 	ImportedHash     string         `structs:"imported_hash" json:"-"`
 
+	// GroupName is the owner's group for this playlist ("" = not in a group). The JSON name is "group";
+	// the field is not called Group because "group" is a reserved SQL word, so the column is group_name.
+	GroupName string `structs:"group_name" json:"group"`
+
 	// SmartPlaylist attributes
 	Rules            *criteria.Criteria `structs:"rules" json:"rules"`
 	EvaluatedAt      *time.Time         `structs:"evaluated_at" json:"evaluatedAt"`
 	PhysicalFolderID string             `structs:"physical_folder_id" json:"physicalFolderId"`
+}
+
+// MaxPlaylistGroupLength is the longest group name accepted, in characters.
+const MaxPlaylistGroupLength = 100
+
+var (
+	ErrPlaylistGroupTooLong     = errors.New("playlist group name is too long")
+	ErrPlaylistGroupInvalidChar = errors.New("playlist group name cannot contain '/'")
+)
+
+// NormalizePlaylistGroup trims a group name and collapses runs of whitespace. "/" is rejected because it is
+// reserved for nesting groups later. An empty result means "not in a group".
+func NormalizePlaylistGroup(name string) (string, error) {
+	name = strings.Join(strings.Fields(name), " ")
+	if strings.Contains(name, "/") {
+		return "", ErrPlaylistGroupInvalidChar
+	}
+	if utf8.RuneCountInString(name) > MaxPlaylistGroupLength {
+		return "", ErrPlaylistGroupTooLong
+	}
+	return name, nil
 }
 
 func (pls Playlist) IsSmartPlaylist() bool {

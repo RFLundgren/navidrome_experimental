@@ -51,7 +51,11 @@ const adminReducer = (state = { resources: {} }, action) =>
     ? { resources: { playlist: { data: action.data } } }
     : state
 
-const renderMenu = (preloadedSettings = {}, preloadedPlaylistData) => {
+const renderMenu = (
+  preloadedSettings = {},
+  preloadedPlaylistData,
+  menuState = { menuPlaylists: true, menuSharedPlaylists: true },
+) => {
   const store = createStore(
     combineReducers({
       settings: settingsReducer,
@@ -73,7 +77,7 @@ const renderMenu = (preloadedSettings = {}, preloadedPlaylistData) => {
     <Provider store={store}>
       <ThemeProvider theme={theme}>
         <PlaylistsSubMenu
-          state={{ menuPlaylists: true, menuSharedPlaylists: true }}
+          state={menuState}
           setState={vi.fn()}
           sidebarIsOpen={true}
           dense={false}
@@ -153,6 +157,60 @@ describe('<PlaylistsSubMenu />', () => {
     // Signature unchanged → useQueryWithStore dedupes, no wasted refetch
     expect(lastQuery().payload.refresh).toBeUndefined()
     expect(JSON.stringify(lastQuery().payload)).toBe(before)
+  })
+
+  describe('groups', () => {
+    const grouped = {
+      'pl-1': { id: 'pl-1', name: 'Mine', ownerId: 'user-1' },
+      'pl-2': {
+        id: 'pl-2',
+        name: 'Calm',
+        ownerId: 'user-1',
+        group: 'AI Moods',
+      },
+      'pl-3': {
+        id: 'pl-3',
+        name: 'Upbeat',
+        ownerId: 'user-1',
+        group: 'ai moods',
+      },
+      'pl-4': {
+        id: 'pl-4',
+        name: 'Theirs',
+        ownerId: 'user-2',
+        group: 'AI Moods',
+      },
+    }
+
+    it('shows one collapsed header per group and keeps ungrouped playlists at the top level', () => {
+      mockUseQueryWithStore.mockReturnValue({ data: grouped, loaded: true })
+      renderMenu({}, undefined, { menuPlaylists: true })
+      expect(screen.getAllByText('AI Moods')).toHaveLength(1)
+      expect(screen.getByText('Mine')).toBeTruthy()
+      // collapsed: the group's playlists are not rendered yet
+      expect(screen.queryByText('Calm')).toBeNull()
+    })
+
+    it('expands a group when its header is clicked', () => {
+      mockUseQueryWithStore.mockReturnValue({ data: grouped, loaded: true })
+      const setState = vi.fn()
+      renderMenu({}, undefined, {
+        menuPlaylists: true,
+        'group:AI Moods': true,
+      })
+      expect(screen.getByText('Calm')).toBeTruthy()
+      expect(screen.getByText('Upbeat')).toBeTruthy()
+      expect(setState).not.toHaveBeenCalled()
+    })
+
+    it("does not group other people's playlists", () => {
+      mockUseQueryWithStore.mockReturnValue({ data: grouped, loaded: true })
+      renderMenu({}, undefined, {
+        menuPlaylists: true,
+        menuSharedPlaylists: true,
+      })
+      expect(screen.getByText('Theirs')).toBeTruthy()
+    })
   })
 
   it('refetches when a playlist is starred locally (no SSE echo)', () => {

@@ -66,9 +66,15 @@ export const addToPlaylistDialogReducer = (
         open: true,
         selectedIds: payload.selectedIds,
         onSuccess: payload.onSuccess,
+        defaultGroup: payload.defaultGroup,
       }
     case ADD_TO_PLAYLIST_CLOSE:
-      return { ...previousState, open: false, onSuccess: undefined }
+      return {
+        ...previousState,
+        open: false,
+        onSuccess: undefined,
+        defaultGroup: undefined,
+      }
     case DUPLICATE_SONG_WARNING_OPEN:
       return {
         ...previousState,

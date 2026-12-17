@@ -4,6 +4,7 @@ import { useDispatch } from 'react-redux'
 import LabelIcon from '@material-ui/icons/Label'
 import PropTypes from 'prop-types'
 import { openAddToPlaylist } from '../actions'
+import { DEFAULT_GROUPS } from './playlistGroups'
 
 export const BindByTagsButton = ({ filters }) => {
   const translate = useTranslate()
@@ -27,7 +28,12 @@ export const BindByTagsButton = ({ filters }) => {
           })
           return
         }
-        dispatch(openAddToPlaylist({ selectedIds: ids }))
+        dispatch(
+          openAddToPlaylist({
+            selectedIds: ids,
+            defaultGroup: DEFAULT_GROUPS.tag,
+          }),
+        )
       })
       .catch(() => {
         notify('ra.page.error', 'warning')

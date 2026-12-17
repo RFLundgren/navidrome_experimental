@@ -2,6 +2,7 @@ package model_test
 
 import (
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/navidrome/navidrome/conf"
@@ -11,6 +12,37 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 )
+
+var _ = Describe("NormalizePlaylistGroup", func() {
+	DescribeTable("accepts and cleans a name",
+		func(in, want string) {
+			got, err := model.NormalizePlaylistGroup(in)
+			Expect(err).ToNot(HaveOccurred())
+			Expect(got).To(Equal(want))
+		},
+		Entry("plain name", "AI Moods", "AI Moods"),
+		Entry("surrounding space", "  Radio  ", "Radio"),
+		Entry("inner runs of space and tabs", "AI \t  Moods", "AI Moods"),
+		Entry("empty means no group", "", ""),
+		Entry("only space means no group", "   ", ""),
+		Entry("non-latin text", "日本の音楽", "日本の音楽"),
+	)
+
+	It("rejects a slash, which is reserved for nesting", func() {
+		_, err := model.NormalizePlaylistGroup("AI/Moods")
+		Expect(err).To(MatchError(model.ErrPlaylistGroupInvalidChar))
+	})
+
+	It("counts characters, not bytes, for the length limit", func() {
+		ok := strings.Repeat("é", model.MaxPlaylistGroupLength)
+		got, err := model.NormalizePlaylistGroup(ok)
+		Expect(err).ToNot(HaveOccurred())
+		Expect(got).To(Equal(ok))
+
+		_, err = model.NormalizePlaylistGroup(ok + "é")
+		Expect(err).To(MatchError(model.ErrPlaylistGroupTooLong))
+	})
+})
 
 var _ = Describe("Playlist", func() {
 	Describe("ToM3U8()", func() {
