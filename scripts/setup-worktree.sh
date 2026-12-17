@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Setup a git worktree for Navidrome development.
-# This script is called automatically by `make worktree` and by Claude Code's
+# This script is called automatically by `make worktree` and by coding-assistant tools'
 # worktree isolation, but can also be run standalone:
 #
 #   ./scripts/setup-worktree.sh <worktree-path> [--go-only]
