@@ -11,6 +11,7 @@ import { useHistory } from 'react-router-dom'
 import QueueMusicIcon from '@material-ui/icons/QueueMusic'
 import { Typography } from '@material-ui/core'
 import QueueMusicOutlinedIcon from '@material-ui/icons/QueueMusicOutlined'
+import FolderOutlinedIcon from '@material-ui/icons/FolderOutlined'
 import FavoriteIcon from '@material-ui/icons/Favorite'
 import FavoriteBorderIcon from '@material-ui/icons/FavoriteBorder'
 import { BiListUl } from 'react-icons/bi'
@@ -18,6 +19,7 @@ import { useDrop } from 'react-dnd'
 import SubMenu from './SubMenu'
 import { canChangeTracks, OverflowTooltip, useRefreshOnEvents } from '../common'
 import { DraggableTypes } from '../consts'
+import { groupPlaylists } from '../common/playlistGroups'
 import { setSidebarPlaylistsOnlyFavourites } from '../actions'
 import config from '../config'
 
@@ -110,6 +112,24 @@ const PlaylistsSubMenu = ({ state, setState, sidebarIsOpen, dense }) => {
     setState((state) => ({ ...state, [menu]: !state[menu] }))
   }
 
+  const renderGroup = (group) => {
+    const key = `group:${group.name}`
+    return (
+      <SubMenu
+        key={key}
+        handleToggle={() => handleToggle(key)}
+        isOpen={Boolean(state[key])}
+        sidebarIsOpen={sidebarIsOpen}
+        label={group.name}
+        nested
+        icon={<FolderOutlinedIcon />}
+        dense={dense}
+      >
+        {group.playlists.map(renderPlaylistMenuItemLink)}
+      </SubMenu>
+    )
+  }
+
   const renderPlaylistMenuItemLink = (pls) => (
     <PlaylistMenuItemLink
       pls={pls}
@@ -133,6 +153,10 @@ const PlaylistsSubMenu = ({ state, setState, sidebarIsOpen, dense }) => {
       }
     })
   }
+
+  // My playlists: a collapsible entry per group, then the ones in no group
+  const groups = groupPlaylists(myPlaylists)
+  const ungrouped = groups.find((g) => !g.name)?.playlists || []
 
   const onPlaylistConfig = useCallback(
     () => history.push('/playlist'),
@@ -167,7 +191,8 @@ const PlaylistsSubMenu = ({ state, setState, sidebarIsOpen, dense }) => {
         secondaryActionTitle={translate('menu.onlyFavourites')}
         secondaryActionActive={onlyFavourites}
       >
-        {myPlaylists.map(renderPlaylistMenuItemLink)}
+        {groups.filter((g) => g.name).map(renderGroup)}
+        {ungrouped.map(renderPlaylistMenuItemLink)}
       </SubMenu>
       {sharedPlaylists?.length > 0 && (
         <SubMenu

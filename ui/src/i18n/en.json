@@ -339,9 +339,11 @@
         "comment": "Comment",
         "sync": "Auto-import",
         "path": "Import from",
-        "starred": "Favourite"
+        "starred": "Favourite",
+        "group": "Group"
       },
       "actions": {
+        "moveToGroup": "Move to group",
         "selectPlaylist": "Select a playlist:",
         "addNewPlaylist": "Create \"%{name}\"",
         "export": "Export",
@@ -356,7 +358,14 @@
         "duplicate_song": "Add duplicated songs",
         "song_exist": "There are duplicates being added to the playlist. Would you like to add the duplicates or skip them?",
         "noPlaylistsFound": "No playlists found",
-        "noPlaylists": "No playlists available"
+        "noPlaylists": "No playlists available",
+        "noGroup": "No group",
+        "groupHelp": "Pick a group or type a new one. Leave empty for none.",
+        "moved": "Moved %{smart_count} playlist |||| Moved %{smart_count} playlists"
+      },
+      "validation": {
+        "groupSlash": "A group name cannot contain \"/\"",
+        "groupTooLong": "A group name can be at most %{max} characters"
       }
     },
     "radio": {
@@ -981,6 +990,11 @@
       "title": "Genre Exploration",
       "overview": "A real sidebar entry for browsing by genre, instead of filtering the Albums view by hand — a sortable genre index, and a dedicated page per genre with its albums, top songs, and recently added tracks.",
       "howTo": "Click Genres in the sidebar, then click a genre to see its page. Use Shuffle for a large randomized queue, or Create Playlist to build a real playlist with as many tracks as you choose — duplicates (the same song on two different albums) are automatically collapsed to one copy, and you can exclude songs you've already flagged as skipped."
+    },
+    "playlistGroups": {
+      "title": "Playlist Groups",
+      "overview": "Put playlists into named groups, like AI Moods or Road trips, and browse them as collapsible folders in the sidebar. Other Subsonic apps still see ordinary playlists.",
+      "howTo": "Edit a playlist and type a group name, or select playlists on the Playlists page and use Move to group. When you save a queue, or make a playlist from a genre or tag, the dialog has a group box with your existing groups as suggestions (clear it for no group). Playlists with no group are listed below the groups in the sidebar. Group names ignore case and cannot contain a slash."
     },
     "genreMerge": {
       "title": "Genre Merging (Admin)",

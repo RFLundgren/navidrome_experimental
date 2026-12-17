@@ -7,6 +7,7 @@ import {
   useRefresh,
 } from 'react-admin'
 import {
+  Box,
   Button,
   Dialog,
   DialogActions,
@@ -17,12 +18,19 @@ import {
 } from '@material-ui/core'
 import { closeSaveQueueDialog } from '../actions'
 import { useHistory } from 'react-router-dom'
+import { GroupInput } from '../common/GroupInput'
+import {
+  DEFAULT_GROUPS,
+  groupError,
+  normalizeGroup,
+} from '../common/playlistGroups'
 
 export const SaveQueueDialog = () => {
   const dispatch = useDispatch()
   const { open } = useSelector((state) => state.saveQueueDialog)
   const queue = useSelector((state) => state.player.queue)
   const [name, setName] = useState('')
+  const [group, setGroup] = useState(DEFAULT_GROUPS.queue)
   const dataProvider = useDataProvider()
   const notify = useNotify()
   const translate = useTranslate()
@@ -33,6 +41,7 @@ export const SaveQueueDialog = () => {
   const handleClose = useCallback(
     (e) => {
       setName('')
+      setGroup(DEFAULT_GROUPS.queue)
       dispatch(closeSaveQueueDialog())
       e.stopPropagation()
     },
@@ -43,7 +52,7 @@ export const SaveQueueDialog = () => {
     setIsSaving(true)
     const ids = queue.map((item) => item.trackId)
     dataProvider
-      .create('playlist', { data: { name } })
+      .create('playlist', { data: { name, group: normalizeGroup(group) } })
       .then((res) => {
         const playlistId = res.data.id
         if (ids.length) {
@@ -67,15 +76,15 @@ export const SaveQueueDialog = () => {
       })
       .catch(() => notify('ra.page.error', { type: 'warning' }))
       .finally(() => setIsSaving(false))
-  }, [dataProvider, dispatch, notify, queue, name, history, refresh])
+  }, [dataProvider, dispatch, notify, queue, name, group, history, refresh])
 
   const handleKeyPress = useCallback(
     (e) => {
-      if (e.key === 'Enter' && name.trim() !== '') {
+      if (e.key === 'Enter' && name.trim() !== '' && !groupError(group)) {
         handleSave()
       }
     },
-    [handleSave, name],
+    [handleSave, name, group],
   )
 
   return (
@@ -100,6 +109,9 @@ export const SaveQueueDialog = () => {
           label={translate('resources.playlist.fields.name')}
           disabled={isSaving}
         />
+        <Box mt={2}>
+          <GroupInput value={group} onChange={setGroup} disabled={isSaving} />
+        </Box>
       </DialogContent>
       <DialogActions>
         <Button onClick={handleClose} color="primary" disabled={isSaving}>
@@ -108,7 +120,9 @@ export const SaveQueueDialog = () => {
         <Button
           onClick={handleSave}
           color="primary"
-          disabled={name.trim() === '' || isSaving}
+          disabled={
+            name.trim() === '' || Boolean(groupError(group)) || isSaving
+          }
           data-testid="save-queue-save"
           startIcon={isSaving ? <CircularProgress size={20} /> : null}
         >
