@@ -297,6 +297,22 @@ var _ = Describe("Playlists - Import", func() {
 				Expect(stored.ExternalImageURL).To(Equal("https://example.com/new-cover.jpg"))
 			})
 
+			It("keeps the owner's group when a synced playlist is re-scanned", func() {
+				tmpDir := GinkgoT().TempDir()
+				useLibrary(tmpDir, "test.mp3")
+				plsFile := filepath.Join(tmpDir, "test.m3u")
+				Expect(os.WriteFile(plsFile, []byte("test.mp3\n"), 0600)).To(Succeed())
+
+				putPlaylists(ctx, ds, &model.Playlist{
+					ID: "grouped-id", Name: "Grouped", Path: plsFile, Sync: true, OwnerID: "123", GroupName: "Imported",
+				})
+
+				plsFolder := &model.Folder{ID: "1", LibraryID: 1, LibraryPath: tmpDir, Path: "", Name: ""}
+				_, err := ps.ImportFromFolder(ctx, plsFolder, "test.m3u")
+				Expect(err).ToNot(HaveOccurred())
+				Expect(storedPlaylist(ctx, ds, "grouped-id").GroupName).To(Equal("Imported"))
+			})
+
 			It("skips non-synced playlist on re-import (respects user's choice)", func() {
 				tmpDir := GinkgoT().TempDir()
 				useLibrary(tmpDir, "test.mp3")

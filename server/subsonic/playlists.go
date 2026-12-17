@@ -71,10 +71,20 @@ func (api *Router) CreatePlaylist(r *http.Request) (*responses.Subsonic, error) 
 	if playlistId == "" && name == "" {
 		return nil, errors.New("required parameter name is missing")
 	}
+	group, err := requestedGroup(p)
+	if err != nil {
+		return nil, err
+	}
 	id, err := api.playlists.Create(ctx, playlistId, name, songIds)
 	if err != nil {
 		log.Error(r, err)
 		return nil, err
+	}
+	if group != nil {
+		if err := api.playlists.SetGroup(ctx, id, *group); err != nil {
+			log.Error(r, "Error setting playlist group", "id", id, err)
+			return nil, err
+		}
 	}
 	return api.getPlaylist(ctx, id)
 }
@@ -113,6 +123,10 @@ func (api *Router) UpdatePlaylist(r *http.Request) (*responses.Subsonic, error) 
 	}
 	comment := p.StringPtr("comment")
 	public := p.BoolPtr("public")
+	group, err := requestedGroup(p)
+	if err != nil {
+		return nil, err
+	}
 
 	log.Debug(r, "Updating playlist", "id", playlistId)
 	if plsName != nil {
@@ -129,7 +143,35 @@ func (api *Router) UpdatePlaylist(r *http.Request) (*responses.Subsonic, error) 
 		log.Error(r, "Error updating playlist", "id", playlistId, err)
 		return nil, err
 	}
+	if group != nil {
+		err = api.playlists.SetGroup(r.Context(), playlistId, *group)
+		if errors.Is(err, model.ErrNotAuthorized) {
+			return nil, newError(responses.ErrorAuthorizationFail)
+		}
+		if err != nil {
+			log.Error(r, "Error setting playlist group", "id", playlistId, err)
+			return nil, err
+		}
+	}
 	return newResponse(), nil
+}
+
+// requestedGroup reads the optional "group" parameter (fork extension "playlistGroups"). It returns nil when
+// the parameter was not sent, so callers can tell "leave the group alone" from "sent empty: clear it". The name
+// is validated here, before anything is created or changed.
+func requestedGroup(p *req.Values) (*string, error) {
+	if !conf.Server().Subsonic.PlaylistGroups {
+		return nil, nil
+	}
+	raw := p.StringPtr("group")
+	if raw == nil {
+		return nil, nil
+	}
+	group, err := model.NormalizePlaylistGroup(*raw)
+	if err != nil {
+		return nil, err
+	}
+	return &group, nil
 }
 
 func checkTrackCount(ids []string) error {
@@ -168,6 +210,9 @@ func buildOSPlaylist(ctx context.Context, p model.Playlist) *responses.OpenSubso
 		return nil
 	}
 	pls := responses.OpenSubsonicPlaylist{}
+	if conf.Server().Subsonic.PlaylistGroups {
+		pls.Group = p.GroupName
+	}
 
 	if p.IsSmartPlaylist() {
 		pls.Readonly = true
