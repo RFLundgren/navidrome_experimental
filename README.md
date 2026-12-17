@@ -99,11 +99,10 @@ Plugins page), then enable it and fill in its settings.
 | Project | What it does | Needs this fork? | Latest |
 |---|---|---|---|
 | [**AI Auto-Tagging**](https://github.com/RFLundgren/AI-auto-tagging-plugin) | Classifies every track by genre, mood and language with an AI provider (Anthropic, OpenAI or Gemini) and writes the results as AI Tags. A track is only ever classified once. Has an editable vocabulary, a **Test Model** button, and bulk remove and force re-tag actions. | **Yes** | v0.2.0 |
-| [**AI Mood Playlists**](https://github.com/RFLundgren/AI-Mood-Playlists-Plugin) | Builds and keeps up to date one playlist per AI genre or mood tag, plus your own combination playlists. Caps tracks per artist, has a **Rebuild Now** action, and samples very large tags instead of downloading them whole. | **Yes**, plus AI Auto-Tagging | v0.3.0 |
-| [**AI Daily Mixes**](https://github.com/RFLundgren/AI_Daily_Mixes_Plugin) | Spotify-style mixes saved as ordinary playlists: Daily Mix 1-4, Discover, On Repeat, Forgotten Favourites, Time Capsule and one mix per mood. Built from your play history and optionally ListenBrainz or Last.fm. | Only for the mood mixes | see repo |
+| [**AI Mood Playlists**](https://github.com/RFLundgren/AI-Mood-Playlists-Plugin) | Builds and keeps up to date one playlist per AI genre or mood tag, plus your own combination playlists. Caps tracks per artist, has a **Rebuild Now** action, samples very large tags instead of downloading them whole, and files new playlists in [playlist groups](#playlist-groups-experimental) (`AI Moods`, `AI Genres`). | **Yes**, plus AI Auto-Tagging | v0.4.0 |
+| [**AI Daily Mixes**](https://github.com/RFLundgren/AI_Daily_Mixes_Plugin) | Spotify-style mixes saved as ordinary playlists: Daily Mix 1-4, Discover, On Repeat, Forgotten Favourites, Time Capsule and one mix per mood. Built from your play history and optionally ListenBrainz or Last.fm. New mixes are filed in a `Daily Mixes` [playlist group](#playlist-groups-experimental). | Only for the mood mixes | v0.4.0 |
 | [**Pulse**](https://github.com/RFLundgren/pulse) | Weekly, monthly and yearly listening recaps, like a Spotify Wrapped: top artists, tracks, genres, moods, streaks, sessions and podcast listening. Uses the play attribution this fork adds. | **Yes** | v1.1.0 |
-| [**navidrome-mood-plugin**](https://github.com/RFLundgren/navidrome-mood-plugin) | Listens to the audio itself (Essentia and TensorFlow) to build 13 mood playlists. A fork of the original mood plugin, and an alternative to the AI-tag approach above. | No | v0.10.1 |
-| [**Cirque**](https://github.com/RFLundgren/Cirque_Release) | A native Android player for Navidrome (phone, tablet, Android Auto and Android TV) with bit-perfect USB DAC playback. It is where Pulse recaps are shown, and it understands this fork's tags and play attribution. Closed source, APK on the releases repo. | No | 0.1.205 |
+| [**Cirque**](https://github.com/RFLundgren/Cirque_Release) | A native Android player for Navidrome (phone, tablet, Android Auto and Android TV) with bit-perfect USB DAC playback. It is where Pulse recaps are shown, and it understands this fork's tags, play attribution and playlist groups (in the next builds). Closed source, APK on the releases repo. | No | 0.1.205 |
 | [**Kikusan**](https://github.com/RFLundgren/kikusan) | Search and download music from YouTube Music and other sources, with lyrics, then hand it to Navidrome. A maintained fork of an archived project. | No | see repo |
 
 The AI plugins work together: **AI Auto-Tagging** writes the tags, **AI Mood Playlists** and **AI Daily Mixes** turn them
@@ -558,6 +557,15 @@ you choose, such as `AI Moods`, `Daily Mixes` or `Road trips`.
 `group` attribute on `getPlaylists` and `getPlaylist`, and send an optional `group` parameter to `createPlaylist` and
 `updatePlaylist` (an empty value clears it). The server advertises the `playlistGroups` OpenSubsonic extension. Set
 `Subsonic.PlaylistGroups` to `false` (`ND_SUBSONIC_PLAYLISTGROUPS=false`) to hide the attribute and ignore the parameter.
+
+**Plugins.** [AI Mood Playlists](#companion-plugins-and-apps) and [AI Daily Mixes](#companion-plugins-and-apps) (both
+v0.4.0 or later) file the playlists they create in a group (`AI Moods`, `AI Genres`, `AI Playlists`, `Daily Mixes`;
+each is a setting, and `none` means no group). The group is only applied when a playlist is first created. A
+rebuild finds the existing playlist by name wherever you have moved it and replaces its tracks in place without
+sending a group, so a playlist you re-filed stays where you put it.
+
+**Cirque.** Cirque for Android and Cirque Desktop read the `group` attribute and show your playlists as groups, with
+Move to group and a group box when saving a queue or mix. Support is in their next builds.
 
 ## Grid and List Views (Experimental)
 
