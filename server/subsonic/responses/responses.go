@@ -73,11 +73,13 @@ type Subsonic struct {
 
 	// Fork-specific: user tagging (media_file_tag)
 	UserTags       *UserTags   `xml:"userTags,omitempty"                          json:"userTags,omitempty"`
+	UserTagCounts  *TagCounts  `xml:"userTagCounts,omitempty"                     json:"userTagCounts,omitempty"`
 	SongsByUserTag *SongsByTag `xml:"songsByUserTag,omitempty"                  json:"songsByUserTag,omitempty"`
 
 	// Fork-specific: My Tags (media_file_tag, source=user - a human's own hand-added tags)
-	MyTags       *UserTags `xml:"myTags,omitempty"                            json:"myTags,omitempty"`
-	SongsByMyTag *Songs    `xml:"songsByMyTag,omitempty"                      json:"songsByMyTag,omitempty"`
+	MyTags       *UserTags  `xml:"myTags,omitempty"                            json:"myTags,omitempty"`
+	MyTagCounts  *TagCounts `xml:"myTagCounts,omitempty"                       json:"myTagCounts,omitempty"`
+	SongsByMyTag *Songs     `xml:"songsByMyTag,omitempty"                      json:"songsByMyTag,omitempty"`
 }
 
 const (
@@ -440,6 +442,18 @@ type Genres struct {
 
 type UserTags struct {
 	Tag Array[string] `xml:"tag,omitempty"                    json:"tag,omitempty"`
+}
+
+// TagCounts lists tag names with how many songs carry each, and how many albums have it on at
+// least half their songs: the same numbers the web UI's AI Tags / My Tags pages show.
+type TagCounts struct {
+	Tag Array[TagCount] `xml:"tag,omitempty" json:"tag,omitempty"`
+}
+
+type TagCount struct {
+	Name       string `xml:"name,attr"       json:"name"`
+	SongCount  int32  `xml:"songCount,attr"  json:"songCount"`
+	AlbumCount int32  `xml:"albumCount,attr" json:"albumCount"`
 }
 
 type AlbumInfo struct {

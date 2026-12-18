@@ -304,7 +304,29 @@ func (api *Router) GetAllUserTags(r *http.Request) (*responses.Subsonic, error) 
 
 	res := newResponse()
 	res.UserTags = &responses.UserTags{Tag: tags}
+	if req.Params(r).BoolOr("withCounts", false) {
+		counts, err := api.tagCounts(r, model.MediaFileTagSourceAI)
+		if err != nil {
+			return nil, err
+		}
+		res.UserTagCounts = counts
+	}
 	return res, nil
+}
+
+// tagCounts loads the song and album counts for every tag of the given source, for the
+// withCounts option of getAllUserTags and getAllMyTags.
+func (api *Router) tagCounts(r *http.Request, source string) (*responses.TagCounts, error) {
+	counts, err := api.ds.MediaFileTag().TagCounts(r.Context(), source)
+	if err != nil {
+		log.Error(r, err)
+		return nil, err
+	}
+	out := make(responses.Array[responses.TagCount], len(counts))
+	for i, c := range counts {
+		out[i] = responses.TagCount{Name: c.TagName, SongCount: int32(c.Count), AlbumCount: int32(c.AlbumCount)}
+	}
+	return &responses.TagCounts{Tag: out}, nil
 }
 
 // GetSongsByUserTag returns the songs the caller has tagged (via AI Auto-
@@ -402,6 +424,13 @@ func (api *Router) GetAllMyTags(r *http.Request) (*responses.Subsonic, error) {
 
 	res := newResponse()
 	res.MyTags = &responses.UserTags{Tag: tags}
+	if req.Params(r).BoolOr("withCounts", false) {
+		counts, err := api.tagCounts(r, model.MediaFileTagSourceUser)
+		if err != nil {
+			return nil, err
+		}
+		res.MyTagCounts = counts
+	}
 	return res, nil
 }
 

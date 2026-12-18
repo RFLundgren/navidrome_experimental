@@ -213,6 +213,37 @@ var _ = Describe("MediaAnnotationController", func() {
 			Expect(resp.UserTags.Tag).To(ConsistOf("rock"))
 		})
 
+		It("GetAllUserTags leaves counts out unless withCounts is set", func() {
+			resp, err := router.GetAllUserTags(tagReq())
+
+			Expect(err).ToNot(HaveOccurred())
+			Expect(resp.UserTagCounts).To(BeNil())
+		})
+
+		It("GetAllUserTags with withCounts=true adds AI-only song counts", func() {
+			resp, err := router.GetAllUserTags(tagReq("withCounts=true"))
+
+			Expect(err).ToNot(HaveOccurred())
+			Expect(resp.UserTagCounts).ToNot(BeNil())
+			Expect(resp.UserTagCounts.Tag).To(HaveLen(1))
+			Expect(resp.UserTagCounts.Tag[0].Name).To(Equal("rock"))
+			Expect(resp.UserTagCounts.Tag[0].SongCount).To(Equal(int32(1)))
+		})
+
+		It("GetAllMyTags with withCounts=true adds user-only song counts", func() {
+			resp, err := router.GetAllMyTags(tagReq("withCounts=true"))
+
+			Expect(err).ToNot(HaveOccurred())
+			Expect(resp.UserTagCounts).To(BeNil())
+			Expect(resp.MyTagCounts).ToNot(BeNil())
+			names := make([]string, 0, len(resp.MyTagCounts.Tag))
+			for _, c := range resp.MyTagCounts.Tag {
+				names = append(names, c.Name)
+				Expect(c.SongCount).To(Equal(int32(1)))
+			}
+			Expect(names).To(ConsistOf("rock", "workout"))
+		})
+
 		It("GetAllMyTags only returns user-sourced tag names", func() {
 			r := tagReq()
 			resp, err := router.GetAllMyTags(r)
