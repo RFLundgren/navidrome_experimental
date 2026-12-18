@@ -485,6 +485,11 @@ AI-only, so the AI Auto-Tagging plugin's behavior never changes. There's current
 `removeMyTag.view` — writing a My Tag from a client is native-REST-only for now, same as the "Tags" dialog
 uses.
 
+`getAllUserTags.view` and `getAllMyTags.view` also accept `withCounts=true`. The response then adds
+`userTagCounts` (or `myTagCounts`): one `tag` entry per name, with `name`, `songCount` and `albumCount`. These
+are the same numbers the web UI shows (an album counts when at least half its songs carry the tag). Older
+servers ignore the parameter, so clients can always send it.
+
 This API is what powers two companion projects, both outside this repo:
 [AI Auto-Tagging](https://github.com/RFLundgren/AI-auto-tagging-plugin), which classifies tracks by genre/mood/
 language using an AI provider and writes the results as tags, and
