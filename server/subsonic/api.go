@@ -63,6 +63,7 @@ type Router struct {
 	sonic             *sonicsvc.Sonic
 	podcasts          podcastsvc.Podcasts
 	podcastNotifier   PodcastPlayNotifier
+	connect           *connectHub
 }
 
 func New(ds model.DataStore, artwork artwork.Artwork, streamer stream.MediaStreamer, archiver core.Archiver,
@@ -90,6 +91,7 @@ func New(ds model.DataStore, artwork artwork.Artwork, streamer stream.MediaStrea
 		sonic:             sonic,
 		podcasts:          podcasts,
 		podcastNotifier:   podcastNotifier,
+		connect:           newConnectHub(),
 	}
 	r.Handler = r.routes()
 	return r
@@ -184,6 +186,12 @@ func (api *Router) routes() http.Handler {
 			h(r, "getPlayQueueByIndex", api.GetPlayQueueByIndex)
 			h(r, "savePlayQueue", api.SavePlayQueue)
 			h(r, "savePlayQueueByIndex", api.SavePlayQueueByIndex)
+		})
+		// Fork extension (cirqueConnect): device presence and hand-off between a user's own devices.
+		r.Group(func(r chi.Router) {
+			hr(r, "connectEvents", api.ConnectEvents)
+			h(r, "getConnectDevices", api.GetConnectDevices)
+			h(r, "connectCommand", api.ConnectCommand)
 		})
 		r.Group(func(r chi.Router) {
 			r.Use(getPlayer(api.players))

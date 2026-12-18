@@ -68,6 +68,9 @@ type Subsonic struct {
 	SonicMatches           *Array[SonicMatch]      `xml:"sonicMatch,omitempty"              json:"sonicMatch,omitempty"`
 	TokenInfo              *TokenInfo              `xml:"tokenInfo,omitempty"               json:"tokenInfo,omitempty"`
 
+	// Fork extension (cirqueConnect)
+	ConnectDevices *ConnectDevices `xml:"connectDevices,omitempty" json:"connectDevices,omitempty"`
+
 	// Fork-specific: user tagging (media_file_tag)
 	UserTags       *UserTags   `xml:"userTags,omitempty"                          json:"userTags,omitempty"`
 	SongsByUserTag *SongsByTag `xml:"songsByUserTag,omitempty"                  json:"songsByUserTag,omitempty"`
@@ -491,6 +494,19 @@ type PlayQueue struct {
 	Username  string    `xml:"username,attr"           json:"username"`
 	Changed   time.Time `xml:"changed,attr"            json:"changed"`
 	ChangedBy string    `xml:"changedBy,attr"          json:"changedBy"`
+}
+
+// ConnectDevices is the cirqueConnect getConnectDevices result: the user's online devices.
+type ConnectDevices struct {
+	Device []ConnectDevice `xml:"device" json:"device"`
+}
+
+type ConnectDevice struct {
+	ID          string    `xml:"id,attr" json:"id"`
+	Name        string    `xml:"name,attr" json:"name"`
+	Type        string    `xml:"type,attr" json:"type"`
+	Client      string    `xml:"client,attr,omitempty" json:"client,omitempty"`
+	ConnectedAt time.Time `xml:"connectedAt,attr" json:"connectedAt"`
 }
 
 type PlayQueueByIndex struct {
