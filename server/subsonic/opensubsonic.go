@@ -24,6 +24,11 @@ func (api *Router) GetOpenSubsonicExtensions(_ *http.Request) (*responses.Subson
 			Name: "playlistGroups", Versions: []int32{1},
 		})
 	}
+	if conf.Server().Subsonic.CirqueConnect {
+		extensions = append(extensions, responses.OpenSubsonicExtension{
+			Name: "cirqueConnect", Versions: []int32{1},
+		})
+	}
 	if api.sonic != nil && api.sonic.HasProvider() {
 		extensions = append(extensions, responses.OpenSubsonicExtension{
 			Name: "sonicSimilarity", Versions: []int32{1},
