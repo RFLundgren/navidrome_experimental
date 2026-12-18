@@ -31,6 +31,24 @@ const (
 
 var connectDeviceTypes = []string{"phone", "tv", "desktop", "other"}
 
+type connectDevicesPayload struct {
+	Devices []responses.ConnectDevice `json:"devices"`
+}
+
+type connectHelloPayload struct {
+	ID string `json:"id"`
+}
+
+type connectCommandFrom struct {
+	ID   string `json:"id"`
+	Name string `json:"name,omitempty"`
+}
+
+type connectCommandPayload struct {
+	Command string             `json:"command"`
+	From    connectCommandFrom `json:"from"`
+}
+
 type connectMessage struct {
 	event string
 	data  string
@@ -144,7 +162,11 @@ func (h *connectHub) send(userID, deviceID string, msg connectMessage) bool {
 }
 
 func (h *connectHub) broadcastDevices(userID string) {
-	payload, _ := json.Marshal(map[string]any{"devices": h.list(userID)})
+	payload, err := json.Marshal(connectDevicesPayload{Devices: h.list(userID)})
+	if err != nil {
+		log.Error("Cirque Connect: could not encode device list", "user", userID, err)
+		return
+	}
 	msg := connectMessage{event: "devices", data: string(payload)}
 	h.mu.Lock()
 	targets := make([]*connectDevice, 0, len(h.users[userID]))
@@ -218,7 +240,11 @@ func (api *Router) ConnectEvents(w http.ResponseWriter, r *http.Request) (*respo
 	w.Header().Set("X-Accel-Buffering", "no")
 	w.WriteHeader(http.StatusOK)
 
-	hello, _ := json.Marshal(map[string]string{"id": deviceID})
+	hello, err := json.Marshal(connectHelloPayload{ID: deviceID})
+	if err != nil {
+		log.Error(ctx, "Cirque Connect: could not encode hello", err)
+		return nil, nil
+	}
 	if err := writeConnectEvent(w, flusher, connectMessage{event: "hello", data: string(hello)}); err != nil {
 		return nil, nil
 	}
@@ -285,11 +311,14 @@ func (api *Router) ConnectCommand(r *http.Request) (*responses.Subsonic, error) 
 		return nil, newError(responses.ErrorGeneric, "unknown command %q", command)
 	}
 	user, _ := request.UserFrom(r.Context())
-	from := map[string]string{"id": p.StringOr("from", "")}
-	if sender := api.connect.device(user.ID, from["id"]); sender != nil {
-		from["name"] = sender.name
+	from := connectCommandFrom{ID: p.StringOr("from", "")}
+	if sender := api.connect.device(user.ID, from.ID); sender != nil {
+		from.Name = sender.name
 	}
-	payload, _ := json.Marshal(map[string]any{"command": command, "from": from})
+	payload, err := json.Marshal(connectCommandPayload{Command: command, From: from})
+	if err != nil {
+		return nil, err
+	}
 	if !api.connect.send(user.ID, target, connectMessage{event: "command", data: string(payload)}) {
 		return nil, newError(responses.ErrorDataNotFound, "device %q is not online", target)
 	}

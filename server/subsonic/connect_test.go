@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"strings"
@@ -208,8 +209,8 @@ var _ = Describe("Cirque Connect", func() {
 
 			_, err := router.ConnectCommand(userRequest(GinkgoT().Context(), alice, "target=x1&command=transfer"))
 			var subErr subError
-			Expect(err).To(BeAssignableToTypeOf(subErr))
-			Expect(err.(subError).code).To(Equal(responses.ErrorDataNotFound))
+			Expect(errors.As(err, &subErr)).To(BeTrue())
+			Expect(subErr.code).To(Equal(responses.ErrorDataNotFound))
 		})
 
 		It("rejects unknown commands", func() {
