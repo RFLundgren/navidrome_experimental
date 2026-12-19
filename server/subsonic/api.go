@@ -192,6 +192,7 @@ func (api *Router) routes() http.Handler {
 			hr(r, "connectEvents", api.ConnectEvents)
 			h(r, "getConnectDevices", api.GetConnectDevices)
 			h(r, "connectCommand", api.ConnectCommand)
+			h(r, "connectState", api.ConnectState)
 		})
 		r.Group(func(r chi.Router) {
 			r.Use(getPlayer(api.players))

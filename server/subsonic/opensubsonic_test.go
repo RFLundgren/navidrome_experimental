@@ -62,7 +62,7 @@ var _ = Describe("GetOpenSubsonicExtensions", func() {
 			Expect(err).NotTo(HaveOccurred())
 			Expect(*response.Subsonic.OpenSubsonicExtensions).To(SatisfyAll(
 				HaveLen(10),
-				ContainElement(responses.OpenSubsonicExtension{Name: "cirqueConnect", Versions: []int32{1}}),
+				ContainElement(responses.OpenSubsonicExtension{Name: "cirqueConnect", Versions: []int32{1, 2}}),
 				ContainElement(responses.OpenSubsonicExtension{Name: "playlistGroups", Versions: []int32{1}}),
 				ContainElement(responses.OpenSubsonicExtension{Name: "transcodeOffset", Versions: []int32{1}}),
 				ContainElement(responses.OpenSubsonicExtension{Name: "formPost", Versions: []int32{1}}),
@@ -108,7 +108,7 @@ var _ = Describe("GetOpenSubsonicExtensions", func() {
 			var response responses.JsonWrapper
 			Expect(json.Unmarshal(w.Body.Bytes(), &response)).To(Succeed())
 			Expect(*response.Subsonic.OpenSubsonicExtensions).NotTo(
-				ContainElement(responses.OpenSubsonicExtension{Name: "cirqueConnect", Versions: []int32{1}}),
+				ContainElement(responses.OpenSubsonicExtension{Name: "cirqueConnect", Versions: []int32{1, 2}}),
 			)
 		})
 	})
@@ -130,7 +130,7 @@ var _ = Describe("GetOpenSubsonicExtensions", func() {
 			Expect(err).NotTo(HaveOccurred())
 			Expect(*response.Subsonic.OpenSubsonicExtensions).To(SatisfyAll(
 				HaveLen(11),
-				ContainElement(responses.OpenSubsonicExtension{Name: "cirqueConnect", Versions: []int32{1}}),
+				ContainElement(responses.OpenSubsonicExtension{Name: "cirqueConnect", Versions: []int32{1, 2}}),
 				ContainElement(responses.OpenSubsonicExtension{Name: "transcodeOffset", Versions: []int32{1}}),
 				ContainElement(responses.OpenSubsonicExtension{Name: "formPost", Versions: []int32{1}}),
 				ContainElement(responses.OpenSubsonicExtension{Name: "songLyrics", Versions: []int32{1, 2}}),
