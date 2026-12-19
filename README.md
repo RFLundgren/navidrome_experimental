@@ -70,6 +70,7 @@ Back up your `/data` folder before switching, and especially before moving from 
 | 🎚️ **Audio quality badges** | Colour-coded resolution (CD, 24-bit, hi-res, DSD) on tracks and albums, and a `qualityTier` field for Subsonic apps. [Details](#audio-quality-badges-experimental) | stable |
 | 🎤 **Lyrics panel** | The whole song's lyrics in the web player, scrolling along with timed lyrics. [Details](#lyrics-panel-experimental) | stable |
 | ⏭️ **Skip disliked songs** | Flag a song once and the player passes over it everywhere, without deleting it. [Details](#skip--auto-pass-disliked-songs-experimental) | stable |
+| 🧠 **Smart playlist editor** | Build and edit smart playlists in the web UI with point-and-click rules, groups, sort and limit, and a live preview of the matching songs, instead of writing `.nsp` files. [Details](#smart-playlist-editor-experimental) | **develop** |
 | 🗂️ **Playlist Groups** | Put playlists into named groups and browse them as collapsible sidebar folders. Other Subsonic apps still see ordinary playlists. [Details](#playlist-groups-experimental) | **develop** |
 | 🔲 **Grid and list views** | Artists, Radio and Podcasts get the same grid/list switch as Albums. [Details](#grid-and-list-views-experimental) | **develop** |
 | 📻 **Radio station logos** | Missing logos looked up from the Radio Browser directory or the station's home page, with a "Refresh image" button. [Details](#radio-station-logos-experimental) | **develop** |
@@ -573,6 +574,31 @@ sending a group, so a playlist you re-filed stays where you put it.
 
 **Cirque.** Cirque for Android and Cirque Desktop read the `group` attribute and show your playlists as groups, with
 Move to group and a group box when saving a queue or mix. Support is in their next builds.
+
+## Smart Playlist Editor (Experimental)
+
+*Develop only: not in `:stable` yet.*
+
+Smart playlists fill themselves from rules, such as "rated 4 stars or more, not played in 6 months" or "genre is
+Jazz, added this year". Upstream Navidrome can only make them from `.nsp` files placed in the music folder. Here you
+can build them in the web UI:
+
+- **Create:** on *Playlists > Create*, turn on **Smart playlist**.
+- **Rules:** pick a field (title, artist, album, genre, a My Tag or AI Tag, year, rating, play count, last played,
+  date added, loved, another playlist and more), a condition and a value. Match **all** or **any** of the rules, and
+  add groups for rules like "Jazz, or anything from the 70s rated 4+".
+- **Sort and limit:** for example most played first, 100 songs, or 10% of the matches. Sort by Random for a fresh
+  shuffle each time the playlist refreshes.
+- **Live preview:** the number of matching songs and the first 50 of them update as you edit.
+- **Edit later:** a smart playlist's Edit page shows its rules. Rules the editor has no control for are kept as text
+  rows, so nothing is lost. **Edit as text** shows the same rules as an `.nsp` file.
+
+A playlist imported from an `.nsp` file with *Auto-import* on is replaced from the file at the next scan, so the Edit
+page warns about that. Turn off Auto-import to keep changes made in the editor.
+
+**API.** `POST /api/playlist/preview` takes a set of rules (the same JSON as a playlist's `rules` field) and returns
+`{"count": N, "tracks": [...]}` for the logged-in user without saving anything. Creating or updating a playlist with
+a `rules` field through `/api/playlist` already worked.
 
 ## Grid and List Views (Experimental)
 

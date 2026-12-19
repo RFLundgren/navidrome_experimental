@@ -145,6 +145,7 @@ func (api *Router) addPlaylistRoute(r chi.Router) {
 			}
 			createPlaylistFromM3U(api.playlists)(w, r)
 		})
+		r.Post("/preview", previewSmartPlaylist(api.ds))
 
 		r.Route("/{id}", func(r chi.Router) {
 			r.Use(server.URLParamsMiddleware)

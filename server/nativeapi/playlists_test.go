@@ -232,6 +232,46 @@ var _ = Describe("Playlist Tracks Endpoint", func() {
 		})
 	})
 
+	Describe("POST /playlist/preview", func() {
+		preview := func(rules any) map[string]any {
+			GinkgoHelper()
+			req := createAuthenticatedRequestWithBody("POST", "/playlist/preview", jsonBody(rules))
+			router.ServeHTTP(w, req)
+			Expect(w.Code).To(Equal(http.StatusOK), w.Body.String())
+			var res map[string]any
+			Expect(json.Unmarshal(w.Body.Bytes(), &res)).To(Succeed())
+			return res
+		}
+
+		It("returns the matching songs without saving a playlist", func() {
+			res := preview(map[string]any{
+				"all":  []any{map[string]any{"contains": map[string]any{"filepath": "mf-"}}},
+				"sort": "filepath", "order": "desc",
+			})
+			Expect(res["count"]).To(BeNumerically("==", 2))
+			Expect(res["tracks"]).To(HaveExactElements(HaveKeyWithValue("id", "mf-2"), HaveKeyWithValue("id", "mf-1")))
+			Expect(userPlaylists()).To(BeEmpty())
+		})
+
+		It("returns an empty list, not null, when nothing matches", func() {
+			res := preview(map[string]any{"all": []any{map[string]any{"is": map[string]any{"filepath": "nothing"}}}})
+			Expect(res["count"]).To(BeNumerically("==", 0))
+			Expect(res["tracks"]).To(BeEmpty())
+			Expect(res["tracks"]).ToNot(BeNil())
+		})
+
+		It("rejects an unknown field with 400", func() {
+			body := jsonBody(map[string]any{"all": []any{map[string]any{"is": map[string]any{"nosuchfield": "x"}}}})
+			router.ServeHTTP(w, createAuthenticatedRequestWithBody("POST", "/playlist/preview", body))
+			Expect(w.Code).To(Equal(http.StatusBadRequest))
+		})
+
+		It("rejects rules with no conditions with 400", func() {
+			router.ServeHTTP(w, createAuthenticatedRequestWithBody("POST", "/playlist/preview", jsonBody(map[string]any{"all": []any{}})))
+			Expect(w.Code).To(Equal(http.StatusBadRequest))
+		})
+	})
+
 	Describe("POST /playlist/{id}/image", func() {
 		It("still reads uploads larger than the playlist JSON limit", func() {
 			var buf bytes.Buffer

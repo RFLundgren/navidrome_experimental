@@ -16,6 +16,7 @@ import (
 	"github.com/navidrome/navidrome/core/playlists"
 	"github.com/navidrome/navidrome/log"
 	"github.com/navidrome/navidrome/model"
+	"github.com/navidrome/navidrome/model/criteria"
 	"github.com/navidrome/navidrome/server"
 	"github.com/navidrome/navidrome/utils/req"
 	"github.com/navidrome/navidrome/utils/str"
@@ -275,4 +276,42 @@ func deletePlaylistImage(pls playlists.Playlists) http.HandlerFunc {
 		playlistId := chi.URLParamFromCtx(ctx, "id")
 		return pls.RemoveImage(ctx, playlistId)
 	})
+}
+
+// smartPreviewTracks caps how many matching songs the smart playlist editor's preview lists.
+const smartPreviewTracks = 50
+
+// maxSmartRulesBody is far more than any hand-built set of rules needs.
+const maxSmartRulesBody = 1 << 20
+
+type smartPlaylistPreview struct {
+	Count  int64            `json:"count"`
+	Tracks model.MediaFiles `json:"tracks"`
+}
+
+// previewSmartPlaylist answers POST /playlist/preview. The body is a set of smart playlist rules, in
+// the same JSON as a playlist's "rules" field. Nothing is saved.
+func previewSmartPlaylist(ds model.DataStore) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var rules criteria.Criteria
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxSmartRulesBody)).Decode(&rules); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		count, tracks, err := ds.Playlist().PreviewSmartPlaylist(r.Context(), rules, smartPreviewTracks)
+		if err != nil {
+			if errors.Is(err, model.ErrValidation) {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
+			log.Error(r.Context(), "Error previewing smart playlist", err)
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		if tracks == nil {
+			tracks = model.MediaFiles{}
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(smartPlaylistPreview{Count: count, Tracks: tracks})
+	}
 }

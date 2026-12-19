@@ -274,6 +274,9 @@ type PlaylistRepository interface {
 	// (a MediaFile or PodcastEpisode ID) across all playlists, renumbering each
 	// affected playlist. Used to cascade a podcast episode's download deletion.
 	RemoveItemFromPlaylists(ctx context.Context, itemID string) error
+	// PreviewSmartPlaylist evaluates smart playlist rules for the logged-in user without saving
+	// anything: the number of songs the playlist would hold, and the first maxTracks of them.
+	PreviewSmartPlaylist(ctx context.Context, rules criteria.Criteria, maxTracks int) (int64, MediaFiles, error)
 }
 
 // PlaylistTrackItemType distinguishes what a PlaylistTrack's MediaFileID

@@ -252,6 +252,12 @@ const wrapperDataProvider = {
       body: JSON.stringify(data),
     }),
   getPlaylists: (songId) => fetchData(`${REST_URL}/song/${songId}/playlists`),
+  // Songs that smart playlist rules match, without saving anything: { data: { count, tracks } }
+  previewSmartPlaylist: (rules) =>
+    fetchData(`${REST_URL}/playlist/preview`, {
+      method: 'POST',
+      body: JSON.stringify(rules),
+    }),
   lookupQuickConnect: (code) =>
     fetchData(`${REST_URL}/quickconnect?code=${encodeURIComponent(code)}`),
   authorizeQuickConnect: (code) =>
