@@ -61,7 +61,7 @@ export const FORK_HELP_SECTIONS = [
   {
     key: 'apps',
     articles: [
-      { key: 'cirqueConnect', tasks: ['resume', 'continueOn'] },
+      { key: 'cirqueConnect', tasks: ['resume', 'continueOn', 'remote'] },
       { key: 'otherApps', tasks: ['use'] },
       { key: 'scrobbleAttribution', tasks: ['use'] },
     ],

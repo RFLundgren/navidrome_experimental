@@ -1371,9 +1371,13 @@
       },
       "continueOn": {
         "title": "Send what's playing to another device",
-        "steps": "Open Cirque on the device you want to listen on, and leave it open.\nOn the device that's playing, open **Now Playing** and tap **Continue On Another Device** (on a TV, **Continue On**).\nPick the device. It starts playing, and this one pauses."
+        "steps": "Open Cirque on the device you want to listen on, and leave it open.\nOn the device that's playing, open **Now Playing** and tap **Continue On Another Device** (with remote control, **Your Devices**; on a TV, **Continue On** or **Devices**).\nPick the device. It starts playing, and this one pauses."
       },
-      "tips": "In Cirque, **Settings > Cirque Connect** sets the name your other devices see and turns Connect off.\nPodcast episodes and internet radio aren't handed over.\nAn administrator can turn the Continue On part off for the whole server with ND_SUBSONIC_CIRQUECONNECT=false."
+      "remote": {
+        "title": "Control another device",
+        "steps": "Play something in Cirque on one device, for example your TV.\nOn another device with nothing playing, a **Playing on** bar appears. Tap **Control**. Or open **Your Devices** (**Devices** in Cirque Desktop's player bar) and choose **Control**.\nUse play, pause, next, previous, the seek bar and the volume slider. The device you control keeps playing when you close the remote."
+      },
+      "tips": "In Cirque, **Settings > Cirque Connect** sets the name your other devices see, and turns Continue On and remote control off.\nPodcast episodes and internet radio aren't handed over.\nWhat each device is playing is kept in the server's memory only, and only your own devices see it.\nAn administrator can turn Continue On and remote control off for the whole server with ND_SUBSONIC_CIRQUECONNECT=false."
     },
     "otherApps": {
       "title": "Use these features in phone and desktop apps",
@@ -1421,7 +1425,7 @@
       "overview": "A few options control this fork's features. Set them like any other Navidrome option, for example as environment variables in docker-compose.yml, then restart the server.",
       "set": {
         "title": "Options you can set",
-        "steps": "**ND_SUBSONIC_FOLDERBROWSING=true** lets Subsonic apps browse by folder (off by default).\n**ND_SUBSONIC_CIRQUECONNECT=false** turns off Cirque Connect's Continue On (on by default).\n**ND_PODCASTS_ENABLED=false** turns podcasts off for the whole server.\n**ND_PODCASTS_ALLOWPRIVATENETWORKS=true** lets podcast feeds on your own network work. By default feeds can only reach public internet addresses.\n**ND_PODCASTS_DEFAULTDOWNLOADPOLICY** sets the download policy for new subscriptions: none, new or all."
+        "steps": "**ND_SUBSONIC_FOLDERBROWSING=true** lets Subsonic apps browse by folder (off by default).\n**ND_SUBSONIC_CIRQUECONNECT=false** turns off Cirque Connect's Continue On and remote control (on by default).\n**ND_PODCASTS_ENABLED=false** turns podcasts off for the whole server.\n**ND_PODCASTS_ALLOWPRIVATENETWORKS=true** lets podcast feeds on your own network work. By default feeds can only reach public internet addresses.\n**ND_PODCASTS_DEFAULTDOWNLOADPOLICY** sets the download policy for new subscriptions: none, new or all."
       }
     }
   },

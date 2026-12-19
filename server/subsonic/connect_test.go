@@ -213,9 +213,96 @@ var _ = Describe("Cirque Connect", func() {
 			Expect(subErr.code).To(Equal(responses.ErrorDataNotFound))
 		})
 
+		It("carries the seek position and the volume, clamped", func() {
+			desk, _ := openStream(alice, "id=d1&name=Office&type=desktop")
+			readEvent(desk)
+			readEvent(desk)
+
+			_, err := router.ConnectCommand(userRequest(GinkgoT().Context(), alice, "target=d1&command=seek&position=-5"))
+			Expect(err).ToNot(HaveOccurred())
+			Expect(readEvent(desk).data).To(MatchJSON(`{"command":"seek","from":{"id":""},"position":0}`))
+
+			_, err = router.ConnectCommand(userRequest(GinkgoT().Context(), alice, "target=d1&command=volume&volume=140"))
+			Expect(err).ToNot(HaveOccurred())
+			Expect(readEvent(desk).data).To(MatchJSON(`{"command":"volume","from":{"id":""},"volume":100}`))
+
+			_, err = router.ConnectCommand(userRequest(GinkgoT().Context(), alice, "target=d1&command=pause"))
+			Expect(err).ToNot(HaveOccurred())
+			Expect(readEvent(desk).data).To(MatchJSON(`{"command":"pause","from":{"id":""}}`))
+		})
+
+		It("needs a position for seek and a volume for volume", func() {
+			_, err := router.ConnectCommand(userRequest(GinkgoT().Context(), alice, "target=d1&command=seek"))
+			Expect(err).To(HaveOccurred())
+			_, err = router.ConnectCommand(userRequest(GinkgoT().Context(), alice, "target=d1&command=volume"))
+			Expect(err).To(HaveOccurred())
+		})
+
 		It("rejects unknown commands", func() {
 			_, err := router.ConnectCommand(userRequest(GinkgoT().Context(), alice, "target=d1&command=explode"))
 			Expect(err).To(MatchError(ContainSubstring("unknown command")))
+		})
+	})
+
+	Describe("connectState", func() {
+		It("passes a device's playback on to the user's other devices and lists it", func() {
+			phone, _ := openStream(alice, "id=p1&name=Pixel&type=phone")
+			readEvent(phone)
+			readEvent(phone)
+			desk, _ := openStream(alice, "id=d1&name=Office&type=desktop")
+			readEvent(desk)
+			readEvent(desk)
+			readEvent(phone)
+
+			_, err := router.ConnectState(userRequest(GinkgoT().Context(), alice,
+				"id=d1&state=playing&songId=s1&title=Song&artist=Band&album=LP&coverArt=al-1&position=1500&duration=200000&volume=70"))
+			Expect(err).ToNot(HaveOccurred())
+
+			ev := readEvent(phone)
+			Expect(ev.name).To(Equal("state"))
+			var payload struct {
+				ID    string                 `json:"id"`
+				State responses.ConnectState `json:"state"`
+			}
+			Expect(json.Unmarshal([]byte(ev.data), &payload)).To(Succeed())
+			Expect(payload.ID).To(Equal("d1"))
+			Expect(payload.State).To(MatchFields(IgnoreExtras, Fields{
+				"State": Equal("playing"), "SongID": Equal("s1"), "Title": Equal("Song"), "Artist": Equal("Band"),
+				"Album": Equal("LP"), "CoverArt": Equal("al-1"), "Position": Equal(int64(1500)),
+				"Duration": Equal(int64(200000)), "Volume": PointTo(Equal(70)),
+			}))
+
+			res, err := router.GetConnectDevices(userRequest(GinkgoT().Context(), alice, ""))
+			Expect(err).ToNot(HaveOccurred())
+			for _, d := range res.ConnectDevices.Device {
+				if d.ID == "d1" {
+					Expect(d.State).ToNot(BeNil())
+					Expect(d.State.Title).To(Equal("Song"))
+				} else {
+					Expect(d.State).To(BeNil())
+				}
+			}
+		})
+
+		It("leaves the volume out when the device doesn't send one", func() {
+			desk, _ := openStream(alice, "id=d1&name=Office&type=desktop")
+			readEvent(desk)
+			readEvent(desk)
+			_, err := router.ConnectState(userRequest(GinkgoT().Context(), alice, "id=d1&state=paused"))
+			Expect(err).ToNot(HaveOccurred())
+			Expect(router.connect.list(alice.ID)[0].State.Volume).To(BeNil())
+		})
+
+		It("fails with data not found when the device is not online", func() {
+			_, err := router.ConnectState(userRequest(GinkgoT().Context(), alice, "id=zz&state=playing"))
+			var subErr subError
+			Expect(errors.As(err, &subErr)).To(BeTrue())
+			Expect(subErr.code).To(Equal(responses.ErrorDataNotFound))
+		})
+
+		It("rejects an unknown state", func() {
+			_, err := router.ConnectState(userRequest(GinkgoT().Context(), alice, "id=d1&state=dancing"))
+			Expect(err).To(MatchError(ContainSubstring("state must be")))
 		})
 	})
 

@@ -26,7 +26,7 @@ func (api *Router) GetOpenSubsonicExtensions(_ *http.Request) (*responses.Subson
 	}
 	if conf.Server().Subsonic.CirqueConnect {
 		extensions = append(extensions, responses.OpenSubsonicExtension{
-			Name: "cirqueConnect", Versions: []int32{1},
+			Name: "cirqueConnect", Versions: []int32{1, 2},
 		})
 	}
 	if api.sonic != nil && api.sonic.HasProvider() {

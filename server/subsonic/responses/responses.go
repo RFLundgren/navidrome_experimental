@@ -516,11 +516,29 @@ type ConnectDevices struct {
 }
 
 type ConnectDevice struct {
-	ID          string    `xml:"id,attr" json:"id"`
-	Name        string    `xml:"name,attr" json:"name"`
-	Type        string    `xml:"type,attr" json:"type"`
-	Client      string    `xml:"client,attr,omitempty" json:"client,omitempty"`
-	ConnectedAt time.Time `xml:"connectedAt,attr" json:"connectedAt"`
+	ID          string        `xml:"id,attr" json:"id"`
+	Name        string        `xml:"name,attr" json:"name"`
+	Type        string        `xml:"type,attr" json:"type"`
+	Client      string        `xml:"client,attr,omitempty" json:"client,omitempty"`
+	ConnectedAt time.Time     `xml:"connectedAt,attr" json:"connectedAt"`
+	State       *ConnectState `xml:"state,omitempty" json:"state,omitempty"`
+}
+
+// ConnectState is what a cirqueConnect device last reported about its playback (version 2).
+type ConnectState struct {
+	// State is playing, paused or stopped.
+	State    string `xml:"state,attr" json:"state"`
+	SongID   string `xml:"songId,attr,omitempty" json:"songId,omitempty"`
+	Title    string `xml:"title,attr,omitempty" json:"title,omitempty"`
+	Artist   string `xml:"artist,attr,omitempty" json:"artist,omitempty"`
+	Album    string `xml:"album,attr,omitempty" json:"album,omitempty"`
+	CoverArt string `xml:"coverArt,attr,omitempty" json:"coverArt,omitempty"`
+	// Position and Duration are in milliseconds; Position is as of UpdatedAt.
+	Position int64 `xml:"position,attr" json:"position"`
+	Duration int64 `xml:"duration,attr,omitempty" json:"duration,omitempty"`
+	// Volume is 0 to 100, or absent when the device can't be controlled that way.
+	Volume    *int      `xml:"volume,attr,omitempty" json:"volume,omitempty"`
+	UpdatedAt time.Time `xml:"updatedAt,attr" json:"updatedAt"`
 }
 
 type PlayQueueByIndex struct {
