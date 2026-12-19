@@ -1059,72 +1059,370 @@
   },
   "forkFeatures": {
     "title": "navidrome-experimental Features",
-    "intro": "This server runs navidrome-experimental, a fork of Navidrome with a few extra features on top of the official release. Everything else works exactly like upstream Navidrome.",
-    "howToLabel": "How to use it",
-    "podcasts": {
-      "title": "Podcast Support",
-      "overview": "Subscribe to podcasts by RSS feed or search, then stream episodes on demand or download them to keep permanently — all through the same Subsonic API your music already uses, so downloaded episodes show up as real library tracks.",
-      "howTo": "Open Podcasts from the sidebar (enable it first in Personal settings if it's hidden), search for a show or paste its RSS URL to subscribe, then choose to stream or download each episode. Set a retention rule (max episodes, days, or storage) so older downloads clean themselves up automatically, and add downloaded episodes to playlists just like any other song. Click the checkmark next to an episode to mark it listened (or unlistened) yourself — useful if you downloaded it and played it somewhere else entirely, and it syncs across every device. In apps that report your position, you can resume where you left off, and an episode counts as played once you reach about 90% of it."
+    "intro": "This server runs navidrome-experimental, a fork of Navidrome with extra features on top of the official release. Everything else works exactly like upstream Navidrome. Pick a topic below for step-by-step instructions, or search for what you want to do.",
+    "searchPlaceholder": "Search help, for example \"playlist\" or \"podcast\"",
+    "noResults": "No help articles match your search.",
+    "tipsLabel": "Good to know",
+    "sections": {
+      "gettingStarted": "Getting started",
+      "listening": "Listening",
+      "browsing": "Browsing your library",
+      "tags": "Tags",
+      "playlists": "Playlists",
+      "plugins": "Plugins (installed by an admin)",
+      "apps": "Phone, desktop and other apps",
+      "admin": "For administrators"
     },
-    "folders": {
-      "title": "Physical Folder Browsing",
-      "overview": "Browse, play, and manage your library exactly as it's organized on disk, as an alternative to the metadata-driven Artist/Album views.",
-      "howTo": "Open Folders from the sidebar (enable it first in Personal settings if it's hidden) and click your way down your library's folder tree. A folder holding a single album opens as that album's page, and a folder named after an artist shows their picture and biography. Use a folder's ⋮ menu to play, shuffle or queue everything inside it, or to pin it as a playlist that follows the folder. Each folder card shows how many folders and songs it holds. Download as ZIP is on the toolbar above a folder's songs. An administrator can also let phone apps browse folders, with the ND_SUBSONIC_FOLDERBROWSING setting."
+    "showHide": {
+      "title": "Show or hide the extra pages",
+      "overview": "This fork adds several pages to the sidebar on the left: Folders, Podcasts, Genres, AI Genres, AI Moods and My Tags. You can hide any you don't use, and bring them back later.",
+      "toggle": {
+        "title": "Turn a page on or off",
+        "steps": "Click the **person icon** in the top-right corner of the screen.\nClick **Personal**.\nFind the switches named **Show Folder View**, **Show Podcasts**, **Show Genre View**, **Show AI Genre Dashboard**, **Show AI Mood Dashboard** and **Show My Tags Dashboard**.\nTurn a switch off to hide that page from the sidebar, or on to show it again. The change takes effect straight away."
+      },
+      "tips": "If a switch is missing, your administrator has turned that feature off for your account. See \"Choose who can use which feature\".\nThese settings are saved in this browser, so set them again on another computer."
     },
-    "tagging": {
-      "title": "User-Defined Song Tagging",
-      "overview": "Label songs however you like, separately from the tags in your files. Your own labels (My Tags) are private to your account. AI Tags are written by the AI Auto-Tagging plugin and shared with everyone allowed to see them.",
-      "howTo": "Open a song's ⋮ menu and choose Tags to add a new or existing label. On the Songs list, use the \"Tag\" filter to find everything carrying a label, and \"Bind by Tag\" to add all of them to a playlist. Turn on the \"My Tags\" or \"AI Tags\" columns (via the columns menu) to see them at a glance, or use one in a smart playlist (e.g. {\"is\": {\"usertag\": \"workout\"}})."
-    },
-    "tagDashboards": {
-      "title": "AI Genres, AI Moods and My Tags Pages",
-      "overview": "Browse your library by tag, the same way you browse by genre.",
-      "howTo": "Open AI Genres, AI Moods or My Tags in the sidebar and click a tag. AI Genre and AI Mood pages show albums (where at least half the songs carry the tag), top songs and recently added; My Tags shows a song list. Shuffle or Create Playlist from any of them. Each page can be hidden in Personal settings."
-    },
-    "skipSongs": {
-      "title": "Skip / Auto-Pass Disliked Songs",
-      "overview": "Flag a song you never want to hear again, and the player automatically passes over it during normal playback — no deleting the file or maintaining a separate exclusion playlist.",
-      "howTo": "Press the ⊘ button on a song's row to flag it. It stays in the list (dimmed) and still plays if you click it — the auto-skip only applies when the player moves on to it by itself, including songs already in your queue."
+    "gridList": {
+      "title": "Grid and list views",
+      "overview": "Artists, Radios and Podcasts can be shown as a grid of pictures or as a table, the same way Albums can. Folders has the same choice.",
+      "switch": {
+        "title": "Switch between grid and list",
+        "steps": "Open **Artists**, **Radios** or **Podcasts** from the sidebar.\nClick the **⋮** button at the top right of the page.\nUnder **Layout**, click **Grid** for picture cards, or **Table** for a list with columns.\nEach page remembers its own choice in this browser."
+      }
     },
     "lyrics": {
-      "title": "Lyrics Panel",
-      "overview": "Read the whole song's lyrics while it plays.",
-      "howTo": "Press the microphone button in the player. Timed lyrics follow along, and clicking a line jumps to it. Lyrics can come from the file itself, a .lrc or .txt file next to it, or a lyrics plugin."
+      "title": "Read lyrics while a song plays",
+      "overview": "A lyrics panel shows the whole song's words next to the player. Timed lyrics scroll along with the music.",
+      "open": {
+        "title": "Open the lyrics panel",
+        "steps": "Play a song.\nIn the player bar at the bottom of the screen, click the **microphone** button.\nThe lyrics appear. If the lyrics are timed, the current line is highlighted and the panel scrolls by itself.\nClick any timed line to jump to that part of the song.\nClick the **microphone** button again to close the panel."
+      },
+      "tips": "Lyrics come from the music file, from a .lrc or .txt file with the same name next to it, or from a lyrics plugin.\nIf a song has no lyrics, the panel says so. Radio stations have no lyrics, so the button is greyed out."
+    },
+    "skipSongs": {
+      "title": "Skip songs you don't want to hear",
+      "overview": "Flag a song once and the player passes over it from then on, without deleting the file or keeping a separate list. Cirque and other apps that support it skip it too.",
+      "flag": {
+        "title": "Flag a song to skip",
+        "steps": "Find the song in any song list: an album, a playlist, the Songs page or search results.\nHover over the song's row. Click the **⊘** (skip) button at the right-hand end, next to the heart and the **⋮** menu.\nThe ⊘ turns solid and the song is dimmed. From now on the player moves past it when it comes up in the queue."
+      },
+      "unflag": {
+        "title": "Stop skipping a song",
+        "steps": "Find the song. Flagged songs are dimmed and keep a solid ⊘.\nClick the **⊘** button again. The song plays normally from now on."
+      },
+      "tips": "A flagged song still plays if you click it yourself. It is only passed over when the player reaches it on its own.\nHover over a solid ⊘ to see when you flagged the song.\nWhen you make a playlist from a genre or tag, you can leave flagged songs out."
     },
     "qualityBadges": {
-      "title": "Audio Quality Badges",
-      "overview": "See at a glance whether something is CD quality, hi-res or DSD.",
-      "howTo": "Look for the coloured badge on songs and albums: purple is DSD, gold is lossless above 48 kHz, blue is 24-bit lossless, green is CD quality. Lossy files have no colour. An album takes the quality of its lowest track."
+      "title": "Audio quality badges",
+      "overview": "A coloured badge on songs and albums shows the audio quality at a glance: CD quality, 24-bit, hi-res or DSD.",
+      "read": {
+        "title": "Read the badges",
+        "steps": "Open an album, or the Songs page. The badge is in the **Quality** column and next to the album's details.\n**Purple** means DSD.\n**Gold** means lossless above 48 kHz (hi-res).\n**Blue** means 24-bit lossless.\n**Green** means CD quality (16-bit lossless).\n**No colour** means a lossy file, such as MP3 or AAC."
+      },
+      "tips": "An album shows the quality of its lowest-quality track, so a gold album is hi-res all the way through.\nIf you can't see the Quality column on the Songs page, click the **⋮** button at the top right of the page and tick **Quality**."
     },
-    "scrobbleAttribution": {
-      "title": "Enhanced Scrobble Attribution",
-      "overview": "Adds richer context to every scrobble/play report — not just that a song played, but the client, source, origin, and playback mode it played through (e.g. distinguishing Android Auto from Web from Windows Desktop).",
-      "howTo": "This happens automatically in the background; there's nothing to turn on. It's most useful for compatible companion apps and plugins (built for this fork's own Pulse project) that use the extra context to build richer listening stats."
+    "podcasts": {
+      "title": "Podcasts",
+      "overview": "Subscribe to podcasts, then stream episodes or download them to keep. Downloaded episodes are real tracks on the server, so you can add them to playlists and play them in any app that supports podcasts.",
+      "subscribe": {
+        "title": "Subscribe to a podcast",
+        "steps": "Click **Podcasts** in the sidebar. If you don't see it, turn on **Show Podcasts** under the person icon, **Personal**.\nClick **Create**.\nType the show's name in the search box and click **Search**, then click **Subscribe** next to the show you want.\nOr click one of the shows under **Or pick a trending show** to subscribe straight away. Use the country box next to it to see another country's chart.\nOr paste the show's RSS feed address into **Feed URL** and click **Save**.\nThe show appears in your Podcasts list."
+      },
+      "play": {
+        "title": "Play or download an episode",
+        "steps": "Click **Podcasts** in the sidebar, then click a show.\nTo listen straight away, click the episode's row. It streams from the internet.\nTo keep a copy on the server, click the **download** arrow at the end of the episode's row. The **Download status** changes to **Queued**, then **Downloading**, then **Downloaded**.\nOnce it is downloaded, the row has an **add to playlist** button. Only downloaded episodes can go in playlists.\nTo remove your downloaded copy, click the episode's **bin** button."
+      },
+      "settings": {
+        "title": "Download new episodes automatically and clean up old ones",
+        "steps": "Open the show from **Podcasts**.\nFind the **My download settings** box above the episode list.\nUnder **Download policy**, pick **Stream only**, **Download new episodes** or **Download all episodes**.\nTo clean up old downloads, fill in **Keep last N episodes**, **Keep episodes for N days** or **Max storage (MB)**. Leave them at 0 to keep everything.\nClick **Save**.\nTo check for new episodes now instead of waiting, click **Refresh Now**."
+      },
+      "listened": {
+        "title": "Mark an episode as listened",
+        "steps": "Open the show from **Podcasts**.\nClick the **tick** in the episode's **Listened** column. A filled tick means listened, an empty one means not listened.\nClick it again to undo. This syncs to every app signed in to your account."
+      },
+      "tips": "An episode counts as played once you reach about 90% of it.\nApps that remember your position let you resume an episode where you stopped.\nEach person has their own subscriptions and download settings."
     },
-    "genreExploration": {
-      "title": "Genre Exploration",
-      "overview": "A real sidebar entry for browsing by genre, instead of filtering the Albums view by hand — a sortable genre index, and a dedicated page per genre with its albums, top songs, and recently added tracks.",
-      "howTo": "Click Genres in the sidebar, then click a genre to see its page. Use Shuffle for a large randomized queue, or Create Playlist to build a real playlist with as many tracks as you choose — duplicates (the same song on two different albums) are automatically collapsed to one copy, and you can exclude songs you've already flagged as skipped."
+    "radioLogos": {
+      "title": "Radio station logos",
+      "overview": "Radio stations that have no picture get their logo looked up automatically, from the Radio Browser directory or the station's own website.",
+      "refresh": {
+        "title": "Look up a station's logo again",
+        "steps": "Click **Radios** in the sidebar.\nSwitch to the Table layout (**⋮** button, **Table**) and click the station's **Edit** button. Only administrators can edit stations.\nClick **Refresh image**. The server looks up the logo again and shows it when it finds one."
+      },
+      "tips": "A picture you upload yourself always wins over a looked-up logo."
+    },
+    "folders": {
+      "title": "Browse by folder",
+      "overview": "Browse your music the way it is organised on disk, folder by folder, instead of by artist and album tags. Handy for untagged files, mixes and collections.",
+      "browse": {
+        "title": "Find your way around",
+        "steps": "Click **Folders** in the sidebar. If you don't see it, turn on **Show Folder View** under the person icon, **Personal**.\nClick a folder to open it. Hover over a folder card to see how many folders and songs it holds.\nUse the path at the top of the page to go back up to any parent folder.\nA folder that holds one album opens as that album's page. A folder named after an artist shows their picture and biography.\nClick **Grid** or **Table** at the top right to switch between cards and a list."
+      },
+      "play": {
+        "title": "Play, queue or download a whole folder",
+        "steps": "Hover over the folder's card and click its **⋮** menu.\nClick **Play**, **Play Next**, **Play Later**, **Shuffle** or **Add to Playlist**. These include every song in the folder and all its subfolders.\nOr open a folder that holds songs and use the buttons above its song list. They include **Download**, which saves the folder as a ZIP file."
+      },
+      "pin": {
+        "title": "Turn a folder into a playlist that keeps itself up to date",
+        "steps": "Hover over the folder's card and click its **⋮** menu.\nClick **Pin as Playlist**.\nA playlist with the folder's name appears under Playlists. After each library scan it is updated to match what's in the folder."
+      },
+      "showInFolder": {
+        "title": "Jump from a song or album to its folder",
+        "steps": "Click the **⋮** menu on a song, or on an album.\nClick **Show in Folder**. The folder that holds it opens."
+      }
+    },
+    "genres": {
+      "title": "Browse by genre",
+      "overview": "A Genres page lists every genre in your library. Each genre has its own page with its albums, top songs and recently added songs, and you can make a playlist from it in one click.",
+      "browse": {
+        "title": "Explore a genre",
+        "steps": "Click **Genres** in the sidebar.\nEach card shows how many songs and albums the genre has. Click a genre to open its page.\nThe page shows the genre's albums, its top songs and what was recently added.\nClick **Shuffle All** at the top right to play a large random mix of the genre."
+      },
+      "createPlaylist": {
+        "title": "Make a playlist from a genre",
+        "steps": "Open the genre's page and click **Create Playlist**.\nSet the **Number of tracks**.\nTick **Exclude skipped songs** to leave out songs you flagged with ⊘.\nTick **Exclude duplicate versions of the same song** so a song on several albums appears only once.\nOptionally set **Max tracks per artist** so one artist doesn't take over.\nClick **Create**.\nIn the **Select a playlist** dialog, type a name for the new playlist and press Enter. You can also pick an existing playlist to add the songs to.\nThe **Group** box suggests **Genres**. Change it, or clear it for no group (see \"Playlist groups\").\nClick **Add**. The playlist appears under Playlists."
+      }
+    },
+    "tagDashboards": {
+      "title": "AI Genres, AI Moods and My Tags pages",
+      "overview": "Browse your library by tag, the same way you browse by genre. AI Genres and AI Moods use the tags written by the AI Auto-Tagging plugin. My Tags uses your own labels.",
+      "browse": {
+        "title": "Browse a tag",
+        "steps": "Click **AI Genres**, **AI Moods** or **My Tags** in the sidebar.\nEach card shows the tag's name with its song and album counts. Click a tag to open it.\nAn AI Genre or AI Mood page shows albums (where at least half the songs carry the tag), top songs and recently added songs. A My Tags page lists the songs.\nClick **Shuffle All** to play the tag's songs in random order."
+      },
+      "createPlaylist": {
+        "title": "Make a playlist from a tag",
+        "steps": "Open the tag and click **Create Playlist**.\nChoose the number of tracks and the options, as for a genre playlist, and click **Create**.\nType a name for the new playlist and press Enter, or pick an existing one. The **Group** box suggests **Tags**.\nClick **Add**."
+      },
+      "tips": "If AI Genres and AI Moods are empty, the AI Auto-Tagging plugin isn't installed yet, or hasn't finished its first run.\nEach page can be hidden under the person icon, **Personal**."
+    },
+    "myTags": {
+      "title": "Label songs with My Tags",
+      "overview": "Add your own labels to any song, such as \"workout\", \"wedding\" or \"kids\". My Tags are private to your account and separate from the tags inside your music files.",
+      "add": {
+        "title": "Add a tag to a song",
+        "steps": "Click the **⋮** menu on a song, or right-click it.\nClick **Tags**.\nType a tag name. Tick an existing tag in the list, or press Enter to create a new one.\nAdd as many tags as you like, then click **Close**."
+      },
+      "remove": {
+        "title": "Remove a tag from a song",
+        "steps": "Click the **⋮** menu on the song and click **Tags**.\nUntick the tag you want to remove, then click **Close**."
+      },
+      "find": {
+        "title": "Find every song with a tag, and put them in a playlist",
+        "steps": "Click **Songs** in the sidebar.\nClick **Add filter** and choose **Tag**.\nPick the tag. The list now shows only songs with that tag.\nClick **Bind by Tag** at the top to add all of them to a playlist.\nOr open **My Tags** in the sidebar to see all your tags as cards."
+      },
+      "columns": {
+        "title": "See tags in song lists",
+        "steps": "On the Songs page, click the **⋮** button at the top right of the page.\nTick **My Tags** and **AI Tags**. Each song now shows its tags."
+      },
+      "tips": "You can also use a tag in a smart playlist: choose the **Tag (My Tags or AI Tags)** field. See \"Smart playlists\"."
+    },
+    "aiTags": {
+      "title": "AI Tags",
+      "overview": "AI Tags are genre, mood and language labels written by the AI Auto-Tagging plugin. Unlike My Tags, they are shared with everyone on the server who is allowed to see them.",
+      "get": {
+        "title": "Get AI Tags",
+        "steps": "Your administrator installs and sets up the AI Auto-Tagging plugin (see \"AI Auto-Tagging\").\nThe plugin works through your library on a schedule. Each song is classified once.\nAs songs are tagged, the **AI Genres** and **AI Moods** pages fill up."
+      },
+      "use": {
+        "title": "Use AI Tags",
+        "steps": "Browse them on the **AI Genres** and **AI Moods** pages.\nOn the Songs page, turn on the **AI Tags** column from the **⋮** button at the top right, or filter by them with **Add filter**, **Tag**.\nUse them in a smart playlist with the **Tag (My Tags or AI Tags)** field.\nLet the AI Mood Playlists and AI Daily Mixes plugins turn them into playlists for you."
+      }
     },
     "playlistGroups": {
-      "title": "Playlist Groups",
-      "overview": "Put playlists into named groups, like AI Moods or Road trips, and browse them as collapsible folders in the sidebar. Other Subsonic apps still see ordinary playlists.",
-      "howTo": "Edit a playlist and type a group name, or select playlists on the Playlists page and use Move to group. When you save a queue, or make a playlist from a genre or tag, the dialog has a group box with your existing groups as suggestions (clear it for no group). Playlists with no group are listed below the groups in the sidebar. Group names ignore case and cannot contain a slash."
+      "title": "Playlist groups",
+      "overview": "Put playlists into named groups, such as \"Road trips\" or \"AI Moods\", and browse them as folders in the sidebar. Apps that don't know about groups still see ordinary playlists.",
+      "setGroup": {
+        "title": "Put one playlist in a group",
+        "steps": "Click **Playlists** in the sidebar.\nClick **Edit** at the end of the playlist's row.\nIn **Group**, pick an existing group or type a new name. Leave it empty for no group.\nClick **Save**. The playlist now appears under that group in the sidebar."
+      },
+      "moveMany": {
+        "title": "Move several playlists at once",
+        "steps": "Click **Playlists** in the sidebar.\nTick the box next to each playlist you want to move.\nClick **Move to group** in the bar that appears at the top.\nPick or type a group, or leave the box empty for no group, then click **Save**."
+      },
+      "newPlaylist": {
+        "title": "Choose a group when making a playlist",
+        "steps": "The **Create** page on Playlists has a **Group** box. So do the dialogs for saving the play queue as a playlist and for making a playlist from a genre or tag.\nPick one of your groups from the suggestions, type a new one, or clear the box for no group."
+      },
+      "tips": "In the sidebar, click a group's name to open or close it. Playlists without a group are listed below the groups.\nGroup names ignore upper and lower case, can't contain a slash (/), and can be up to 100 characters long.\nPlaylists other people share with you appear under **Shared with me**."
     },
     "smartPlaylistEditor": {
-      "title": "Smart Playlist Editor",
-      "overview": "Build smart playlists, which fill themselves from rules like \"genre is Jazz\" or \"not played in 6 months\", with point-and-click rules and a live preview of the matching songs, instead of writing .nsp files by hand.",
-      "howTo": "On the Playlists page, click Create and turn on Smart playlist. Pick a field, a condition and a value for each rule, choose whether songs must match all or any of them, and add groups for more complex rules. Set a sort order and an optional limit, and watch the preview update as you go. To change the rules later, edit the playlist. Edit as text shows the same rules as an .nsp file."
+      "title": "Smart playlists",
+      "overview": "A smart playlist fills itself with the songs that match your rules, such as \"genre is Jazz\" or \"not played in the last 180 days\", and stays up to date as your library changes. Build one by clicking, and watch the matching songs appear as you go.",
+      "create": {
+        "title": "Make a smart playlist",
+        "steps": "Click **Playlists** in the sidebar, then click **Create**.\nType a name and turn on **Smart playlist**.\nIn the first rule, pick a **Field** (for example Genre), a **Condition** (for example \"is\") and type a value (for example Jazz).\nClick **Add rule** to add more rules.\nNext to **Songs that match**, choose **all** (every rule must match) or **any** (one rule is enough).\nLook at the **Preview** below to check which songs match. It updates as you type.\nClick **Save**."
+      },
+      "groups": {
+        "title": "Combine \"and\" and \"or\" with rule groups",
+        "steps": "Click **Add group**. A group is a box of rules with its own all/any choice.\nFor example: match **all** of \"Genre is Rock\" and a group that matches **any** of \"Year is between 1970 and 1979\" or \"Loved is Yes\".\nClick the **bin** button next to a rule or group to delete it."
+      },
+      "sortLimit": {
+        "title": "Sort and limit the playlist",
+        "steps": "Under **Sort by**, pick a field (choose **Random** for a fresh shuffle) and an **Order**.\nUnder **Limit**, type a number and choose **songs** or **% of matches**. Leave it empty for no limit."
+      },
+      "edit": {
+        "title": "Change a smart playlist's rules",
+        "steps": "Click **Playlists** in the sidebar and click **Edit** at the end of the playlist's row.\nChange the rules, sort or limit, check the **Preview**, and click **Save**."
+      },
+      "text": {
+        "title": "Edit the rules as text",
+        "steps": "Turn on the **Edit as text** switch to see the same rules in the .nsp format that Navidrome uses for smart playlist files.\nYou can paste rules from an .nsp file here. Turn the switch off to see them as rules again."
+      },
+      "tips": "Use the **Tag (My Tags or AI Tags)** field to build playlists from your labels or AI moods.\nIf a playlist was imported from an .nsp file with Auto-import on, the next scan replaces the rules with the file's. Turn off Auto-import to keep your changes.\nA rule this editor can't show as fields appears as a **Custom rule** you can edit as text."
+    },
+    "installPlugin": {
+      "title": "Install and set up a plugin (admin)",
+      "overview": "Most of the AI features come from plugins. Each plugin is a single .ndp file. Plugins run inside the server, and only administrators can install them.",
+      "install": {
+        "title": "Install a plugin",
+        "steps": "Download the plugin's .ndp file from its releases page. Keep the file name as it is: Navidrome uses it as the plugin's ID.\nCopy the file into the server's plugins folder. By default this is the **plugins** folder inside Navidrome's data folder (for Docker, usually ./data/plugins).\nIn Navidrome, click the **person icon** in the top-right corner, then **Plugins**.\nClick **Rescan** if the plugin isn't in the list yet."
+      },
+      "configure": {
+        "title": "Set it up and turn it on",
+        "steps": "Click the plugin in the list to open its page.\nFill in its settings in the **Configuration** box. **Reset to default** next to a setting puts back its default value.\nIf the page has a **Users Permission** box, turn on **Allow all users** or pick the users the plugin may work for. Do the same in **Library Permission** if it is shown.\nClick **Save** at the bottom of the page.\nTurn on the **Enable** switch in the **Status** box at the top.\nIf something is wrong, the page shows the error. Fix it and enable the plugin again."
+      },
+      "actions": {
+        "title": "Run a plugin action now",
+        "steps": "Some plugins add buttons such as **Test Model** or **Rebuild Now** in an **Actions** box on their page.\nThe plugin must be enabled first. Click the button. It shows **Running...** until it finishes."
+      },
+      "tips": "To update a plugin, copy the new .ndp over the old one (same file name), then enable it again on its page.\nPlugins only need setting up once for the whole server."
+    },
+    "aiAutoTagging": {
+      "title": "AI Auto-Tagging",
+      "overview": "This plugin asks an AI provider (Anthropic, OpenAI or Gemini) to classify every song by genre, mood and language, and saves the results as AI Tags. It powers the AI Genres and AI Moods pages and the AI playlist plugins. Each song is classified only once.",
+      "setup": {
+        "title": "Set it up (admin)",
+        "steps": "Install the **ai-auto-tagging.ndp** plugin (see \"Install and set up a plugin\").\nOn its page, choose an **AI Provider** and paste your **API Key** from that provider.\nCheck the **Model** name, and the **Tag Categories** you want (genre, mood, language).\nOptionally edit the **Genre Vocabulary** and **Mood Vocabulary**: the words the AI is allowed to use.\nSet **Library User** to the user whose library is tagged, and adjust **Scan Schedule** if you like (it runs daily at 03:00 by default).\nSave, allow the users it asks for, and enable the plugin."
+      },
+      "run": {
+        "title": "Check it works and start tagging",
+        "steps": "In the **Actions** box, click **Test Model** to check your key and model.\nClick **Classify Now** to start without waiting for the schedule.\nEach run tags up to **Max Tracks Per Run** songs, so a big library is done over several runs.\n**Remove All AI Tags** and **Force Retag All (Overwrite)** start over, for example after changing the vocabulary."
+      },
+      "tips": "The AI provider charges for its use. Lower **Max Tracks Per Run** to spread the cost out."
+    },
+    "aiMoodPlaylists": {
+      "title": "AI Mood Playlists",
+      "overview": "This plugin builds one playlist per AI genre or mood (for example \"AI Chill\" or \"AI Jazz\") and keeps them up to date as songs are tagged. It needs the AI Auto-Tagging plugin.",
+      "setup": {
+        "title": "Set it up (admin)",
+        "steps": "Install AI Auto-Tagging first, then install **AI Mood Playlists**.\nOn its page, enter the **Navidrome URL** the plugin can reach (for Docker, usually http://navidrome:4533), and a **Navidrome Username** and **Navidrome Password**.\nChoose the **Tag Categories** to build from, and edit the **Genres** and **Moods** lists to pick which playlists are made.\nSet **Tracks per Playlist** and **Max Tracks per Artist**.\nSave and enable the plugin. Click **Rebuild Now** in the **Actions** box to build the playlists straight away.\nThe playlists appear under the **AI Moods** and **AI Genres** groups in the sidebar."
+      },
+      "custom": {
+        "title": "Make your own mix of genres and moods",
+        "steps": "In **Custom Combination Playlists**, add one line per playlist that combines genres and moods, as the setting's description shows.\nSave, then click **Rebuild Now**. Custom playlists go in the **AI Playlists** group."
+      },
+      "tips": "Change the group names in the plugin's settings. Type **none** for no group."
+    },
+    "aiDailyMixes": {
+      "title": "AI Daily Mixes",
+      "overview": "This plugin makes personal mixes like the ones on Spotify and saves them as ordinary playlists: Daily Mix 1 to 4, Discover, On Repeat, Forgotten Favourites, Time Capsule and a mix for each mood. They are built from your plays, and optionally your ListenBrainz or Last.fm history.",
+      "setup": {
+        "title": "Set it up (admin)",
+        "steps": "Install **ai-daily-mixes.ndp**.\nOn its page, set **Library User** to the user the mixes are made for. Their plays, favourites and ratings are used.\nUnder **Mixes**, tick the mixes you want. Mood mixes need the AI Auto-Tagging plugin.\nOptionally enter a **ListenBrainz Username** so listening outside Navidrome counts too.\nLeave **Similar Artists From** on Deezer (free, no key needed).\nSave and enable the plugin. Click **Rebuild Mixes Now** to make them straight away. After that they refresh every day at 05:00.\nThe mixes appear in the **Daily Mixes** group under Playlists."
+      },
+      "tips": "Turn on **Make Mixes Public** to let everyone on the server see the mixes."
+    },
+    "newReleases": {
+      "title": "New Releases",
+      "overview": "This plugin checks MusicBrainz once a week for the albums and EPs of every artist in your library. It lists what you're missing, and what your artists have released recently or announced.",
+      "setup": {
+        "title": "Set it up (admin)",
+        "steps": "Install **new-releases.ndp** and enable it.\nLeave **Users** empty to give everyone results, or list usernames.\nChoose which release types count (EPs, singles, live albums, compilations) and how many weeks **New Releases Window** looks back.\nClick **Scan Now** to check MusicBrainz straight away instead of waiting for Sunday."
+      },
+      "see": {
+        "title": "See the results",
+        "steps": "Open Cirque or Cirque Desktop.\nOn Home, **New from your artists** lists recent and upcoming releases.\nOn an artist's page, **Missing albums** lists what you don't have."
+      },
+      "tips": "Artists need MusicBrainz IDs in their tags (MusicBrainz Picard adds them). Cirque lists the artists that were skipped."
+    },
+    "pulse": {
+      "title": "Pulse listening recaps",
+      "overview": "Pulse turns what you play into weekly, monthly and yearly recaps, like Spotify Wrapped: top artists, songs, genres and moods, streaks, sessions and podcast listening. Everyone on the server gets their own private recap.",
+      "setup": {
+        "title": "Set it up (admin)",
+        "steps": "Install **pulse.ndp**.\nOn its page, set **Time Zone** to yours (for example Europe/London). This makes days and peak times right.\nLeave **Navidrome Username** empty so every user gets a recap.\nTurn on the periods you want: **Weekly**, **Monthly** and **Yearly Snapshots**.\nAllow the users, save and enable the plugin."
+      },
+      "see": {
+        "title": "See your recap",
+        "steps": "Play music in any app that scrobbles. Pulse updates about every five minutes.\nOpen **Pulse** in Cirque or Cirque Desktop to see your recaps."
+      },
+      "tips": "Turn on **Write Demo Data** to see what a recap looks like before you have listening history. Turn it off again afterwards."
+    },
+    "sonicRadio": {
+      "title": "Sonic Radio (with AudioMuse-AI)",
+      "overview": "With the AudioMuse-AI plugin, the server can find songs that sound alike by analysing the audio itself. Cirque uses this for Sonic Radio (endless music that sounds like a song) and Sonic Journeys (a smooth path from one song to another).",
+      "setup": {
+        "title": "Set it up (admin)",
+        "steps": "Run an AudioMuse-AI server and let it analyse your library.\nInstall the AudioMuse-AI Navidrome plugin and open its page under the person icon, **Plugins**.\nSet its API URL to your AudioMuse-AI server's address, save and enable the plugin.\nIf the plugin shows an error, fix it and enable it again. The feature only appears once the plugin is enabled without errors."
+      },
+      "use": {
+        "title": "Use it in Cirque",
+        "steps": "In a Cirque version with Sonic Radio, open a song's menu and choose **Sonic Radio**.\nFor a journey, choose **Start Journey Here** on one song and **End Journey Here** on another.\nSettings has a **Sonic Radio & Journey** page to switch it on or off and choose the radio length."
+      },
+      "tips": "Songs AudioMuse-AI hasn't analysed yet show \"not analysed yet\"."
+    },
+    "cirqueConnect": {
+      "title": "Cirque Connect: carry on listening on another device",
+      "overview": "Cirque (Android, Android TV) and Cirque Desktop (Windows) can hand what's playing from one device to another, at the same song and second.",
+      "resume": {
+        "title": "Resume on another device",
+        "steps": "Play something in Cirque on one device.\nOpen Cirque on another device signed in as the same user.\nA **Resume from** bar appears with the other device's name. Tap **Resume** to carry on from the same point."
+      },
+      "continueOn": {
+        "title": "Send what's playing to another device",
+        "steps": "Open Cirque on the device you want to listen on, and leave it open.\nOn the device that's playing, open **Now Playing** and tap **Continue On Another Device** (on a TV, **Continue On**).\nPick the device. It starts playing, and this one pauses."
+      },
+      "tips": "In Cirque, **Settings > Cirque Connect** sets the name your other devices see and turns Connect off.\nPodcast episodes and internet radio aren't handed over.\nAn administrator can turn the Continue On part off for the whole server with ND_SUBSONIC_CIRQUECONNECT=false."
+    },
+    "otherApps": {
+      "title": "Use these features in phone and desktop apps",
+      "overview": "Everything here works through the normal Subsonic API, so you don't need a separate server or account. What each app shows depends on that app.",
+      "use": {
+        "title": "What works where",
+        "steps": "**Cirque** and **Cirque Desktop** support playlist groups, AI Tags and My Tags, skipped songs, podcasts, folders, quality badges, Pulse, New Releases and Cirque Connect.\nOther Subsonic apps see playlist groups as ordinary playlists, and generated mixes as ordinary playlists.\nPodcasts work in any app that supports Subsonic podcasts.\nAn administrator can let apps browse by folder with the ND_SUBSONIC_FOLDERBROWSING=true server option."
+      }
+    },
+    "scrobbleAttribution": {
+      "title": "Where your plays came from",
+      "overview": "Every play is recorded with which app, device and source it came from, for example Android Auto, the web player or Cirque Desktop.",
+      "use": {
+        "title": "How to use it",
+        "steps": "There is nothing to turn on. Plugins like Pulse use it to show where and how you listen."
+      }
     },
     "genreMerge": {
-      "title": "Genre Merging (Admin)",
-      "overview": "Collapse near-duplicate genres coming from inconsistently-tagged files (e.g. \"Hip-Hop\" / \"Hip Hop\" / \"HipHop\") into one genre everywhere — not just in this web UI, but for every Subsonic-compatible player (Cirque included) and smart playlists too, since the merge is applied to the actual scanned data, not just this app's view of it.",
-      "howTo": "As an admin, go to Settings > Genre Merges. Create a merge by picking one or more genres and the genre they should count as — type a name that doesn't exist yet to merge into a brand new genre. Click an existing merge in the list to edit which genre it points to, or select rows and delete to unmerge. A merge only takes effect once each affected file's tags are re-read, and a normal quick Scan Now skips files that haven't changed on disk — so for existing library data, run a Full Scan (not Quick Scan) from the Activity page to apply new merges. New or changed files pick up merges automatically on their next normal scan. Merges chain and repoint automatically: if you later merge B into C after already merging A into B, A ends up pointing straight at C."
+      "title": "Merge duplicate genres (admin)",
+      "overview": "Combine near-duplicate genres, such as \"Hip-Hop\", \"Hip Hop\" and \"HipHop\", into one. The merge is applied when files are scanned, so every app and every smart playlist sees the merged genre.",
+      "create": {
+        "title": "Merge genres",
+        "steps": "Click the **person icon** in the top-right corner, then **Genre Merges**.\nClick **Create**.\nIn **Genres to merge**, pick one or more genres.\nIn **Merge into**, pick the genre they should count as, or type a new name.\nClick **Merge**."
+      },
+      "apply": {
+        "title": "Apply the merge to your library",
+        "steps": "Click the **activity** icon (the zig-zag line) in the top bar.\nClick the second button, **Full** (hover over it to check), to start a full scan. The first button is a Quick scan, which only re-reads changed files and won't apply the merge to existing songs.\nNew and changed files pick up merges by themselves on the next normal scan."
+      },
+      "undo": {
+        "title": "Change or undo a merge",
+        "steps": "Open **Genre Merges** and click a merge to change which genre it points to.\nTo undo merges, tick them and click **Delete**. Run a Full Scan afterwards."
+      },
+      "tips": "Merges chain: if A is merged into B and you later merge B into C, A goes straight to C."
     },
     "featureAccess": {
-      "title": "Feature Access (Admin)",
-      "overview": "Choose which extra features each user can use. Everything is on by default.",
-      "howTo": "Go to Settings > Users, open a user, and untick Folders, AI Tags, My Tags or Podcasts under Fork Feature Access. Administrators always have access to everything."
+      "title": "Choose who can use which feature (admin)",
+      "overview": "Turn folder browsing, the AI Genre and AI Mood pages, the My Tags page or podcasts off for a single user. Everything is on by default, and administrators always have everything.",
+      "change": {
+        "title": "Change a user's features",
+        "steps": "Click the **person icon** in the top-right corner, then **Users**.\nClick the user.\nUnder **Fork Feature Access**, untick any of **Physical Folder Browsing**, **AI Genre / AI Mood dashboards**, **My Tags dashboard** and **Podcasts**.\nClick **Save**. The pages disappear for that user, along with their show/hide switches. You can set the same boxes when you create a user."
+      }
+    },
+    "serverOptions": {
+      "title": "Server options for this fork (admin)",
+      "overview": "A few options control this fork's features. Set them like any other Navidrome option, for example as environment variables in docker-compose.yml, then restart the server.",
+      "set": {
+        "title": "Options you can set",
+        "steps": "**ND_SUBSONIC_FOLDERBROWSING=true** lets Subsonic apps browse by folder (off by default).\n**ND_SUBSONIC_CIRQUECONNECT=false** turns off Cirque Connect's Continue On (on by default).\n**ND_PODCASTS_ENABLED=false** turns podcasts off for the whole server.\n**ND_PODCASTS_ALLOWPRIVATENETWORKS=true** lets podcast feeds on your own network work. By default feeds can only reach public internet addresses.\n**ND_PODCASTS_DEFAULTDOWNLOADPOLICY** sets the download policy for new subscriptions: none, new or all."
+      }
     }
   },
   "activity": {
