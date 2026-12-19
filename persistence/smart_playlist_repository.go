@@ -2,12 +2,14 @@ package persistence
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"time"
 
 	. "github.com/Masterminds/squirrel"
 	"github.com/navidrome/navidrome/log"
 	"github.com/navidrome/navidrome/model"
+	"github.com/navidrome/navidrome/model/criteria"
 	"github.com/navidrome/navidrome/utils/slice"
 	"golang.org/x/text/unicode/norm"
 )
@@ -205,4 +207,68 @@ func (r *playlistRepository) addCriteria(sql SelectBuilder, cSQL smartPlaylistCr
 		sql = sql.OrderBy(order)
 	}
 	return sql, nil
+}
+
+// PreviewSmartPlaylist evaluates rules for the logged-in user without saving anything. It returns
+// how many songs a playlist with these rules would hold (after the rules' own limit and offset) and
+// the first maxTracks of them, in the rules' sort order. Referenced playlists are read as they are
+// now, not refreshed.
+func (r *playlistRepository) PreviewSmartPlaylist(ctx context.Context, rules criteria.Criteria, maxTracks int) (int64, model.MediaFiles, error) {
+	if rules.Expression == nil {
+		return 0, nil, fmt.Errorf("%w: rules are empty", model.ErrValidation)
+	}
+	usr := loggedUser(ctx)
+	rulesSQL := newSmartPlaylistCriteria(rules, withSmartPlaylistOwner(*usr))
+	cond, err := rulesSQL.where()
+	if err != nil {
+		return 0, nil, fmt.Errorf("%w: %w", model.ErrValidation, err)
+	}
+
+	countSq := Select("count(*) as count").From("media_file")
+	countSq = rulesSQL.applyExpressionJoins(countSq, usr.ID)
+	countSq = r.applyLibraryFilter(ctx, countSq, "media_file").Where(cond)
+	var res struct{ Count int64 }
+	if err = r.queryOne(ctx, countSq, &res); err != nil {
+		return 0, nil, err
+	}
+	rulesSQL.ResolveLimit(res.Count)
+	total := max(res.Count-int64(rulesSQL.Offset), 0)
+	if rulesSQL.Limit > 0 {
+		total = min(total, int64(rulesSQL.Limit))
+	}
+
+	take := min(int64(maxTracks), total)
+	if take <= 0 {
+		return total, model.MediaFiles{}, nil
+	}
+	idSq := Select("media_file.id").From("media_file")
+	idSq = rulesSQL.applyRequiredJoins(idSq, usr.ID)
+	idSq = r.applyLibraryFilter(ctx, idSq, "media_file").Where(cond).
+		Limit(uint64(take)).Offset(uint64(rulesSQL.Offset))
+	if order := rulesSQL.orderBy(); order != "" {
+		idSq = idSq.OrderBy(order)
+	}
+	var ids []string
+	if err = r.queryAllSlice(ctx, idSq, &ids); err != nil {
+		return 0, nil, err
+	}
+	if len(ids) == 0 {
+		return total, model.MediaFiles{}, nil
+	}
+
+	mfs, err := NewMediaFileRepository(r.db).GetAll(ctx, model.QueryOptions{Filters: Eq{"media_file.id": ids}})
+	if err != nil {
+		return 0, nil, err
+	}
+	byID := make(map[string]model.MediaFile, len(mfs))
+	for _, mf := range mfs {
+		byID[mf.ID] = mf
+	}
+	ordered := make(model.MediaFiles, 0, len(ids))
+	for _, id := range ids {
+		if mf, ok := byID[id]; ok {
+			ordered = append(ordered, mf)
+		}
+	}
+	return total, ordered, nil
 }

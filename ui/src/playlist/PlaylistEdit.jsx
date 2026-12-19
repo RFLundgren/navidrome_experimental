@@ -12,6 +12,9 @@ import {
 } from 'react-admin'
 import { isWritable, ReadOnlyTextField, Title } from '../common'
 import { GroupFormInput } from '../common/GroupInput'
+import { isSmartPlaylist } from '../common/playlistUtils'
+import { SmartRulesInput } from './smart/SmartRulesInput'
+import { Typography } from '@material-ui/core'
 
 const SyncFragment = ({ formData, variant, ...rest }) => {
   if (!formData.path) return null
@@ -32,6 +35,7 @@ const PlaylistTitle = ({ record }) => {
 const PlaylistEditForm = (props) => {
   const { record } = props
   const { permissions } = usePermissions()
+  const translate = useTranslate()
   return (
     <SimpleForm redirect="list" variant={'outlined'} {...props}>
       <TextInput source="name" validate={required()} />
@@ -64,6 +68,20 @@ const PlaylistEditForm = (props) => {
       <FormDataConsumer fullWidth>
         {(formDataProps) => <SyncFragment {...formDataProps} />}
       </FormDataConsumer>
+      {isSmartPlaylist(record) && isWritable(record.ownerId) && (
+        <FormDataConsumer fullWidth>
+          {({ formData }) =>
+            formData.path && formData.sync ? (
+              <Typography variant="body2" color="error">
+                {translate('resources.playlist.smart.message.autoImportOn')}
+              </Typography>
+            ) : null
+          }
+        </FormDataConsumer>
+      )}
+      {isSmartPlaylist(record) && isWritable(record.ownerId) && (
+        <SmartRulesInput source="rules" fullWidth />
+      )}
     </SimpleForm>
   )
 }

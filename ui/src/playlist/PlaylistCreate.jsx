@@ -12,6 +12,7 @@ import {
 } from 'react-admin'
 import { Title } from '../common'
 import { GroupFormInput } from '../common/GroupInput'
+import { SmartPlaylistSection } from './smart/SmartPlaylistSection'
 
 const PlaylistCreate = (props) => {
   const { basePath } = props
@@ -37,6 +38,7 @@ const PlaylistCreate = (props) => {
         <GroupFormInput source="group" />
         <TextInput multiline source="comment" />
         <BooleanInput source="public" initialValue={true} />
+        <SmartPlaylistSection />
       </SimpleForm>
     </Create>
   )

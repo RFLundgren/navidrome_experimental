@@ -36,6 +36,7 @@ const FEATURE_KEYS = [
   'genreExploration',
   'genreMerge',
   'playlistGroups',
+  'smartPlaylistEditor',
   'featureAccess',
 ]
 
