@@ -411,7 +411,7 @@ const PodcastChannelShowLayout = (props) => {
   return (
     <>
       <RaTitle title={<Title subTitle={record.title} />} />
-      <SimpleShowLayout>
+      <SimpleShowLayout record={record}>
         <PodcastChannelHeader />
         <SubscriptionSettings record={record} />
         <ReferenceManyField
