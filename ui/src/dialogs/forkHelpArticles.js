@@ -54,6 +54,7 @@ export const FORK_HELP_SECTIONS = [
       { key: 'aiMoodPlaylists', tasks: ['setup', 'custom'] },
       { key: 'aiDailyMixes', tasks: ['setup'] },
       { key: 'newReleases', tasks: ['setup', 'see'] },
+      { key: 'liveGigs', tasks: ['key', 'setup', 'see'] },
       { key: 'pulse', tasks: ['setup', 'see'] },
       { key: 'sonicRadio', tasks: ['setup', 'use'] },
     ],

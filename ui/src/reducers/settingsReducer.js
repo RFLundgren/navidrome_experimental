@@ -19,6 +19,7 @@ const initialState = {
   showAiGenreView: true,
   showAiMoodView: true,
   showMyTagsView: true,
+  showLiveGigs: true,
   toggleableFields: {},
   omittedFields: {},
   sidebarPlaylistsOnlyFavourites: false,
