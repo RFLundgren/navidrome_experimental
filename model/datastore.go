@@ -46,6 +46,7 @@ type DataStore interface {
 	Artwork() ArtworkRepository
 	ArtworkQueue() ArtworkQueueRepository
 	Grant() GrantRepository
+	LyricsIndex() LyricsIndexRepository
 
 	WithTx(block func(tx DataStore) error, scope ...string) error
 	WithTxImmediate(block func(tx DataStore) error, scope ...string) error

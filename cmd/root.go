@@ -97,6 +97,9 @@ func runNavidrome(parentCtx context.Context) error {
 	g.Go(startArtworkWorker(ctx, artworkWorker))
 	g.Go(scheduleArtworkHousekeeping(ctx, artworkWorker))
 	g.Go(runInitialScan(ctx))
+	if conf.Server().Subsonic.LyricsSearch {
+		g.Go(startLyricsIndexer(ctx))
+	}
 	if conf.Server().Scanner.Enabled {
 		g.Go(startScanWatcher(ctx))
 		g.Go(schedulePeriodicScan(ctx))
@@ -420,6 +423,15 @@ func startArtworkWorker(ctx context.Context, worker *artwork.Worker) func() erro
 		// The scanner writes to the DB for its whole run; competing for the write lock makes both fail.
 		worker.PauseWhile(scanner.IsScanning)
 		return worker.Run(ctx)
+	}
+}
+
+// startLyricsIndexer keeps the lyrics search index up to date with the library.
+func startLyricsIndexer(ctx context.Context) func() error {
+	return func() error {
+		indexer := CreateLyricsIndexer()
+		indexer.PauseWhile(scanner.IsScanning)
+		return indexer.Run(ctx)
 	}
 }
 

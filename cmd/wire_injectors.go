@@ -167,6 +167,12 @@ func CreateArtworkWorker() *artwork.Worker {
 	))
 }
 
+func CreateLyricsIndexer() *lyrics.Indexer {
+	panic(wire.Build(
+		allProviders,
+	))
+}
+
 func CreateArtworkResolver(trace *artwork.ChainTrace, live bool) *artwork.TracingResolver {
 	panic(wire.Build(
 		allProviders,

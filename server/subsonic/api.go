@@ -198,6 +198,7 @@ func (api *Router) routes() http.Handler {
 			r.Use(getPlayer(api.players))
 			h(r, "search2", api.Search2)
 			h(r, "search3", api.Search3)
+			h(r, "searchLyrics", api.SearchLyrics) // Fork extension (lyricsSearch)
 		})
 		r.Group(func(r chi.Router) {
 			r.Use(getPlayer(api.players))

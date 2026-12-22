@@ -44,6 +44,7 @@ type SQLStore struct {
 	artwork             func() model.ArtworkRepository
 	artworkQueue        func() model.ArtworkQueueRepository
 	grant               func() model.GrantRepository
+	lyricsIndex         func() model.LyricsIndexRepository
 }
 
 // newSQLStore builds repositories on first use, so a transaction store only pays for the ones its block
@@ -78,6 +79,7 @@ func newSQLStore(db dbx.Builder) *SQLStore {
 		artwork:             sync.OnceValue(func() model.ArtworkRepository { return NewArtworkRepository(db) }),
 		artworkQueue:        sync.OnceValue(func() model.ArtworkQueueRepository { return NewArtworkQueueRepository(db) }),
 		grant:               sync.OnceValue(func() model.GrantRepository { return NewGrantRepository(db) }),
+		lyricsIndex:         sync.OnceValue(func() model.LyricsIndexRepository { return NewLyricsIndexRepository(db) }),
 	}
 }
 
@@ -191,6 +193,10 @@ func (s *SQLStore) ArtworkQueue() model.ArtworkQueueRepository {
 
 func (s *SQLStore) Grant() model.GrantRepository {
 	return s.grant()
+}
+
+func (s *SQLStore) LyricsIndex() model.LyricsIndexRepository {
+	return s.lyricsIndex()
 }
 
 func scopeLabel(scope []string) string {

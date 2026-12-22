@@ -1,5 +1,12 @@
 import React from 'react'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { useSelector } from 'react-redux'
 import subsonic from '../subsonic'
@@ -79,6 +86,41 @@ describe('<LyricsPanel />', () => {
 
     fireEvent.click(screen.getByText('first line'))
     expect(audio.currentTime).toBe(1)
+  })
+
+  it('lights up the active line word by word', async () => {
+    subsonic.getLyricsBySongId.mockResolvedValue(
+      found({
+        ...timed,
+        cueLine: [
+          {
+            index: 1,
+            value: 'second line',
+            cue: [
+              { start: 5000, byteStart: 0 },
+              { start: 5500, byteStart: 7 },
+            ],
+          },
+        ],
+      }),
+    )
+    const audio = makeAudio()
+    render(<LyricsPanel trackId="1" audioInstance={audio} />)
+    await screen.findByText('second line')
+
+    act(() => {
+      audio.currentTime = 5.2
+      audio.dispatchEvent(new Event('timeupdate'))
+    })
+    const [first, second] = [
+      screen.getByText('second'),
+      screen.getByText('line', { exact: true }),
+    ]
+    expect(first.dataset.sung).toBe('true')
+    expect(second.dataset.sung).toBeUndefined()
+
+    audio.currentTime = 5.6
+    await waitFor(() => expect(second.dataset.sung).toBe('true'))
   })
 
   it('shows plain lyrics as text', async () => {

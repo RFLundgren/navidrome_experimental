@@ -71,6 +71,9 @@ type Subsonic struct {
 	// Fork extension (cirqueConnect)
 	ConnectDevices *ConnectDevices `xml:"connectDevices,omitempty" json:"connectDevices,omitempty"`
 
+	// Fork extension (lyricsSearch)
+	LyricsSearchResult *LyricsSearchResult `xml:"lyricsSearchResult,omitempty" json:"lyricsSearchResult,omitempty"`
+
 	// Fork-specific: user tagging (media_file_tag)
 	UserTags       *UserTags   `xml:"userTags,omitempty"                          json:"userTags,omitempty"`
 	UserTagCounts  *TagCounts  `xml:"userTagCounts,omitempty"                     json:"userTagCounts,omitempty"`
@@ -695,6 +698,16 @@ type StructuredLyric struct {
 type StructuredLyrics []StructuredLyric
 type LyricsList struct {
 	StructuredLyrics []StructuredLyric `xml:"structuredLyrics,omitempty" json:"structuredLyrics,omitempty"`
+}
+
+type LyricsSearchResult struct {
+	Match []LyricsSearchMatch `xml:"match,omitempty" json:"match,omitempty"`
+}
+
+type LyricsSearchMatch struct {
+	Line  string `xml:"line,attr"            json:"line"`
+	Start *int64 `xml:"start,attr,omitempty" json:"start,omitempty"`
+	Song  Child  `xml:"song"                 json:"song"`
 }
 
 type OpenSubsonicExtension struct {

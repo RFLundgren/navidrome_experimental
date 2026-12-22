@@ -1009,6 +1009,7 @@
         "showAiMoodView": "Show AI Mood Dashboard",
         "showMyTagsView": "Show My Tags Dashboard",
         "showLiveGigs": "Show Live Gigs",
+        "showLyricsSearch": "Show Find by Lyrics",
         "lastfmNotConfigured": "Last.fm API-Key is not configured",
         "lastfmScrobbling": "Scrobble to Last.fm",
         "listenBrainzScrobbling": "Scrobble to ListenBrainz",
@@ -1031,7 +1032,16 @@
   "lyrics": {
     "title": "Lyrics",
     "empty": "No lyrics found for this song",
-    "error": "Couldn't load lyrics"
+    "error": "Couldn't load lyrics",
+    "search": {
+      "name": "Find by Lyrics",
+      "placeholder": "Type a line you remember",
+      "help": "Finds songs in your library by their words. A few wrong words are fine.",
+      "none": "No song in your library has a line like that. Only songs with lyrics on the server can be found.",
+      "error": "Couldn't search the lyrics",
+      "play": "Play %{title}",
+      "more": "Show more"
+    }
   },
   "player": {
     "playListsText": "Play Queue",
@@ -1121,12 +1131,16 @@
     },
     "lyrics": {
       "title": "Read lyrics while a song plays",
-      "overview": "A lyrics panel shows the whole song's words next to the player. Timed lyrics scroll along with the music.",
+      "overview": "A lyrics panel shows the whole song's words next to the player. Timed lyrics scroll along with the music, and some light up word by word. You can also find a song by a line you remember.",
       "open": {
         "title": "Open the lyrics panel",
         "steps": "Play a song.\nIn the player bar at the bottom of the screen, click the **microphone** button.\nThe lyrics appear. If the lyrics are timed, the current line is highlighted and the panel scrolls by itself.\nClick any timed line to jump to that part of the song.\nClick the **microphone** button again to close the panel."
       },
-      "tips": "Lyrics come from the music file, from a .lrc or .txt file with the same name next to it, or from a lyrics plugin.\nIf a song has no lyrics, the panel says so. Radio stations have no lyrics, so the button is greyed out."
+      "find": {
+        "title": "Find a song by its words",
+        "steps": "Open **Find by Lyrics** from the sidebar.\nType a line you remember. A few wrong words are fine.\nThe songs that fit best come first, each with the line that matched.\nClick the **play** button next to a song to play it."
+      },
+      "tips": "Lyrics come from the music file, from a .lrc or .txt file with the same name next to it, or from a lyrics plugin.\nIf a song has no lyrics, the panel says so. Radio stations have no lyrics, so the button is greyed out.\nWords light up one by one only when the lyrics have a time for every word. Other timed lyrics highlight the whole line.\nOnly songs with lyrics in the music file, or in a file next to it, can be found by their words. New songs can be found shortly after a scan.\nTo hide **Find by Lyrics**, turn off **Show Find by Lyrics** under **Personal**."
     },
     "skipSongs": {
       "title": "Skip songs you don't want to hear",

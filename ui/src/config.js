@@ -26,6 +26,7 @@ const defaultConfig = {
   enableUserEditing: true,
   enableArtworkUpload: true,
   enableSharing: true,
+  enableLyricsSearch: true,
   shareURL: '',
   defaultDownloadableShare: true,
   devSidebarPlaylists: true,

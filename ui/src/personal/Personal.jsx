@@ -63,6 +63,12 @@ const Personal = () => {
             labelKey="menu.personal.options.showMyTagsView"
           />
         )}
+        {config.enableLyricsSearch && (
+          <ViewToggle
+            settingsKey="showLyricsSearch"
+            labelKey="menu.personal.options.showLyricsSearch"
+          />
+        )}
         {hasGigs && (
           <ViewToggle
             settingsKey="showLiveGigs"

@@ -14,7 +14,7 @@ export const FORK_HELP_SECTIONS = [
   {
     key: 'listening',
     articles: [
-      { key: 'lyrics', tasks: ['open'] },
+      { key: 'lyrics', tasks: ['open', 'find'] },
       { key: 'skipSongs', tasks: ['flag', 'unflag'] },
       { key: 'qualityBadges', tasks: ['read'] },
       { key: 'podcasts', tasks: ['subscribe', 'play', 'settings', 'listened'] },

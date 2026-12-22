@@ -259,6 +259,13 @@ func CreateArtworkWorker() *artwork.Worker {
 	return worker
 }
 
+func CreateLyricsIndexer() *lyrics.Indexer {
+	sqlDB := db.Db()
+	dataStore := persistence.New(sqlDB)
+	indexer := lyrics.NewIndexer(dataStore)
+	return indexer
+}
+
 func CreateArtworkResolver(trace *artwork.ChainTrace, live bool) *artwork.TracingResolver {
 	sqlDB := db.Db()
 	dataStore := persistence.New(sqlDB)

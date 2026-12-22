@@ -1,6 +1,8 @@
 package e2e
 
 import (
+	"github.com/navidrome/navidrome/conf"
+	"github.com/navidrome/navidrome/core/lyrics"
 	"github.com/navidrome/navidrome/server/subsonic/responses"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -120,5 +122,47 @@ var _ = Describe("Lyrics endpoints", func() {
 			Entry("SRT sidecar", "Sidecar SRT"),
 			Entry("YAML sidecar", "Sidecar YAML"),
 		)
+	})
+
+	// Fork extension lyricsSearch: finds songs by a remembered line.
+	Describe("searchLyrics", func() {
+		BeforeEach(func() {
+			Expect(lyrics.NewIndexer(ds).Update(ctx)).To(Succeed())
+		})
+
+		It("finds every song with the line, from embedded lyrics and lyrics files", func() {
+			resp := doReq("searchLyrics", "query", "should old acquaintance be forgot")
+			Expect(resp.Status).To(Equal("ok"))
+			var titles []string
+			for _, m := range resp.LyricsSearchResult.Match {
+				titles = append(titles, m.Song.Title)
+				Expect(m.Line).To(Equal(firstFixtureLine))
+			}
+			Expect(titles).To(ConsistOf("Embedded Enhanced LRC", "Embedded Plain", "Embedded TTML",
+				"Sidecar LRC", "Sidecar SRT", "Sidecar YAML"))
+		})
+
+		It("limits and pages the results, and gives the line's time when there is one", func() {
+			first := doReq("searchLyrics", "query", "auld acquaintance", "count", "1").LyricsSearchResult.Match
+			second := doReq("searchLyrics", "query", "auld acquaintance", "count", "5", "offset", "1").LyricsSearchResult.Match
+			Expect(first).To(HaveLen(1))
+			Expect(second).To(HaveLen(5))
+			for _, m := range append(first, second...) {
+				Expect(m.Start == nil).To(Equal(m.Song.Title == "Embedded Plain"))
+			}
+		})
+
+		It("returns an empty result when nothing matches, and an error without a query", func() {
+			resp := doReq("searchLyrics", "query", "purple elephants dancing")
+			Expect(resp.Status).To(Equal("ok"))
+			Expect(resp.LyricsSearchResult).ToNot(BeNil())
+			Expect(resp.LyricsSearchResult.Match).To(BeEmpty())
+			Expect(doReq("searchLyrics").Error.Code).To(Equal(responses.ErrorMissingParameter))
+		})
+
+		It("fails when turned off", func() {
+			conf.Update(func(c *conf.Options) { c.Subsonic.LyricsSearch = false })
+			Expect(doReq("searchLyrics", "query", "auld").Status).To(Equal("failed"))
+		})
 	})
 })
