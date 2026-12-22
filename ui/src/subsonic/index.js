@@ -132,7 +132,12 @@ const getDiscCoverArtUrl = (albumId, discNumber, updatedAt, size) => {
   )
 }
 
-const getLyricsBySongId = (id) => httpClient(url('getLyricsBySongId', id))
+// enhanced asks for word timing too, for lyrics that have it
+const getLyricsBySongId = (id) =>
+  httpClient(url('getLyricsBySongId', id, { enhanced: true }))
+
+const searchLyrics = (query, count, offset = 0) =>
+  httpClient(url('searchLyrics', null, { query, count, offset }))
 
 const getArtistInfo = (id) => {
   return httpClient(url('getArtistInfo', id))
@@ -197,5 +202,6 @@ export default {
   getTopSongs,
   getSimilarSongs2,
   getLyricsBySongId,
+  searchLyrics,
   getTranscodeDecision,
 }

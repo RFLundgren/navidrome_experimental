@@ -1,0 +1,28 @@
+{
+  "status": "ok",
+  "version": "1.16.1",
+  "type": "navidrome",
+  "serverVersion": "v0.55.0",
+  "openSubsonic": true,
+  "lyricsSearchResult": {
+    "match": [
+      {
+        "line": "We're no strangers to love",
+        "start": 18800,
+        "song": {
+          "id": "1",
+          "isDir": false,
+          "title": "title"
+        }
+      },
+      {
+        "line": "You know the rules and so do I",
+        "song": {
+          "id": "2",
+          "isDir": false,
+          "title": "plain"
+        }
+      }
+    ]
+  }
+}

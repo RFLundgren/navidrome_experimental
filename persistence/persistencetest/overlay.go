@@ -60,6 +60,7 @@ type Repos struct {
 	Artwork             func(model.ArtworkRepository) model.ArtworkRepository
 	ArtworkQueue        func(model.ArtworkQueueRepository) model.ArtworkQueueRepository
 	Grant               func(model.GrantRepository) model.GrantRepository
+	LyricsIndex         func(model.LyricsIndexRepository) model.LyricsIndexRepository
 	GenreAlias          func(model.GenreAliasRepository) model.GenreAliasRepository
 	PodcastChannel      func(model.PodcastChannelRepository) model.PodcastChannelRepository
 	PodcastEpisode      func(model.PodcastEpisodeRepository) model.PodcastEpisodeRepository
@@ -191,4 +192,8 @@ func (s *stubbed) PodcastSubscription() model.PodcastSubscriptionRepository {
 
 func (s *stubbed) MediaFileTag() model.MediaFileTagRepository {
 	return wrapRepo(s.repos.MediaFileTag, s.DataStore.MediaFileTag())
+}
+
+func (s *stubbed) LyricsIndex() model.LyricsIndexRepository {
+	return wrapRepo(s.repos.LyricsIndex, s.DataStore.LyricsIndex())
 }

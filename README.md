@@ -68,7 +68,7 @@ Back up your `/data` folder before switching, and especially before moving from 
 | 🎼 **Genre exploration** | A real sidebar entry with a coloured dashboard, a page per genre, shuffle, and one-click playlists without duplicates or skipped songs. [Details](#genre-exploration-experimental) | stable |
 | 🔗 **Genre merging** | Collapse "Hip-Hop", "Hip Hop" and "HipHop" into one genre, applied at scan time so every Subsonic app sees it. [Details](#genre-merging-experimental) | stable |
 | 🎚️ **Audio quality badges** | Colour-coded resolution (CD, 24-bit, hi-res, DSD) on tracks and albums, and a `qualityTier` field for Subsonic apps. [Details](#audio-quality-badges-experimental) | stable |
-| 🎤 **Lyrics panel** | The whole song's lyrics in the web player, scrolling along with timed lyrics. [Details](#lyrics-panel-experimental) | stable |
+| 🎤 **Lyrics panel** | The whole song's lyrics in the web player, scrolling along with timed lyrics and lighting up word by word when the lyrics allow it. Find a song by a line you remember. [Details](#lyrics-panel-experimental) | stable |
 | ⏭️ **Skip disliked songs** | Flag a song once and the player passes over it everywhere, without deleting it. [Details](#skip--auto-pass-disliked-songs-experimental) | stable |
 | 🧠 **Smart playlist editor** | Build and edit smart playlists in the web UI with point-and-click rules, groups, sort and limit, and a live preview of the matching songs, instead of writing `.nsp` files. [Details](#smart-playlist-editor-experimental) | **develop** |
 | 🗂️ **Playlist Groups** | Put playlists into named groups and browse them as collapsible sidebar folders. Other Subsonic apps still see ordinary playlists. [Details](#playlist-groups-experimental) | **develop** |
@@ -851,6 +851,18 @@ with the current line highlighted, and clicking a line jumps there. Lyrics witho
 The panel shows the same lyrics other Subsonic clients get: embedded in the file, in a sidecar file such as
 `song.lrc` or `song.txt`, or from a lyrics plugin, in the order set by `ND_LYRICSPRIORITY`. It replaces the
 player's previous one-line display, which only showed timed lyrics embedded in the file.
+
+Lyrics with a time for every word (TTML, Lyricsfile or Enhanced LRC) light up word by word.
+
+### Find a song by its words
+
+**Find by Lyrics** in the sidebar searches the words of every song that has lyrics in the file or in a sidecar file.
+Type a line you remember; a few wrong words are fine. The best matches come first, each with the line that matched.
+
+The search index is built in the background after the server starts and updated after each scan. Lyrics from plugins
+are not indexed. Set `ND_SUBSONIC_LYRICSSEARCH=false` to turn the search and its index off. Clients can use the same
+search through the `lyricsSearch` OpenSubsonic extension, described in
+[LYRICS_CLIENT_INTEGRATION.md](LYRICS_CLIENT_INTEGRATION.md).
 
 <p align="left">
     <img width="800" src=".github/screenshots/ss-lyrics-panel.png" alt="An album page with the lyrics panel open on the right, the current line in bold, and a Quality column showing FLAC 16/44.1 on every track">

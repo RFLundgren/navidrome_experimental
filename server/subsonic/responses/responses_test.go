@@ -1091,6 +1091,22 @@ var _ = Describe("Responses", func() {
 		})
 	})
 
+	Describe("LyricsSearchResult", func() {
+		BeforeEach(func() {
+			start := int64(18800)
+			response.LyricsSearchResult = &LyricsSearchResult{Match: []LyricsSearchMatch{
+				{Line: "We're no strangers to love", Start: &start, Song: Child{Id: "1", Title: "title", IsDir: false}},
+				{Line: "You know the rules and so do I", Song: Child{Id: "2", Title: "plain", IsDir: false}},
+			}}
+		})
+		It("should match .XML", func() {
+			Expect(xml.MarshalIndent(response, "", "  ")).To(MatchSnapshot())
+		})
+		It("should match .JSON", func() {
+			Expect(json.MarshalIndent(response, "", "  ")).To(MatchSnapshot())
+		})
+	})
+
 	Describe("LyricsList", func() {
 		BeforeEach(func() {
 			response.LyricsList = &LyricsList{}

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import PropTypes from 'prop-types'
 import { useDispatch, useSelector } from 'react-redux'
 import { useTranslate } from 'react-admin'
@@ -13,7 +13,13 @@ import { makeStyles } from '@material-ui/core/styles'
 import CloseIcon from '@material-ui/icons/Close'
 import subsonic from '../subsonic'
 import { closeLyricsPanel } from '../actions'
-import { activeLineIndex, lineTimeMs, pickLyrics } from './lyricsUtils'
+import {
+  activeLineIndex,
+  lineTimeMs,
+  pickLyrics,
+  startedWords,
+  wordsByLine,
+} from './lyricsUtils'
 
 // Subsonic's "data not found", e.g. for a podcast episode, which has no lyrics
 const NOT_FOUND = 70
@@ -61,6 +67,11 @@ const useStyles = makeStyles(
         backgroundColor: theme.palette.action.hover,
       },
     },
+    word: {
+      opacity: 0.45,
+      transition: 'opacity 150ms linear',
+    },
+    sungWord: { opacity: 1 },
     activeLine: {
       opacity: 1,
       fontWeight: 700,
@@ -113,6 +124,47 @@ const useActiveLine = (audioInstance, lyrics) => {
   return active
 }
 
+// The active line of word-timed lyrics, lit up word by word. "timeupdate" only fires a few times a
+// second, too coarse for words, so this follows the player on every frame.
+const ActiveWords = ({ words, audioInstance }) => {
+  const classes = useStyles()
+  const [started, setStarted] = useState([])
+
+  useEffect(() => {
+    let frame
+    const update = () => {
+      const now = startedWords(words, audioInstance.currentTime * 1000)
+      setStarted((before) =>
+        before.length === now.length && before.every((b, i) => b === now[i])
+          ? before
+          : now,
+      )
+      frame = requestAnimationFrame(update)
+    }
+    update()
+    return () => cancelAnimationFrame(frame)
+  }, [words, audioInstance])
+
+  return (
+    <span>
+      {words.map((word, i) => (
+        <span
+          key={i}
+          className={`${classes.word} ${started[i] ? classes.sungWord : ''}`}
+          data-sung={started[i] ? 'true' : undefined}
+        >
+          {word.text}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+ActiveWords.propTypes = {
+  words: PropTypes.array.isRequired,
+  audioInstance: PropTypes.object.isRequired,
+}
+
 const LyricsBody = ({ trackId, audioInstance }) => {
   const classes = useStyles()
   const translate = useTranslate()
@@ -120,6 +172,7 @@ const LyricsBody = ({ trackId, audioInstance }) => {
   const lyrics = result?.lyrics
   const active = useActiveLine(audioInstance, lyrics)
   const activeRef = useRef(null)
+  const words = useMemo(() => wordsByLine(lyrics), [lyrics])
 
   useEffect(() => {
     activeRef.current?.scrollIntoView?.({
@@ -165,7 +218,11 @@ const LyricsBody = ({ trackId, audioInstance }) => {
         aria-current={i === active ? 'true' : undefined}
         onClick={() => seekTo(line)}
       >
-        {line.value || ' '}
+        {i === active && words[i] ? (
+          <ActiveWords words={words[i]} audioInstance={audioInstance} />
+        ) : (
+          line.value || ' '
+        )}
       </ButtonBase>
     ) : (
       <Typography key={i} className={classes.line}>

@@ -10,6 +10,7 @@ import (
 
 	. "github.com/Masterminds/squirrel"
 	"github.com/deluan/sanitize"
+	"github.com/navidrome/navidrome/conf"
 	"github.com/navidrome/navidrome/core/publicurl"
 	"github.com/navidrome/navidrome/log"
 	"github.com/navidrome/navidrome/model"
@@ -90,6 +91,52 @@ func (api *Router) searchAll(ctx context.Context, sp *searchParams, musicFolderI
 		log.Warn(ctx, "Search was interrupted", "query", sp.query, "elapsedTime", time.Since(start), err)
 	}
 	return mediaFiles, albums, artists
+}
+
+const (
+	defaultLyricsSearchCount = 20
+	maxLyricsSearchCount     = 200
+)
+
+// SearchLyrics finds songs by a remembered line (OpenSubsonic extension lyricsSearch). See
+// LYRICS_CLIENT_INTEGRATION.md.
+func (api *Router) SearchLyrics(r *http.Request) (*responses.Subsonic, error) {
+	ctx := r.Context()
+	if !conf.Server().Subsonic.LyricsSearch {
+		return nil, newError(responses.ErrorGeneric, "Lyrics search is turned off on this server")
+	}
+	p := req.Params(r)
+	query, err := p.String("query")
+	if err != nil {
+		return nil, err
+	}
+	musicFolderIds, err := selectedMusicFolderIds(r, false)
+	if err != nil {
+		return nil, err
+	}
+	options := model.QueryOptions{
+		Max:    min(max(p.IntOr("count", defaultLyricsSearchCount), 1), maxLyricsSearchCount),
+		Offset: max(p.IntOr("offset", 0), 0),
+	}
+	if len(musicFolderIds) > 0 {
+		options.Filters = Eq{"media_file.library_id": musicFolderIds}
+	}
+	matches, err := api.ds.LyricsIndex().Search(ctx, query, options)
+	if err != nil {
+		return nil, err
+	}
+
+	response := newResponse()
+	response.LyricsSearchResult = &responses.LyricsSearchResult{
+		Match: slice.Map(matches, func(m model.LyricsMatch) responses.LyricsSearchMatch {
+			return responses.LyricsSearchMatch{
+				Line:  m.Line.Value,
+				Start: m.Line.Start,
+				Song:  childFromMediaFile(ctx, m.MediaFile),
+			}
+		}),
+	}
+	return response, nil
 }
 
 func (api *Router) Search2(r *http.Request) (*responses.Subsonic, error) {

@@ -18,6 +18,7 @@ import LibrarySelector from '../common/LibrarySelector'
 import config from '../config'
 import { TAG_DASHBOARDS } from '../tagDashboard/tagDashboards'
 import { getFeaturePermissions } from '../authProvider'
+import LyricsIcon from '@material-ui/icons/FormatQuote'
 import { useGigs } from '../gigs/useGigs'
 
 const useStyles = makeStyles((theme) => ({
@@ -80,6 +81,11 @@ const Menu = ({ dense = false }) => {
   const personalShowMyTagsView = useSelector(
     (state) => state.settings.showMyTagsView !== false,
   )
+
+  const personalShowLyricsSearch = useSelector(
+    (state) => state.settings.showLyricsSearch !== false,
+  )
+  const showLyricsSearch = config.enableLyricsSearch && personalShowLyricsSearch
 
   const personalShowLiveGigs = useSelector(
     (state) => state.settings.showLiveGigs !== false,
@@ -221,6 +227,16 @@ const Menu = ({ dense = false }) => {
           activeClassName={classes.active}
           primaryText={translate('resources.myTags.name', { smart_count: 2 })}
           leftIcon={<LocalOfferIcon />}
+          sidebarIsOpen={open}
+          dense={dense}
+        />
+      )}
+      {showLyricsSearch && (
+        <MenuItemLink
+          to="/lyrics"
+          activeClassName={classes.active}
+          primaryText={translate('lyrics.search.name')}
+          leftIcon={<LyricsIcon />}
           sidebarIsOpen={open}
           dense={dense}
         />

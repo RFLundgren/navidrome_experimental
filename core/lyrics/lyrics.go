@@ -72,7 +72,7 @@ func NewLyrics(ds model.DataStore, pluginLoader PluginLoader) Lyrics {
 // GetLyrics returns lyrics for the given media file, trying sources in the
 // order specified by conf.Server().LyricsPriority.
 func (l *lyricsService) GetLyrics(ctx context.Context, mf *model.MediaFile) (model.LyricList, error) {
-	return l.getLyricsForCandidates(ctx, []*model.MediaFile{mf})
+	return l.getLyricsForCandidates(ctx, priorityPatterns(), []*model.MediaFile{mf}, map[string][]string{})
 }
 
 // GetLyricsByArtistTitle resolves lyrics for the legacy artist/title lookup,
@@ -92,7 +92,7 @@ func (l *lyricsService) GetLyricsByArtistTitle(ctx context.Context, artist, titl
 	for i := range mediaFiles {
 		candidates = append(candidates, &mediaFiles[i])
 	}
-	return l.getLyricsForCandidates(ctx, candidates)
+	return l.getLyricsForCandidates(ctx, priorityPatterns(), candidates, map[string][]string{})
 }
 
 func songsByArtistTitleWithLyricsFirst(artist, title string) model.QueryOptions {
@@ -110,9 +110,8 @@ func songsByArtistTitleWithLyricsFirst(artist, title string) model.QueryOptions 
 	}
 }
 
-func (l *lyricsService) getLyricsForCandidates(ctx context.Context, mediaFiles []*model.MediaFile) (model.LyricList, error) {
-	folders := make(map[string][]string)
-	for _, pattern := range priorityPatterns() {
+func (l *lyricsService) getLyricsForCandidates(ctx context.Context, patterns []string, mediaFiles []*model.MediaFile, folders map[string][]string) (model.LyricList, error) {
+	for _, pattern := range patterns {
 		for _, mf := range mediaFiles {
 			if mf == nil {
 				continue

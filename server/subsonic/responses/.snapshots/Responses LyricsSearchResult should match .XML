@@ -1,0 +1,10 @@
+<subsonic-response xmlns="http://subsonic.org/restapi" status="ok" version="1.16.1" type="navidrome" serverVersion="v0.55.0" openSubsonic="true">
+  <lyricsSearchResult>
+    <match line="We&#39;re no strangers to love" start="18800">
+      <song id="1" isDir="false" title="title"></song>
+    </match>
+    <match line="You know the rules and so do I">
+      <song id="2" isDir="false" title="plain"></song>
+    </match>
+  </lyricsSearchResult>
+</subsonic-response>

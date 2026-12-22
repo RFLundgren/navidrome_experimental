@@ -211,6 +211,7 @@ type subsonicOptions struct {
 	MinimalClients        string
 	PlaylistGroups        bool
 	CirqueConnect         bool
+	LyricsSearch          bool
 }
 
 type TagConf struct {
@@ -1129,6 +1130,7 @@ func setViperDefaults() {
 	viper.SetDefault("subsonic.enableaveragerating", true)
 	viper.SetDefault("subsonic.playlistgroups", true)
 	viper.SetDefault("subsonic.cirqueconnect", true)
+	viper.SetDefault("subsonic.lyricssearch", true)
 	viper.SetDefault("subsonic.folderbrowsing", false)
 	viper.SetDefault("subsonic.legacyclients", "DSub")
 	viper.SetDefault("subsonic.minimalclients", "SubMusic")
