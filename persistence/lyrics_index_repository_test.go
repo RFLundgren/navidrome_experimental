@@ -19,8 +19,8 @@ var _ = Describe("LyricsIndexRepository", func() {
 	index := func(id string, lines ...string) {
 		GinkgoHelper()
 		Expect(repo.Put(ctx, model.LyricsIndexEntry{
-			LyricsIndexTask: model.LyricsIndexTask{MediaFileID: id, Stamp: "x"},
-			Lines:           slice.Map(lines, func(l string) model.LyricsIndexLine { return model.LyricsIndexLine{Value: l} }),
+			MediaFileID: id, Stamp: "x",
+			Lines: slice.Map(lines, func(l string) model.LyricsIndexLine { return model.LyricsIndexLine{Value: l} }),
 		})).To(Succeed())
 	}
 	search := func(query string, options ...model.QueryOptions) []string {
@@ -132,7 +132,7 @@ var _ = Describe("LyricsIndexRepository", func() {
 		It("lists a song until it is stored with the stamp it was listed with", func() {
 			stamp := outdated("s")["1001"]
 			Expect(stamp).ToNot(BeEmpty())
-			Expect(repo.Put(ctx, model.LyricsIndexEntry{LyricsIndexTask: model.LyricsIndexTask{MediaFileID: "1001", Stamp: stamp}})).To(Succeed())
+			Expect(repo.Put(ctx, model.LyricsIndexEntry{MediaFileID: "1001", Stamp: stamp})).To(Succeed())
 
 			Expect(outdated("s")).ToNot(HaveKey("1001"))
 			Expect(outdated("s")).To(HaveKey("1002"))
