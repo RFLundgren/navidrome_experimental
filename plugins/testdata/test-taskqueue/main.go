@@ -4,6 +4,8 @@ package main
 
 import (
 	"fmt"
+	"strings"
+	"time"
 
 	"github.com/navidrome/navidrome/plugins/pdk/go/host"
 	"github.com/navidrome/navidrome/plugins/pdk/go/pdk"
@@ -23,6 +25,15 @@ func (h *handler) OnTaskExecute(req taskworker.TaskExecuteRequest) (string, erro
 	}
 	if payload == "fail-then-succeed" && req.Attempt < 2 {
 		return "", fmt.Errorf("transient failure")
+	}
+	if s, ok := strings.CutPrefix(payload, "sleep:"); ok {
+		d, err := time.ParseDuration(s)
+		if err != nil {
+			return "", err
+		}
+		start := time.Now()
+		time.Sleep(d)
+		return time.Since(start).String(), nil
 	}
 	return "completed successfully", nil
 }

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"time"
 
 	extism "github.com/extism/go-sdk"
 	"github.com/navidrome/navidrome/model"
@@ -29,19 +30,37 @@ type plugin struct {
 }
 
 // instanceConfig is used by every call site, so all instances get the sandboxed mounts.
-func instanceConfig(fsConfig wazero.FSConfig) extism.PluginInstanceConfig {
-	moduleConfig := wazero.NewModuleConfig().WithSysWalltime().WithRandSource(rand.Reader)
+// Sleeps made by the instance end early when ctx is done.
+func instanceConfig(ctx context.Context, fsConfig wazero.FSConfig) extism.PluginInstanceConfig {
+	// wazero's default sleep returns at once and its default monotonic clock is fake. They must be replaced
+	// together: Go plugins sleep in a loop until the monotonic clock says the time is up.
+	moduleConfig := wazero.NewModuleConfig().
+		WithSysWalltime().
+		WithSysNanotime().
+		WithNanosleep(func(ns int64) { sleepContext(ctx, time.Duration(ns)) }).
+		WithRandSource(rand.Reader)
 	if fsConfig != nil {
 		moduleConfig = moduleConfig.WithFSConfig(fsConfig)
 	}
 	return extism.PluginInstanceConfig{ModuleConfig: moduleConfig}
 }
 
+// sleepContext pauses for d, or until ctx is done. wazero's own WithSysNanosleep can't be interrupted, so a
+// sleeping plugin would outlive its time limit and hold up unloading and shutdown.
+func sleepContext(ctx context.Context, d time.Duration) {
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+	select {
+	case <-timer.C:
+	case <-ctx.Done():
+	}
+}
+
 // instance creates a new plugin instance for the given context.
 // The context is used for cancellation - if cancelled during a call,
 // the module will be terminated and the instance becomes unusable.
 func (p *plugin) instance(ctx context.Context) (*extism.Plugin, error) {
-	instance, err := p.compiled.Instance(ctx, instanceConfig(p.fsConfig))
+	instance, err := p.compiled.Instance(ctx, instanceConfig(ctx, p.fsConfig))
 	if err != nil {
 		return nil, err
 	}

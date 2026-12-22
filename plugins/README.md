@@ -1410,6 +1410,7 @@ Plugins can be enabled/disabled via the Navidrome UI or the [`navidrome plugin` 
 
 ### Important Notes
 
+- **Sleeping** – `time.Sleep` (or your language's equivalent) really waits, and the wait counts towards the call's time limit. When the limit is reached or the plugin is unloaded, the sleep ends and the call is stopped. To space out many requests, prefer a [Task](#task) queue with `DelayMs` and `BackoffMs`: it holds up nothing else and survives a restart
 - **In-flight requests** – When reloading, existing requests complete before the new version takes over
 - **Config changes** – Changes to the plugin configuration in the UI are applied immediately
 - **Cache persistence** – The in-memory cache is cleared when a plugin is unloaded

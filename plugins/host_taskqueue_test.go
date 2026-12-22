@@ -19,6 +19,7 @@ import (
 
 	"github.com/navidrome/navidrome/conf"
 	"github.com/navidrome/navidrome/model"
+	"github.com/navidrome/navidrome/plugins/capabilities"
 	"github.com/navidrome/navidrome/plugins/host"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -996,6 +997,42 @@ var _ = Describe("TaskQueueService Integration", Ordered, func() {
 				}
 				return out.Status
 			}).WithTimeout(5 * time.Second).WithPolling(100 * time.Millisecond).Should(Equal("completed"))
+		})
+	})
+
+	Describe("Sleeping inside a plugin", func() {
+		sleepFor := func(ctx context.Context, d, limit time.Duration) (string, time.Duration, error) {
+			start := time.Now()
+			msg, err := callPluginFunctionWithTimeout[capabilities.TaskExecuteRequest, string](
+				ctx, loadedTestPlugin(manager, "test-taskqueue"), FuncTaskWorkerCallback, limit,
+				capabilities.TaskExecuteRequest{Payload: []byte("sleep:" + d.String())})
+			return msg, time.Since(start), err
+		}
+
+		It("waits for the requested time, and the plugin's clock agrees", func() {
+			msg, elapsed, err := sleepFor(GinkgoT().Context(), 500*time.Millisecond, time.Minute)
+			Expect(err).ToNot(HaveOccurred())
+			Expect(elapsed).To(BeNumerically(">=", 490*time.Millisecond))
+			Expect(elapsed).To(BeNumerically("<", 10*time.Second))
+
+			measured, err := time.ParseDuration(msg)
+			Expect(err).ToNot(HaveOccurred())
+			Expect(measured).To(BeNumerically(">=", 490*time.Millisecond))
+			Expect(measured).To(BeNumerically("<=", elapsed+10*time.Millisecond))
+		})
+
+		It("stops at the call's time limit", func() {
+			_, elapsed, err := sleepFor(GinkgoT().Context(), time.Minute, 300*time.Millisecond)
+			Expect(err).To(MatchError(context.DeadlineExceeded))
+			Expect(elapsed).To(BeNumerically("<", 10*time.Second))
+		})
+
+		It("stops when the caller cancels", func() {
+			ctx, cancel := context.WithCancel(GinkgoT().Context())
+			time.AfterFunc(300*time.Millisecond, cancel)
+			_, elapsed, err := sleepFor(ctx, time.Minute, 2*time.Minute)
+			Expect(err).To(MatchError(context.Canceled))
+			Expect(elapsed).To(BeNumerically("<", 10*time.Second))
 		})
 	})
 
