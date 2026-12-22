@@ -216,6 +216,7 @@ func buildOSPlaylist(ctx context.Context, p model.Playlist) *responses.OpenSubso
 
 	if p.IsSmartPlaylist() {
 		pls.Readonly = true
+		pls.SmartEditable = canEditPlaylist(ctx, p)
 
 		if p.EvaluatedAt != nil {
 			pls.ValidUntil = new(p.EvaluatedAt.Add(p.RefreshDelay()))
