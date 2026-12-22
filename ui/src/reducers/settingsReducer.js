@@ -20,6 +20,7 @@ const initialState = {
   showAiMoodView: true,
   showMyTagsView: true,
   showLiveGigs: true,
+  showBandNews: true,
   showLyricsSearch: true,
   toggleableFields: {},
   omittedFields: {},

@@ -21,6 +21,7 @@ import {
 } from '../common/index.js'
 import ArtistActions from './ArtistActions'
 import { ArtistGigs } from '../gigs/ArtistGigs'
+import { ArtistLatest } from '../bandnews/ArtistLatest'
 import { makeStyles } from '@material-ui/core'
 
 const useStyles = makeStyles(
@@ -121,6 +122,9 @@ const ArtistShowLayout = (props) => {
         <div className={classes.actionsContainer}>
           <ArtistActions record={record} className={classes.actions} />
         </div>
+      )}
+      {record && (
+        <ArtistLatest key={`latest-${record.id}`} artistId={record.id} />
       )}
       {record && <ArtistGigs key={record.id} artistId={record.id} />}
       {record && (

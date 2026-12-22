@@ -1,3 +1,5 @@
+import { parsePluginData } from '../common/pluginData'
+
 // Upcoming gigs from the Live Gigs plugin. The plugin keeps each user's results as JSON in the
 // comment of their own playlist with this name, so no playlist means no plugin.
 export const GIGS_PLAYLIST = 'Gigs-Data'
@@ -6,18 +8,10 @@ export const RADIUS_OPTIONS = [50, 100, 250, 500]
 export const DEFAULT_RADIUS = 100
 
 // Reads the plugin's results from the user's playlists. Returns null when there are none.
-export const parseGigs = (playlists, userId) => {
-  const own = (playlists || []).find(
-    (p) => p.name === GIGS_PLAYLIST && p.ownerId === userId,
+export const parseGigs = (playlists, userId) =>
+  parsePluginData(playlists, userId, GIGS_PLAYLIST, (d) =>
+    Array.isArray(d?.gigs),
   )
-  if (!own?.comment) return null
-  try {
-    const data = JSON.parse(own.comment)
-    return Array.isArray(data?.gigs) ? data : null
-  } catch {
-    return null
-  }
-}
 
 const rad = (deg) => (deg * Math.PI) / 180
 

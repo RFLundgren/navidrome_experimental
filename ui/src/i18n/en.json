@@ -193,6 +193,18 @@
       "name": "My Tag |||| My Tags",
       "empty": "No personal tags yet - add one to a song from its \"Edit Tags\" context menu action."
     },
+    "bandNews": {
+      "latest": "Latest",
+      "upcoming": "Upcoming",
+      "owned": "In library",
+      "lineup": "Lineup changes",
+      "joined": "Joined %{date}",
+      "left": "Until %{date}",
+      "disbanded": "Ended %{date}",
+      "band": "The band",
+      "members": "Members listed on MusicBrainz: %{names}",
+      "allMembers": "See all members on MusicBrainz"
+    },
     "gigs": {
       "name": "Live Gigs",
       "where": "Where",
@@ -1009,6 +1021,7 @@
         "showAiMoodView": "Show AI Mood Dashboard",
         "showMyTagsView": "Show My Tags Dashboard",
         "showLiveGigs": "Show Live Gigs",
+        "showBandNews": "Show Latest on Artist Pages",
         "showLyricsSearch": "Show Find by Lyrics",
         "lastfmNotConfigured": "Last.fm API-Key is not configured",
         "lastfmScrobbling": "Scrobble to Last.fm",
@@ -1368,16 +1381,16 @@
     },
     "newReleases": {
       "title": "New Releases",
-      "overview": "This plugin checks MusicBrainz once a week for the albums and EPs of every artist in your library. It lists what you're missing, and what your artists have released recently or announced.",
+      "overview": "This plugin checks MusicBrainz once a week for the albums and EPs of every artist in your library. It lists what you're missing, what your artists have released recently or announced, and who joined or left the bands.",
       "setup": {
         "title": "Set it up (admin)",
         "steps": "Install **new-releases.ndp** and enable it.\nLeave **Users** empty to give everyone results, or list usernames.\nChoose which release types count (EPs, singles, live albums, compilations) and how many weeks **New Releases Window** looks back.\nClick **Scan Now** to check MusicBrainz straight away instead of waiting for Sunday."
       },
       "see": {
         "title": "See the results",
-        "steps": "Open Cirque or Cirque Desktop.\nOn Home, **New from your artists** lists recent and upcoming releases.\nOn an artist's page, **Missing albums** lists what you don't have."
+        "steps": "Open Cirque or Cirque Desktop.\nOn Home, **New from your artists** lists recent and upcoming releases.\nOn an artist's page, **Latest** shows announced and new releases, and who joined or left the band in the last two years. It is on artist pages here in the web interface too, when there is something to show.\nIn Cirque, **Missing albums** on an artist's page lists what you don't have."
       },
-      "tips": "Artists need MusicBrainz IDs in their tags (MusicBrainz Picard adds them). Cirque lists the artists that were skipped."
+      "tips": "Artists need MusicBrainz IDs in their tags (MusicBrainz Picard adds them). Cirque lists the artists that were skipped.\nLineup changes need version 0.2.0 or later of the plugin.\nTo hide **Latest** in the web interface, switch off **Show Latest on Artist Pages** in your **Personal** settings."
     },
     "liveGigs": {
       "title": "Live Gigs",
