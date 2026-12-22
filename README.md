@@ -601,6 +601,11 @@ page warns about that. Turn off Auto-import to keep changes made in the editor.
 `{"count": N, "tracks": [...]}` for the logged-in user without saving anything. Creating or updating a playlist with
 a `rules` field through `/api/playlist` already worked.
 
+Subsonic clients use the `smartPlaylists` OpenSubsonic extension instead: `getSmartPlaylist`, `previewSmartPlaylist`
+and `saveSmartPlaylist`, described in
+[SMART_PLAYLISTS_CLIENT_INTEGRATION.md](SMART_PLAYLISTS_CLIENT_INTEGRATION.md). Cirque for Android and Cirque Desktop
+get the same editor from it in their next builds.
+
 ## Grid and List Views (Experimental)
 
 *Develop only: not in `:stable` yet.*

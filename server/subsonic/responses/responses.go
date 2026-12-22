@@ -74,6 +74,10 @@ type Subsonic struct {
 	// Fork extension (lyricsSearch)
 	LyricsSearchResult *LyricsSearchResult `xml:"lyricsSearchResult,omitempty" json:"lyricsSearchResult,omitempty"`
 
+	// Fork extension (smartPlaylists)
+	SmartPlaylist        *SmartPlaylist        `xml:"smartPlaylist,omitempty"        json:"smartPlaylist,omitempty"`
+	SmartPlaylistPreview *SmartPlaylistPreview `xml:"smartPlaylistPreview,omitempty" json:"smartPlaylistPreview,omitempty"`
+
 	// Fork-specific: user tagging (media_file_tag)
 	UserTags       *UserTags   `xml:"userTags,omitempty"                          json:"userTags,omitempty"`
 	UserTagCounts  *TagCounts  `xml:"userTagCounts,omitempty"                     json:"userTagCounts,omitempty"`
@@ -359,6 +363,27 @@ type OpenSubsonicPlaylist struct {
 	ValidUntil *time.Time `xml:"validUntil,attr,omitempty" json:"validUntil,omitempty"`
 	// Group is the owner's playlist group (fork extension "playlistGroups"). Omitted when the playlist is not in one.
 	Group string `xml:"group,attr,omitempty" json:"group,omitempty"`
+	// SmartEditable is true for a smart playlist whose rules the user may change (fork extension "smartPlaylists").
+	SmartEditable bool `xml:"smartEditable,attr,omitempty" json:"smartEditable,omitempty"`
+}
+
+// SmartPlaylist is a smart playlist's details and rules (fork extension "smartPlaylists"). Rules is JSON text,
+// the same as in an .nsp file. Synced means the rules come from a file that the next scan reads again.
+type SmartPlaylist struct {
+	Id        string `xml:"id,attr"                json:"id"`
+	Name      string `xml:"name,attr"              json:"name"`
+	Comment   string `xml:"comment,attr,omitempty" json:"comment,omitempty"`
+	Public    bool   `xml:"public,attr"            json:"public"`
+	Group     string `xml:"group,attr,omitempty"   json:"group,omitempty"`
+	SongCount int32  `xml:"songCount,attr"         json:"songCount"`
+	Synced    bool   `xml:"synced,attr"            json:"synced"`
+	Rules     string `xml:"rules"                  json:"rules"`
+}
+
+// SmartPlaylistPreview lists the first songs that match a set of rules, and how many match in all.
+type SmartPlaylistPreview struct {
+	SongCount int64   `xml:"songCount,attr" json:"songCount"`
+	Song      []Child `xml:"song"           json:"song,omitempty"`
 }
 
 type Playlists struct {

@@ -176,6 +176,10 @@ func (api *Router) routes() http.Handler {
 			h(r, "createPlaylist", api.CreatePlaylist)
 			h(r, "deletePlaylist", api.DeletePlaylist)
 			h(r, "updatePlaylist", api.UpdatePlaylist)
+			// Fork extension (smartPlaylists)
+			h(r, "getSmartPlaylist", api.GetSmartPlaylist)
+			h(r, "previewSmartPlaylist", api.PreviewSmartPlaylist)
+			h(r, "saveSmartPlaylist", api.SaveSmartPlaylist)
 		})
 		r.Group(func(r chi.Router) {
 			r.Use(getPlayer(api.players))
