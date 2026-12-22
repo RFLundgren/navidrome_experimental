@@ -9,6 +9,7 @@ import FolderIcon from '@material-ui/icons/Folder'
 import CategoryIcon from '@material-ui/icons/Category'
 import MoodIcon from '@material-ui/icons/Mood'
 import LocalOfferIcon from '@material-ui/icons/LocalOffer'
+import EventIcon from '@material-ui/icons/Event'
 import SubMenu from './SubMenu'
 import { humanize, pluralize } from 'inflection'
 import albumLists from '../album/albumLists'
@@ -17,6 +18,7 @@ import LibrarySelector from '../common/LibrarySelector'
 import config from '../config'
 import { TAG_DASHBOARDS } from '../tagDashboard/tagDashboards'
 import { getFeaturePermissions } from '../authProvider'
+import { useGigs } from '../gigs/useGigs'
 
 const useStyles = makeStyles((theme) => ({
   root: {
@@ -78,6 +80,12 @@ const Menu = ({ dense = false }) => {
   const personalShowMyTagsView = useSelector(
     (state) => state.settings.showMyTagsView !== false,
   )
+
+  const personalShowLiveGigs = useSelector(
+    (state) => state.settings.showLiveGigs !== false,
+  )
+  // Only there when the server has the Live Gigs plugin.
+  const showLiveGigs = !!useGigs() && personalShowLiveGigs
 
   // Admin-gated fork feature access (folders/ai_tags/my_tags/podcasts) - a feature key absent
   // from the stored grant means enabled, matching the backend's opt-out default. Genre has no
@@ -213,6 +221,16 @@ const Menu = ({ dense = false }) => {
           activeClassName={classes.active}
           primaryText={translate('resources.myTags.name', { smart_count: 2 })}
           leftIcon={<LocalOfferIcon />}
+          sidebarIsOpen={open}
+          dense={dense}
+        />
+      )}
+      {showLiveGigs && (
+        <MenuItemLink
+          to="/gigs"
+          activeClassName={classes.active}
+          primaryText={translate('resources.gigs.name')}
+          leftIcon={<EventIcon />}
           sidebarIsOpen={open}
           dense={dense}
         />

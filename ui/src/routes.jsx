@@ -4,6 +4,7 @@ import Personal from './personal/Personal'
 import { TAG_DASHBOARDS } from './tagDashboard/tagDashboards'
 import { TagDashboardList } from './tagDashboard/TagDashboardList'
 import { TagDashboardShow } from './tagDashboard/TagDashboardShow'
+import { GigsPage } from './gigs/GigsPage'
 
 const tagDashboardRoutes = Object.values(TAG_DASHBOARDS).flatMap(
   (dashboard) => [
@@ -26,6 +27,7 @@ const tagDashboardRoutes = Object.values(TAG_DASHBOARDS).flatMap(
 
 const routes = [
   <Route exact path="/personal" render={() => <Personal />} key={'personal'} />,
+  <Route exact path="/gigs" render={() => <GigsPage />} key={'gigs'} />,
   ...tagDashboardRoutes,
 ]
 

@@ -14,6 +14,7 @@ import { ListenBrainzScrobbleToggle } from './ListenBrainzScrobbleToggle'
 import config from '../config'
 import { ReplayGainToggle } from './ReplayGainToggle'
 import { getFeaturePermissions } from '../authProvider'
+import { useGigs } from '../gigs/useGigs'
 
 const useStyles = makeStyles({
   root: { marginTop: '1em' },
@@ -22,6 +23,7 @@ const useStyles = makeStyles({
 const Personal = () => {
   const translate = useTranslate()
   const classes = useStyles()
+  const hasGigs = !!useGigs()
   // Admin-gated fork feature access - a toggle for a feature the admin has revoked shouldn't be
   // offered at all, not just default off (there'd be nothing for it to control). Genre has no
   // admin gate yet, so its toggle is unconditional.
@@ -59,6 +61,12 @@ const Personal = () => {
           <ViewToggle
             settingsKey="showMyTagsView"
             labelKey="menu.personal.options.showMyTagsView"
+          />
+        )}
+        {hasGigs && (
+          <ViewToggle
+            settingsKey="showLiveGigs"
+            labelKey="menu.personal.options.showLiveGigs"
           />
         )}
         {config.lastFMEnabled && <LastfmScrobbleToggle />}
