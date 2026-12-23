@@ -1127,12 +1127,12 @@
     },
     "showHide": {
       "title": "Show or hide the extra pages",
-      "overview": "This fork adds several pages to the sidebar on the left: Folders, Podcasts, Genres, AI Genres, AI Moods and My Tags. You can hide any you don't use, and bring them back later.",
+      "overview": "This fork adds several pages to the sidebar on the left: Folders, Podcasts, Genres, AI Genres, AI Moods, My Tags, Find by Lyrics and, with its plugin, Live Gigs. You can hide any you don't use, and bring them back later.",
       "toggle": {
         "title": "Turn a page on or off",
-        "steps": "Click the **person icon** in the top-right corner of the screen.\nClick **Personal**.\nFind the switches named **Show Folder View**, **Show Podcasts**, **Show Genre View**, **Show AI Genre Dashboard**, **Show AI Mood Dashboard** and **Show My Tags Dashboard**.\nTurn a switch off to hide that page from the sidebar, or on to show it again. The change takes effect straight away."
+        "steps": "Click the **person icon** in the top-right corner of the screen.\nClick **Personal**.\nFind the switches named **Show Folder View**, **Show Podcasts**, **Show Genre View**, **Show AI Genre Dashboard**, **Show AI Mood Dashboard**, **Show My Tags Dashboard** and **Show Find by Lyrics**. **Show Live Gigs** and **Show Latest on Artist Pages** are there too when the server has those plugins.\nTurn a switch off to hide that page, or on to show it again. The change takes effect straight away."
       },
-      "tips": "If a switch is missing, your administrator has turned that feature off for your account. See \"Choose who can use which feature\".\nThese settings are saved in this browser, so set them again on another computer."
+      "tips": "If a switch is missing, your administrator has turned that feature off for your account, or its plugin is not set up. See \"Choose who can use which feature\".\nThese settings are saved in this browser, so set them again on another computer."
     },
     "gridList": {
       "title": "Grid and list views",
@@ -1196,7 +1196,7 @@
         "title": "Mark an episode as listened",
         "steps": "Open the show from **Podcasts**.\nClick the **tick** in the episode's **Listened** column. A filled tick means listened, an empty one means not listened.\nClick it again to undo. This syncs to every app signed in to your account."
       },
-      "tips": "An episode counts as played once you reach about 90% of it.\nApps that remember your position let you resume an episode where you stopped.\nEach person has their own subscriptions and download settings."
+      "tips": "An episode counts as played once you reach about 90% of it.\nApps that remember your position let you resume an episode where you stopped.\nEach person has their own subscriptions and download settings.\nEpisodes in a playlist are never removed by the automatic clean-up.\nIf new episodes never arrive by themselves, the administrator needs to set **ND_PODCASTS_SCHEDULE**. See \"Server options for this fork\"."
     },
     "radioLogos": {
       "title": "Radio station logos",
@@ -1457,7 +1457,7 @@
       "overview": "Everything here works through the normal Subsonic API, so you don't need a separate server or account. What each app shows depends on that app.",
       "use": {
         "title": "What works where",
-        "steps": "**Cirque** and **Cirque Desktop** support playlist groups, AI Tags and My Tags, skipped songs, podcasts, folders, quality badges, Pulse, New Releases and Cirque Connect.\nOther Subsonic apps see playlist groups as ordinary playlists, and generated mixes as ordinary playlists.\nPodcasts work in any app that supports Subsonic podcasts.\nAn administrator can let apps browse by folder with the ND_SUBSONIC_FOLDERBROWSING=true server option."
+        "steps": "**Cirque** and **Cirque Desktop** support playlist groups, AI Tags and My Tags, skipped songs, podcasts, folders, quality badges, Pulse, New Releases and Cirque Connect.\nCirque version 0.1.220 and Cirque Desktop version 1.0.44 add gigs, band news, smart playlist editing, and search by lyrics.\nOther Subsonic apps see playlist groups as ordinary playlists, and generated mixes as ordinary playlists.\nPodcasts work in any app that supports Subsonic podcasts.\nAn administrator can let apps browse by folder with the ND_SUBSONIC_FOLDERBROWSING=true server option."
       }
     },
     "scrobbleAttribution": {
@@ -1498,7 +1498,7 @@
       "overview": "A few options control this fork's features. Set them like any other Navidrome option, for example as environment variables in docker-compose.yml, then restart the server.",
       "set": {
         "title": "Options you can set",
-        "steps": "**ND_SUBSONIC_FOLDERBROWSING=true** lets Subsonic apps browse by folder (off by default).\n**ND_SUBSONIC_CIRQUECONNECT=false** turns off Cirque Connect's Continue On and remote control (on by default).\n**ND_PODCASTS_ENABLED=false** turns podcasts off for the whole server.\n**ND_PODCASTS_ALLOWPRIVATENETWORKS=true** lets podcast feeds on your own network work. By default feeds can only reach public internet addresses.\n**ND_PODCASTS_DEFAULTDOWNLOADPOLICY** sets the download policy for new subscriptions: none, new or all."
+        "steps": "**ND_SUBSONIC_FOLDERBROWSING=true** lets Subsonic apps browse by folder (off by default).\n**ND_SUBSONIC_CIRQUECONNECT=false** turns off Cirque Connect's Continue On and remote control (on by default).\n**ND_SUBSONIC_PLAYLISTGROUPS=false** hides playlist groups from apps (on by default). Groups in the web interface still work.\n**ND_SUBSONIC_LYRICSSEARCH=false** turns off Find by Lyrics and its search index (on by default).\n**ND_PODCASTS_SCHEDULE=@every 1h** checks podcasts for new episodes every hour and cleans up old downloads. It is off until you set it.\n**ND_PODCASTS_ENABLED=false** turns podcasts off for the whole server.\n**ND_PODCASTS_ALLOWPRIVATENETWORKS=true** lets podcast feeds on your own network work. By default feeds can only reach public internet addresses.\n**ND_PODCASTS_DEFAULTDOWNLOADPOLICY** sets the download policy for new subscriptions: none, new or all.\n**ND_PODCASTS_STORAGEFOLDER** sets where downloaded episodes are kept. The default is a podcasts folder inside the data folder.\n**ND_PODCASTS_DOWNLOADCONCURRENCY** sets how many episodes download at once (3 by default), and **ND_PODCASTS_MAXDOWNLOADSIZEMB** the largest episode to download, in MB (0, the default, means no limit).\n**ND_PLUGINS_HTTPMAXRESPONSESIZE** sets the largest response a plugin can receive from a web service (32MiB by default)."
       }
     }
   },

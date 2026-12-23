@@ -15,12 +15,15 @@ it serves this fork's own use (Cirque compatibility, personal library workflow).
 
 ## At a glance
 
-**9 shipped · 3 planned, ready to build · 3 in the backlog (assessed, not prioritized)**
+The [README](README.md#everything-this-fork-adds-over-navidrome) describes everything that has shipped. The write-ups
+further down cover only the features that were scoped here first.
+
+**20 shipped · 3 planned, ready to build · 3 in the backlog (assessed, not prioritized)**
 
 Nothing below is currently mid-build — everything is either done, or scoped-but-not-started. When something is
 picked up, move it into its own "🔨 In progress" section at the top so it's visible at a glance.
 
-### ✅ Shipped (9)
+### ✅ Shipped (20)
 
 | Feature | Source | Effort (est. → actual) |
 |---|---|---|
@@ -33,6 +36,17 @@ picked up, move it into its own "🔨 In progress" section at the top so it's vi
 | Enhanced scrobble attribution (Pulse integration) | own project | Small → Small |
 | AI Tags / My Tags exploration dashboards + view toggles | own project, follow-up to User-defined song tagging | Medium → Medium |
 | AI-based auto-tagging/classification (as a plugin) | [#3145](https://github.com/navidrome/navidrome/discussions/3145); plugin itself built separately, see [AI-Auto-Tagging-Plugin](https://github.com/RFLundgren/AI-Auto-Tagging-Plugin) | Small (write path, this repo) → Small |
+| Lyrics panel, word-by-word lyrics and Find by Lyrics | own project, [LYRICS_CLIENT_INTEGRATION.md](LYRICS_CLIENT_INTEGRATION.md) | not estimated |
+| Audio quality badges | own project | not estimated |
+| Admin-controlled feature access per user | own project | not estimated |
+| On-demand plugin actions | own project | not estimated |
+| Grid and list views for Artists, Radio and Podcasts | own project | not estimated |
+| Radio station logos | own project | not estimated |
+| Playlist groups | own project | not estimated |
+| Smart playlist editor | own project, [SMART_PLAYLISTS_CLIENT_INTEGRATION.md](SMART_PLAYLISTS_CLIENT_INTEGRATION.md) | not estimated |
+| Cirque Connect (resume, continue on, remote control) | own project, [CONNECT_CLIENT_INTEGRATION.md](CONNECT_CLIENT_INTEGRATION.md) | not estimated |
+| Live Gigs page and artist gigs (with a plugin) | own project | not estimated |
+| Latest releases and lineup changes on artist pages (with a plugin) | own project | not estimated |
 
 ### 📋 Planned — scoped, ready to build (3)
 
@@ -42,8 +56,8 @@ picked up, move it into its own "🔨 In progress" section at the top so it's vi
 | Playlist "consume mode" (auto-remove on finish) | [#3276](https://github.com/navidrome/navidrome/discussions/3276) | Small–Medium | Low–Medium |
 | Classical music: show Work/Movement in the web UI | [#2953](https://github.com/navidrome/navidrome/discussions/2953) | Medium | Medium (niche but well-served by existing data) |
 
-Also planned, tracked in a separate doc rather than duplicated here: **Podcast Phase 4** — resume playback
-position, a cross-channel "Up Next" queue, and OPML import/export. See
+Also planned, tracked in a separate doc rather than duplicated here: **Podcast Phase 4** — a
+cross-channel "Up Next" queue and OPML import/export (resuming an episode has shipped). See
 [PODCAST_PLAN.md](PODCAST_PLAN.md#phased-roadmap) for the full writeup.
 
 ### 💡 Backlog — assessed, not prioritized (3)
