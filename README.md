@@ -149,8 +149,8 @@ Plugins page), then enable it and fill in its settings.
 | [**Pulse**](https://github.com/RFLundgren/pulse) | Weekly, monthly and yearly listening recaps, like a Spotify Wrapped: top artists, tracks, genres, moods, streaks, sessions and podcast listening. Uses the play attribution this fork adds. | **Yes** | v1.5.0 |
 | [**New Releases**](https://github.com/RFLundgren/navidrome-new-releases) | Checks MusicBrainz once a week for the albums and EPs of every artist in your library, and gives each user a "Missing albums" list and a "New from your artists" list of recent and announced releases. Since v0.2.0 it also lists who joined or left your bands. Cirque shows all of it, and artist pages in the web interface show the latest releases and lineup changes. Needs artists tagged with MusicBrainz IDs. | A build with plugin task queues and actions, such as `develop` | v0.1.0 |
 | [**Live Gigs**](https://github.com/RFLundgren/navidrome-live-gigs) | Finds upcoming gigs by the artists in your library, near you, in your country or on tour anywhere, using concert data from JamBase. The web interface gets a Live Gigs page and shows upcoming gigs on artist pages. Needs artists tagged with MusicBrainz IDs and a free JamBase API key. | A build with plugin task queues and actions, such as `develop` | v0.1.0 |
-| [**Cirque**](https://github.com/RFLundgren/Cirque_Release) | A native Android player for Navidrome (phone, tablet, Android Auto and Android TV) with bit-perfect USB DAC playback. It is where Pulse recaps are shown, and it understands this fork's tags, play attribution, playlist groups, Cirque Connect and New Releases. Closed source, APK on the releases repo. | No | 0.1.219 |
-| [**Cirque Desktop**](https://github.com/RFLundgren/Cirque_Desktop_Release) | The Windows version of Cirque (x64 and ARM64) with exclusive bit-perfect output, Pulse recaps, playlist groups, Cirque Connect and New Releases. Closed source, installers on the releases repo. | No | 1.0.43 |
+| [**Cirque**](https://github.com/RFLundgren/Cirque_Release) | A native Android player for Navidrome (phone, tablet, Android Auto and Android TV) with bit-perfect USB DAC playback, Chromecast, downloads and playback of the phone's own music files. It shows Pulse recaps and uses this fork's tags, playlist groups, smart playlist editor, lyrics search, Cirque Connect with remote control, and the New Releases and Live Gigs plugins. Closed source, APK on the releases repo. | No, but some features need it | [0.1.220](https://github.com/RFLundgren/Cirque_Release/releases/tag/v0.1.220) |
+| [**Cirque Desktop**](https://github.com/RFLundgren/Cirque_Desktop_Release) | The Windows version of Cirque (x64 and ARM64) with exclusive bit-perfect output, Chromecast, playback of music files on the PC, and the same fork and plugin features as Cirque. Closed source, installers on the releases repo. | No, but some features need it | [1.0.44](https://github.com/RFLundgren/Cirque_Desktop_Release/releases/tag/v1.0.44) |
 | [**Kikusan**](https://github.com/RFLundgren/kikusan) | Search and download music from YouTube Music and other sources, with lyrics, then hand it to Navidrome. A maintained fork of an archived project. | No | see repo |
 
 The AI plugins work together: **AI Auto-Tagging** writes the tags, **AI Mood Playlists** and **AI Daily Mixes** turn them
@@ -624,7 +624,7 @@ rebuild finds the existing playlist by name wherever you have moved it and repla
 sending a group, so a playlist you re-filed stays where you put it.
 
 **Cirque.** Cirque for Android and Cirque Desktop read the `group` attribute and show your playlists as groups, with
-Move to group and a group box when saving a queue or mix. Support is in their next builds.
+Move to group and a group box when saving a queue or mix.
 
 ## Smart Playlist Editor (Experimental)
 
@@ -658,7 +658,7 @@ a `rules` field through `/api/playlist` already worked.
 Subsonic clients use the `smartPlaylists` OpenSubsonic extension instead: `getSmartPlaylist`, `previewSmartPlaylist`
 and `saveSmartPlaylist`, described in
 [SMART_PLAYLISTS_CLIENT_INTEGRATION.md](SMART_PLAYLISTS_CLIENT_INTEGRATION.md). Cirque for Android and Cirque Desktop
-get the same editor from it in their next builds.
+have the same editor, from versions 0.1.220 and 1.0.44.
 
 ## Grid and List Views (Experimental)
 
@@ -955,7 +955,7 @@ Move your music between your own devices, or use one as the remote for another.
 The server passes messages between devices signed in to the same account. What each device is playing is kept in memory
 only, and nobody else sees it. Podcast episodes and internet radio aren't handed over.
 
-[Cirque and Cirque Desktop](#companion-plugins-and-apps) use it. Any Subsonic app can add it through the
+[Cirque and Cirque Desktop](#companion-plugins-and-apps) use it; remote control needs version 0.1.220 or 1.0.44. Any Subsonic app can add it through the
 `cirqueConnect` OpenSubsonic extension, described in
 [CONNECT_CLIENT_INTEGRATION.md](CONNECT_CLIENT_INTEGRATION.md). Resuming uses the standard Subsonic play queue. Set
 `ND_SUBSONIC_CIRQUECONNECT=false` to turn the other two off.

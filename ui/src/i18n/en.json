@@ -1431,7 +1431,7 @@
       },
       "use": {
         "title": "Use it in Cirque",
-        "steps": "In a Cirque version with Sonic Radio, open a song's menu and choose **Sonic Radio**.\nFor a journey, choose **Start Journey Here** on one song and **End Journey Here** on another.\nSettings has a **Sonic Radio & Journey** page to switch it on or off and choose the radio length."
+        "steps": "In Cirque 0.1.220 or Cirque Desktop 1.0.44, or later, open a song's menu and choose **Sonic Radio**.\nFor a journey, choose **Start Journey Here** on one song and **End Journey Here** on another.\nSettings has a **Sonic Radio & Journey** page to switch it on or off and choose the radio length."
       },
       "tips": "Songs AudioMuse-AI hasn't analysed yet show \"not analysed yet\"."
     },
@@ -1457,7 +1457,7 @@
       "overview": "Everything here works through the normal Subsonic API, so you don't need a separate server or account. What each app shows depends on that app.",
       "use": {
         "title": "What works where",
-        "steps": "**Cirque** and **Cirque Desktop** support playlist groups, AI Tags and My Tags, skipped songs, podcasts, folders, quality badges, Pulse, New Releases and Cirque Connect.\nCirque version 0.1.220 and Cirque Desktop version 1.0.44 add gigs, band news, smart playlist editing, and search by lyrics.\nOther Subsonic apps see playlist groups as ordinary playlists, and generated mixes as ordinary playlists.\nPodcasts work in any app that supports Subsonic podcasts.\nAn administrator can let apps browse by folder with the ND_SUBSONIC_FOLDERBROWSING=true server option."
+        "steps": "**Cirque** and **Cirque Desktop** support playlist groups, AI Tags and My Tags, skipped songs, podcasts, folders, quality badges, Pulse, New Releases and Cirque Connect.\nCirque version 0.1.220 and Cirque Desktop version 1.0.44 add remote control, gigs, band news, smart playlist editing and search by lyrics.\nOther Subsonic apps see playlist groups as ordinary playlists, and generated mixes as ordinary playlists.\nPodcasts work in any app that supports Subsonic podcasts.\nAn administrator can let apps browse by folder with the ND_SUBSONIC_FOLDERBROWSING=true server option."
       }
     },
     "scrobbleAttribution": {
