@@ -19,8 +19,15 @@ music collection from any browser or mobile device. It's like your personal Spot
 
 Navidrome is already the best self-hosted alternative to Spotify for your music library. **navidrome-experimental**
 is the same server with a lot added on top: podcasts, physical folder browsing, AI-assisted tagging and playlists,
-genre tools, audio quality badges, a lyrics panel, radio logos and more. Everything is built on the same Subsonic API
-your apps already use, so there is no second server, no separate sync and no separate account.
+a point-and-click smart playlist editor, playlist groups, genre tools, audio quality badges, a lyrics panel with
+search by lyric line, radio logos, live gigs, new release news, handing music from one device to another and more.
+Everything is built on the same Subsonic API your apps already use, so there is no second server, no separate sync and
+no separate account.
+
+**Jump to:** [Everything this fork adds](#everything-this-fork-adds-over-navidrome) ·
+[What's new](#in-develop-but-not-yet-in-stable) · [Plugins and apps](#companion-plugins-and-apps) ·
+[Install](#getting-navidrome-experimental) · [Settings](#settings-this-fork-adds) ·
+[API for app developers](#api-additions-for-app-developers)
 
 Everything else works exactly like upstream Navidrome: same installation, same configuration, same Subsonic
 compatibility, same plugin system. This fork only adds to it.
@@ -41,19 +48,48 @@ Both tags have the same upstream base. `:develop` is simply `:stable` plus the c
 Back up your `/data` folder before switching, and especially before moving from `:develop` back to `:stable`:
 `:develop` may have upgraded your database in ways an older release doesn't know about.
 
-**In `:develop` but not yet in `:stable`:**
+### In develop but not yet in stable
 
+Everything merged since `v0.65.0-experimental.1`.
+
+**New features**
+
+- **Smart playlist editor.** Build smart playlists by clicking, with a live preview, instead of writing `.nsp` files.
+  See [below](#smart-playlist-editor-experimental).
+- **Find by Lyrics.** Find a song by a line you remember. See [below](#lyrics-panel-experimental).
+- **Word-by-word lyrics** in the web player, when the lyrics have a time for every word.
+- **Cirque Connect.** Carry on listening on another device, or control one device from another.
+  See [below](#cirque-connect-experimental).
 - **Playlist Groups.** Put playlists into named groups (AI Moods, Queues, Road trips...) and browse them as
   collapsible folders in the sidebar. See [below](#playlist-groups-experimental).
+- **Live Gigs page**, and upcoming gigs on artist pages, from the Live Gigs plugin.
+  See [below](#live-gigs-experimental).
+- **Latest on artist pages:** new and announced releases, and who joined or left the band, from the New Releases
+  plugin. See [below](#latest-releases-and-lineup-changes-experimental).
 - **Grid and list views for Artists, Radio and Podcasts**, like the Albums page already has.
   See [below](#grid-and-list-views-experimental).
-- **Radio station logos.** Stations without an uploaded image get their logo looked up for you, and podcast channels
-  without an uploaded image get their cover from the feed again. See [below](#radio-station-logos-experimental).
-- **Large tags fetched in parts.** `getSongsByUserTag.view` can now return a random sample or a page of a big tag,
-  and plugin responses are no longer silently cut off. This is what lets
-  [AI Mood Playlists](#companion-plugins-and-apps) 0.3.0 work on libraries with tens of thousands of tagged songs.
-  See [below](#-a-plugin-facing-api-with-source-built-in).
-- README and in-app *Fork Features* help updated for 0.65.0.
+- **Radio station logos.** Stations without an uploaded image get their logo looked up for you.
+  See [below](#radio-station-logos-experimental).
+- **Step-by-step help in the app.** *Fork Features* in the user menu now has searchable instructions for every fork
+  feature and plugin. See [below](#built-in-help).
+
+**For apps and plugins**
+
+- New OpenSubsonic extensions: `smartPlaylists`, `playlistGroups`, `cirqueConnect` and `lyricsSearch`.
+  See [API additions](#api-additions-for-app-developers).
+- `getSongsByUserTag.view` can return a random sample or a page of a big tag. This is what lets
+  [AI Mood Playlists](#companion-plugins-and-apps) work on libraries with tens of thousands of tagged songs.
+- `getAllUserTags.view` and `getAllMyTags.view` can return song and album counts.
+
+**Fixes**
+
+- Podcast channels without an uploaded image get their cover from the feed again.
+- Podcast lists and `getPodcasts` no longer fail with a database error for users who aren't admins.
+- The **My download settings** box is back on a podcast's page.
+- The top podcasts chart is cached for six hours, and the last good one is shown when Apple doesn't answer.
+- Plugin responses are no longer silently cut off. The limit is now 32 MiB, can be changed, and going over it is an
+  error.
+- Plugins that pause between requests, or before a retry, now really wait. Before, every pause ended at once.
 
 ### Everything this fork adds over Navidrome
 
@@ -68,18 +104,26 @@ Back up your `/data` folder before switching, and especially before moving from 
 | 🎼 **Genre exploration** | A real sidebar entry with a coloured dashboard, a page per genre, shuffle, and one-click playlists without duplicates or skipped songs. [Details](#genre-exploration-experimental) | stable |
 | 🔗 **Genre merging** | Collapse "Hip-Hop", "Hip Hop" and "HipHop" into one genre, applied at scan time so every Subsonic app sees it. [Details](#genre-merging-experimental) | stable |
 | 🎚️ **Audio quality badges** | Colour-coded resolution (CD, 24-bit, hi-res, DSD) on tracks and albums, and a `qualityTier` field for Subsonic apps. [Details](#audio-quality-badges-experimental) | stable |
-| 🎤 **Lyrics panel** | The whole song's lyrics in the web player, scrolling along with timed lyrics and lighting up word by word when the lyrics allow it. Find a song by a line you remember. [Details](#lyrics-panel-experimental) | stable |
+| 🎤 **Lyrics panel** | The whole song's lyrics in the web player, scrolling along with timed lyrics. Click a line to jump to it. [Details](#lyrics-panel-experimental) | stable |
+| 🎤 **Word-by-word lyrics** | Words light up as they are sung, when the lyrics have a time for every word. [Details](#lyrics-panel-experimental) | **develop** |
+| 🔎 **Find by Lyrics** | Find a song by a line you remember, even with a few wrong words. [Details](#lyrics-panel-experimental) | **develop** |
 | ⏭️ **Skip disliked songs** | Flag a song once and the player passes over it everywhere, without deleting it. [Details](#skip--auto-pass-disliked-songs-experimental) | stable |
 | 🧠 **Smart playlist editor** | Build and edit smart playlists in the web UI with point-and-click rules, groups, sort and limit, and a live preview of the matching songs, instead of writing `.nsp` files. [Details](#smart-playlist-editor-experimental) | **develop** |
 | 🗂️ **Playlist Groups** | Put playlists into named groups and browse them as collapsible sidebar folders. Other Subsonic apps still see ordinary playlists. [Details](#playlist-groups-experimental) | **develop** |
 | 🔲 **Grid and list views** | Artists, Radio and Podcasts get the same grid/list switch as Albums. [Details](#grid-and-list-views-experimental) | **develop** |
 | 📻 **Radio station logos** | Missing logos looked up from the Radio Browser directory or the station's home page, with a "Refresh image" button. [Details](#radio-station-logos-experimental) | **develop** |
+| 📲 **Cirque Connect** | Carry on listening on another device from the same second, send music to it, or use one device as the remote for another. For Cirque and any app that adds support. [Details](#cirque-connect-experimental) | **develop** |
+| 🎫 **Live Gigs** | A page of upcoming gigs by your artists, near home, by country or anywhere, plus gigs on artist pages. Needs the Live Gigs plugin. [Details](#live-gigs-experimental) | **develop** |
+| 🆕 **Latest releases and lineup changes** | New and announced releases on artist pages, and who joined or left the band. Needs the New Releases plugin. [Details](#latest-releases-and-lineup-changes-experimental) | **develop** |
+| 👁️ **Show or hide each page** | Every extra sidebar page has its own switch in your Personal settings. [Details](#show-or-hide-each-page) | stable |
+| ❓ **Built-in help** | *Fork Features* in the user menu: searchable, step-by-step instructions for every fork feature and plugin. The step-by-step version is **develop**. [Details](#built-in-help) | stable |
 | 🔐 **Admin-controlled feature access** | An admin can switch Folders, AI Tags, My Tags or Podcasts off for any single user. [Details](#admin-controlled-feature-access-experimental) | stable |
 | 📡 **Scrobble attribution** | Which client, source, origin and playback mode every play came from, passed to plugins too. [Details](#enhanced-scrobble-attribution-pulse-integration) | stable |
 | 🎙️📡 **Podcast plays to plugins** | A `PodcastScrobbler` plugin capability, and `scrobble.view` reporting for podcast episodes. [Details](#enhanced-scrobble-attribution-pulse-integration) | stable |
 | 🔘 **On-demand plugin actions** | A plugin can add buttons such as "Test Model" or "Rebuild Now" to its own config page. [Details](#on-demand-plugin-actions-experimental) | stable |
 | 🔌 **Tag API for plugins** | `setUserTag`, `getUserTags`, `getAllUserTags`, `getSongsByUserTag`, `removeUserTag`, plus read-only My Tag endpoints for apps. [Details](#-a-plugin-facing-api-with-source-built-in) | stable |
-| 🔌 **Paged tag reads** | `count`, `offset`, `random` and `totalCount` on `getSongsByUserTag`, and plugin HTTP responses that fail loudly instead of being cut short. [Details](#-a-plugin-facing-api-with-source-built-in) | **develop** |
+| 🔌 **Paged tag reads and tag counts** | `count`, `offset`, `random` and `totalCount` on `getSongsByUserTag`, `withCounts` on the tag lists, and plugin HTTP responses that fail loudly instead of being cut short. [Details](#-a-plugin-facing-api-with-source-built-in) | **develop** |
+| 🧩 **OpenSubsonic extensions** | `smartPlaylists`, `playlistGroups`, `cirqueConnect` and `lyricsSearch`, each documented for app developers. [Details](#api-additions-for-app-developers) | **develop** |
 | 🛡️ **Safer podcast feeds** | Feed, episode and cover addresses can only reach public internet hosts, unless you allow your own network. [Details](#podcast-support-experimental) | stable |
 | ⬆️ **Upgrade from official Navidrome** | Keep your `/data` volume and switch the image; databases from official 0.65.0 or older are upgraded in place. [Details](#getting-navidrome-experimental) | stable |
 
@@ -100,13 +144,13 @@ Plugins page), then enable it and fill in its settings.
 | Project | What it does | Needs this fork? | Latest |
 |---|---|---|---|
 | [**AI Auto-Tagging**](https://github.com/RFLundgren/AI-auto-tagging-plugin) | Classifies every track by genre, mood and language with an AI provider (Anthropic, OpenAI or Gemini) and writes the results as AI Tags. A track is only ever classified once. Has an editable vocabulary, a **Test Model** button, and bulk remove and force re-tag actions. | **Yes** | v0.2.0 |
-| [**AI Mood Playlists**](https://github.com/RFLundgren/AI-Mood-Playlists-Plugin) | Builds and keeps up to date one playlist per AI genre or mood tag, plus your own combination playlists. Caps tracks per artist, has a **Rebuild Now** action, samples very large tags instead of downloading them whole, and files new playlists in [playlist groups](#playlist-groups-experimental) (`AI Moods`, `AI Genres`). | **Yes**, plus AI Auto-Tagging | v0.4.0 |
+| [**AI Mood Playlists**](https://github.com/RFLundgren/AI-Mood-Playlists-Plugin) | Builds and keeps up to date one playlist per AI genre or mood tag, plus your own combination playlists. Caps tracks per artist, has a **Rebuild Now** action, samples very large tags instead of downloading them whole, and files new playlists in [playlist groups](#playlist-groups-experimental) (`AI Moods`, `AI Genres`). | **Yes**, plus AI Auto-Tagging | [v0.4.1](https://github.com/RFLundgren/AI-Mood-Playlists-Plugin/releases/tag/v0.4.1) |
 | [**AI Daily Mixes**](https://github.com/RFLundgren/AI_Daily_Mixes_Plugin) | Spotify-style mixes saved as ordinary playlists: Daily Mix 1-4, Discover, On Repeat, Forgotten Favourites, Time Capsule and one mix per mood. Built from your play history and optionally ListenBrainz or Last.fm. New mixes are filed in a `Daily Mixes` [playlist group](#playlist-groups-experimental). | Only for the mood mixes | v0.4.0 |
 | [**Pulse**](https://github.com/RFLundgren/pulse) | Weekly, monthly and yearly listening recaps, like a Spotify Wrapped: top artists, tracks, genres, moods, streaks, sessions and podcast listening. Uses the play attribution this fork adds. | **Yes** | v1.5.0 |
-| [**New Releases**](https://github.com/RFLundgren/navidrome-new-releases) | Checks MusicBrainz once a week for the albums and EPs of every artist in your library, and gives each user a "Missing albums" list and a "New from your artists" list of recent and announced releases. Since v0.2.0 it also lists who joined or left your bands. Cirque shows all of it, and artist pages in the web interface show the latest releases and lineup changes. Needs artists tagged with MusicBrainz IDs. | A build with plugin task queues and actions, such as `develop` | v0.1.0 |
-| [**Live Gigs**](https://github.com/RFLundgren/navidrome-live-gigs) | Finds upcoming gigs by the artists in your library, near you, in your country or on tour anywhere, using concert data from JamBase. The web interface gets a Live Gigs page and shows upcoming gigs on artist pages. Needs artists tagged with MusicBrainz IDs and a free JamBase API key. | A build with plugin task queues and actions, such as `develop` | v0.1.0 |
-| [**Cirque**](https://github.com/RFLundgren/Cirque_Release) | A native Android player for Navidrome (phone, tablet, Android Auto and Android TV) with bit-perfect USB DAC playback. It is where Pulse recaps are shown, and it understands this fork's tags, play attribution, playlist groups, Cirque Connect and New Releases. Closed source, APK on the releases repo. | No | 0.1.219 |
-| [**Cirque Desktop**](https://github.com/RFLundgren/Cirque_Desktop_Release) | The Windows version of Cirque (x64 and ARM64) with exclusive bit-perfect output, Pulse recaps, playlist groups, Cirque Connect and New Releases. Closed source, installers on the releases repo. | No | 1.0.43 |
+| [**New Releases**](https://github.com/RFLundgren/navidrome-new-releases) | Checks MusicBrainz once a week for the albums and EPs of every artist in your library, and gives each user a "Missing albums" list and a "New from your artists" list of recent and announced releases. Since v0.2.0 it also lists who joined or left your bands. Cirque shows all of it, and artist pages in the web interface show the latest releases and lineup changes. Needs artists tagged with MusicBrainz IDs. | A build with plugin task queues and actions, such as `develop` | [v0.2.1](https://github.com/RFLundgren/navidrome-new-releases/releases/tag/v0.2.1) |
+| [**Live Gigs**](https://github.com/RFLundgren/navidrome-live-gigs) | Finds upcoming gigs by the artists in your library, near you, in your country or on tour anywhere, using concert data from JamBase. The web interface gets a Live Gigs page and shows upcoming gigs on artist pages. Needs artists tagged with MusicBrainz IDs and a free JamBase API key. | A build with plugin task queues and actions, such as `develop` | [v0.2.0](https://github.com/RFLundgren/navidrome-live-gigs/releases/tag/v0.2.0) |
+| [**Cirque**](https://github.com/RFLundgren/Cirque_Release) | A native Android player for Navidrome (phone, tablet, Android Auto and Android TV) with bit-perfect USB DAC playback, Chromecast, downloads and playback of the phone's own music files. It shows Pulse recaps and uses this fork's tags, playlist groups, smart playlist editor, lyrics search, Cirque Connect with remote control, and the New Releases and Live Gigs plugins. Closed source, APK on the releases repo. | No, but some features need it | [0.1.220](https://github.com/RFLundgren/Cirque_Release/releases/tag/v0.1.220) |
+| [**Cirque Desktop**](https://github.com/RFLundgren/Cirque_Desktop_Release) | The Windows version of Cirque (x64 and ARM64) with exclusive bit-perfect output, Chromecast, playback of music files on the PC, and the same fork and plugin features as Cirque. Closed source, installers on the releases repo. | No, but some features need it | [1.0.44](https://github.com/RFLundgren/Cirque_Desktop_Release/releases/tag/v1.0.44) |
 | [**Kikusan**](https://github.com/RFLundgren/kikusan) | Search and download music from YouTube Music and other sources, with lyrics, then hand it to Navidrome. A maintained fork of an archived project. | No | see repo |
 
 The AI plugins work together: **AI Auto-Tagging** writes the tags, **AI Mood Playlists** and **AI Daily Mixes** turn them
@@ -208,7 +252,7 @@ For everything else — configuration options, reverse proxy setup, environment 
 [Documentation](#documentation) section below and [project's website](https://www.navidrome.org/docs/) apply exactly
 as they do for upstream Navidrome.
 
-__Any feedback is welcome!__ Found a bug or have a feature idea specific to this fork's podcast/folder support?
+__Any feedback is welcome!__ Found a bug or have a feature idea specific to this fork?
 File it on [this fork's issue tracker](https://github.com/RFLundgren/navidrome_experimental/issues) — please don't
 report fork-specific issues upstream. For anything about Navidrome itself, the upstream project welcomes
 [GitHub issues](https://github.com/navidrome/navidrome/issues) or discussion in their
@@ -315,8 +359,10 @@ get a `played` timestamp field on every episode reflecting exactly when that hap
 
 ### 🔌 Real Subsonic API coverage, not a partial implementation
 `getPodcasts`, `getNewestPodcasts`, `createPodcastChannel`, `refreshPodcasts`, `deletePodcastChannel`/
-`deletePodcastEpisode`, `downloadPodcastEpisode`, `markPodcastEpisodeListened`/`markPodcastEpisodeUnlistened` are
-all real, spec-compliant endpoints — a client still needs its own UI to call them (subscribing, browsing episodes,
+`deletePodcastEpisode` and `downloadPodcastEpisode` are all real, spec-compliant endpoints.
+`markPodcastEpisodeListened`/`markPodcastEpisodeUnlistened` are this fork's own additions. In the Subsonic API,
+subscribing, refreshing, downloading and deleting need an admin account; in the web UI any user can do them for their
+own subscriptions. A client still needs its own UI to call them (subscribing, browsing episodes,
 etc. are new surface area, not something existing song-browsing screens do for free). Where it *does* piggyback on
 what's already there: once a client has an episode's ID, streaming and downloading it go through the exact same
 `stream.view`/`download.view` endpoints it already uses for songs — no separate playback path to build, and
@@ -327,6 +373,10 @@ powers resume position above.
 Feed, episode and cover art addresses come from outside your server, so Navidrome only fetches them from public
 internet addresses. If you host a feed yourself (on your LAN, the same machine, or a Tailscale network), set
 `ND_PODCASTS_ALLOWPRIVATENETWORKS=true` (or `Podcasts.AllowPrivateNetworks` in a config file).
+
+### 📈 Top charts that keep working
+Each country's chart is remembered for six hours. If Apple's chart service doesn't answer, you see the last good chart
+instead of an error.
 
 ### 🎛️ Fine-grained control
 Personal toggle to hide the Podcasts section from your own sidebar if you don't use it (same mechanism as the
@@ -574,7 +624,7 @@ rebuild finds the existing playlist by name wherever you have moved it and repla
 sending a group, so a playlist you re-filed stays where you put it.
 
 **Cirque.** Cirque for Android and Cirque Desktop read the `group` attribute and show your playlists as groups, with
-Move to group and a group box when saving a queue or mix. Support is in their next builds.
+Move to group and a group box when saving a queue or mix.
 
 ## Smart Playlist Editor (Experimental)
 
@@ -597,6 +647,10 @@ can build them in the web UI:
 A playlist imported from an `.nsp` file with *Auto-import* on is replaced from the file at the next scan, so the Edit
 page warns about that. Turn off Auto-import to keep changes made in the editor.
 
+<p align="left">
+    <img width="800" src=".github/screenshots/ss-smart-playlist-editor.png" alt="Editing a smart playlist: a group matching Jazz or the years 1970 to 1979, a sort order, a limit of 50 songs, and a live preview of 15 matching songs. The sidebar shows playlists in groups">
+</p>
+
 **API.** `POST /api/playlist/preview` takes a set of rules (the same JSON as a playlist's `rules` field) and returns
 `{"count": N, "tracks": [...]}` for the logged-in user without saving anything. Creating or updating a playlist with
 a `rules` field through `/api/playlist` already worked.
@@ -604,7 +658,7 @@ a `rules` field through `/api/playlist` already worked.
 Subsonic clients use the `smartPlaylists` OpenSubsonic extension instead: `getSmartPlaylist`, `previewSmartPlaylist`
 and `saveSmartPlaylist`, described in
 [SMART_PLAYLISTS_CLIENT_INTEGRATION.md](SMART_PLAYLISTS_CLIENT_INTEGRATION.md). Cirque for Android and Cirque Desktop
-get the same editor from it in their next builds.
+have the same editor, from versions 0.1.220 and 1.0.44.
 
 ## Grid and List Views (Experimental)
 
@@ -680,6 +734,11 @@ button does and what the result messages mean.
     <img width="700" src=".github/screenshots/ss-ai-autotag-actions.png" alt="The AI Auto-Tagging config page Actions section: a Test Model button with a green OK result, plus Classify Now and Remove All AI Tags">
 </p>
 
+### ⏱️ Pauses, time limits and large responses
+A plugin that pauses, for example to respect a service's rate limit or before a retry, really waits. The wait counts
+towards the call's time limit and ends early when the plugin is unloaded. A plugin's HTTP response can be up to
+`Plugins.HTTPMaxResponseSize` (32 MiB by default); a larger one is an error instead of being cut short.
+
 ### 🔌 For plugin developers
 Implementing an action requires the plugin to export the new action capability's `nd_on_action` function
 (`github.com/navidrome/navidrome/plugins/pdk/go/action` for Go plugins - register it alongside your other
@@ -704,6 +763,9 @@ Flagging a song already sitting in your current queue skips it right away, not j
 Skipped songs stay in the song list (dimmed, not hidden) and remain fully playable with an explicit click — the
 auto-skip only kicks in during normal advance/auto-play.
 
+### 📱 In other apps
+Apps can flag songs with `skip.view` and `unskip.view`, and read `skipped` on each song. Cirque uses both.
+
 Requested in [navidrome/navidrome discussion #3899](https://github.com/navidrome/navidrome/discussions/3899).
 
 ## Enhanced Scrobble Attribution (Pulse Integration)
@@ -712,8 +774,8 @@ Beyond just recording that a song was played, this fork adds richer context abou
 to the scrobbling pipeline.
 
 ### 📡 Client, source, and playback-mode context
-Every scrobble/play report can now carry `client`, `source`, `origin`, and `playback_mode` fields (e.g.
-distinguishing "Android Auto" from "Web" from "Windows Desktop"), stored alongside the play itself.
+Every play is stored with its `client`, `source`, `origin` and `playback_mode`. Apps send the last three as `source`,
+`origin` and `playbackMode` on `scrobble.view` and `reportPlayback.view` (e.g. distinguishing "Android Auto" from "Web" from "Windows Desktop").
 
 ### 🔌 Available to plugins too
 The Plugin API's `ScrobbleRequest`/`NowPlayingRequest` types carry the same attribution fields, so a companion
@@ -721,8 +783,8 @@ plugin (built for this fork's own Pulse project) can build listening stats like 
 Favorites mix" without needing a separate external bridge process.
 
 ### 📱 `nd_source`: precise Cirque client identification
-`source` above is a free-form field. `nd_source` is a stricter companion specifically for identifying which Cirque
-client variant sent the request — validated against a fixed allowlist (`android_phone`, `android_tablet`,
+`nd_source` identifies which Cirque client variant sent the request. On `scrobble.view` it takes the place of `source`,
+and either one is validated against a fixed allowlist (`android_phone`, `android_tablet`,
 `android_tv`, `android_auto`, `windows_desktop`); anything else is silently ignored rather than rejecting the
 request, so standard Subsonic clients that never send it are completely unaffected. It's read on `scrobble.view`,
 and on `createBookmark.view` for podcast episodes.
@@ -857,12 +919,18 @@ The panel shows the same lyrics other Subsonic clients get: embedded in the file
 `song.lrc` or `song.txt`, or from a lyrics plugin, in the order set by `ND_LYRICSPRIORITY`. It replaces the
 player's previous one-line display, which only showed timed lyrics embedded in the file.
 
-Lyrics with a time for every word (TTML, Lyricsfile or Enhanced LRC) light up word by word.
+Lyrics with a time for every word (TTML, Lyricsfile or Enhanced LRC) light up word by word *(develop only)*.
 
 ### Find a song by its words
 
+*Develop only: not in `:stable` yet.*
+
 **Find by Lyrics** in the sidebar searches the words of every song that has lyrics in the file or in a sidecar file.
 Type a line you remember; a few wrong words are fine. The best matches come first, each with the line that matched.
+
+<p align="left">
+    <img width="800" src=".github/screenshots/ss-find-by-lyrics.png" alt="The Find by Lyrics page: a remembered line typed into the box, and the matching songs with the line that matched">
+</p>
 
 The search index is built in the background after the server starts and updated after each scan. Lyrics from plugins
 are not indexed. Set `ND_SUBSONIC_LYRICSSEARCH=false` to turn the search and its index off. Clients can use the same
@@ -872,6 +940,119 @@ search through the `lyricsSearch` OpenSubsonic extension, described in
 <p align="left">
     <img width="800" src=".github/screenshots/ss-lyrics-panel.png" alt="An album page with the lyrics panel open on the right, the current line in bold, and a Quality column showing FLAC 16/44.1 on every track">
 </p>
+
+## Cirque Connect (Experimental)
+
+*Develop only: not in `:stable` yet.*
+
+Move your music between your own devices, or use one as the remote for another.
+
+- **Resume:** open the app on another device and carry on from the same song and second.
+- **Continue on another device:** send what's playing to a device that has the app open. It starts there and pauses
+  here.
+- **Remote control:** see what your other devices are playing, and use play, pause, next, previous, seek and volume.
+
+The server passes messages between devices signed in to the same account. What each device is playing is kept in memory
+only, and nobody else sees it. Podcast episodes and internet radio aren't handed over.
+
+[Cirque and Cirque Desktop](#companion-plugins-and-apps) use it; remote control needs version 0.1.220 or 1.0.44. Any Subsonic app can add it through the
+`cirqueConnect` OpenSubsonic extension, described in
+[CONNECT_CLIENT_INTEGRATION.md](CONNECT_CLIENT_INTEGRATION.md). Resuming uses the standard Subsonic play queue. Set
+`ND_SUBSONIC_CIRQUECONNECT=false` to turn the other two off.
+
+## Live Gigs (Experimental)
+
+*Develop only: not in `:stable` yet.*
+
+With the [Live Gigs](#companion-plugins-and-apps) plugin set up, a **Live Gigs** page appears in the sidebar with
+upcoming gigs by the artists in your library, month by month.
+
+- **Where:** near home (within 50, 100, 250 or 500 km), a country, Europe, or everywhere.
+- **Search** by artist, venue or city. Festivals are found by name too.
+- **Tickets** opens the ticket page. Postponed and rescheduled gigs are marked.
+- **Artist pages** list the artist's next three gigs, with a link to the rest.
+
+Without the plugin, none of this appears. Each person can hide it with **Show Live Gigs** in their Personal settings.
+Concert data by [JamBase](https://www.jambase.com).
+
+## Latest Releases and Lineup Changes (Experimental)
+
+*Develop only: not in `:stable` yet.*
+
+With the [New Releases](#companion-plugins-and-apps) plugin set up, an artist's page gets a **Latest** section:
+
+- **Releases:** recent and announced albums and EPs with their covers. Each is marked *Upcoming* or *In library* where
+  that applies, and links to MusicBrainz.
+- **Lineup changes:** who joined or left the band, and when, with their instruments and the members MusicBrainz lists
+  now.
+
+It only appears when there is something to show, and never without the plugin. Hide it with **Show Latest on Artist
+Pages** in your Personal settings. Covers are loaded from the Cover Art Archive.
+
+## Show or Hide Each Page
+
+Click the person icon, then **Personal**. Each extra page has its own switch: Folder View, Podcasts, Genre View, AI
+Genre, AI Mood and My Tags. `:develop` adds Find by Lyrics, Live Gigs and Latest on Artist Pages. They are all on to
+begin with, and the choice is saved in your browser.
+
+## Built-in Help
+
+Click the person icon, then **Fork Features**, for step-by-step instructions covering every feature on this page and
+every companion plugin, including how to set each plugin up. Type in the search box to find a topic. The step-by-step
+articles are in `:develop`; `:stable` has a shorter overview.
+
+<p align="left">
+    <img width="800" src=".github/screenshots/ss-fork-help.png" alt="The Fork Features help window with its search box and a list of topics">
+</p>
+
+## Settings This Fork Adds
+
+Set these like any other Navidrome option: as environment variables, or in the config file under the name in the second
+column. Restart the server afterwards.
+
+| Environment variable | Config file | Default | What it does |
+|---|---|---|---|
+| `ND_PODCASTS_ENABLED` | `Podcasts.Enabled` | `true` | Podcasts for the whole server. |
+| `ND_PODCASTS_SCHEDULE` | `Podcasts.Schedule` | off | How often to check feeds and clean up old downloads, for example `@every 1h`. |
+| `ND_PODCASTS_STORAGEFOLDER` | `Podcasts.StorageFolder` | `podcasts` in the data folder | Where downloaded episodes are kept. |
+| `ND_PODCASTS_DOWNLOADCONCURRENCY` | `Podcasts.DownloadConcurrency` | `3` | How many episodes download at once. |
+| `ND_PODCASTS_DEFAULTDOWNLOADPOLICY` | `Podcasts.DefaultDownloadPolicy` | `none` | Policy for new subscriptions: `none` (stream only), `new` or `all`. |
+| `ND_PODCASTS_MAXDOWNLOADSIZEMB` | `Podcasts.MaxDownloadSizeMB` | `0` (no limit) | Largest episode to download, in MB. |
+| `ND_PODCASTS_ALLOWPRIVATENETWORKS` | `Podcasts.AllowPrivateNetworks` | `false` | Allow feeds on your own network. |
+| `ND_SUBSONIC_FOLDERBROWSING` | `Subsonic.FolderBrowsing` | `false` | Let Subsonic apps browse folders on disk instead of the artist list. |
+| `ND_SUBSONIC_PLAYLISTGROUPS` *(develop)* | `Subsonic.PlaylistGroups` | `true` | Share playlist groups with apps. |
+| `ND_SUBSONIC_CIRQUECONNECT` *(develop)* | `Subsonic.CirqueConnect` | `true` | Continue on another device, and remote control. |
+| `ND_SUBSONIC_LYRICSSEARCH` *(develop)* | `Subsonic.LyricsSearch` | `true` | Find by Lyrics and its index. |
+| `ND_PLUGINS_HTTPMAXRESPONSESIZE` *(develop)* | `Plugins.HTTPMaxResponseSize` | `32MiB` | Largest HTTP response a plugin can receive. |
+
+Navidrome's own `ND_ENABLEEXTERNALSERVICES=false` also turns off [radio logo](#radio-station-logos-experimental) lookups.
+
+## API Additions for App Developers
+
+Standard Subsonic apps keep working without changes. An app that wants more can check `getOpenSubsonicExtensions` for
+the extensions below, and must hide the feature when its extension is missing.
+
+| Extension | Endpoints and fields | Guide |
+|---|---|---|
+| `smartPlaylists` *(develop)* | `getSmartPlaylist`, `previewSmartPlaylist`, `saveSmartPlaylist`; `smartEditable` on playlists | [Smart playlists](SMART_PLAYLISTS_CLIENT_INTEGRATION.md) |
+| `cirqueConnect` *(develop)* | `connectEvents`, `getConnectDevices`, `connectCommand`, `connectState` | [Cirque Connect](CONNECT_CLIENT_INTEGRATION.md) |
+| `lyricsSearch` *(develop)* | `searchLyrics` | [Lyrics](LYRICS_CLIENT_INTEGRATION.md) |
+| `playlistGroups` *(develop)* | `group` on `getPlaylists`, `getPlaylist`, `createPlaylist` and `updatePlaylist` | [Playlist groups](#playlist-groups-experimental) |
+
+Other additions to the Subsonic API have no extension name:
+
+| Area | Endpoints and fields |
+|---|---|
+| Podcasts | The standard podcast endpoints, plus `markPodcastEpisodeListened` and `markPodcastEpisodeUnlistened`; bookmarks and `scrobble` accept episode IDs |
+| Skipped songs | `skip`, `unskip`; `skipped` on songs |
+| AI Tags | `setUserTag`, `removeUserTag`, `getUserTags`, `getAllUserTags`, `getSongsByUserTag` |
+| My Tags (read only) | `getAllMyTags`, `getSongsByMyTag` |
+| Audio quality | `qualityTier` on songs and albums |
+| Play attribution | `source`, `origin`, `playbackMode` and `nd_source` when reporting a play |
+
+For plugin developers, the fork adds the [on-demand action](#on-demand-plugin-actions-experimental) and
+[podcast scrobbler](#enhanced-scrobble-attribution-pulse-integration) capabilities. See
+[plugins/README.md](plugins/README.md).
 
 ## Translations
 
